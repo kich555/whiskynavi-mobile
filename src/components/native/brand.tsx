@@ -9,7 +9,13 @@ import Svg, {
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
-import { Menu, ShoppingCart, Search, ChevronDown } from "lucide-react-native";
+import {
+  Menu,
+  ShoppingCart,
+  Search,
+  ChevronDown,
+  ArrowLeft,
+} from "lucide-react-native";
 import { useRef, useState } from "react";
 import {
   Pressable,
@@ -91,6 +97,42 @@ export function BrandHeader() {
       <Sheet
         visible={open}
         title="WHISKYNAVI"
+        fullScreen
+        renderHeader={(dismiss) => (
+          <View
+            style={{
+              height: 64,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+              paddingHorizontal: 12,
+              backgroundColor: colors.background,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.line,
+            }}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="메뉴 닫기"
+              onPress={dismiss}
+              style={({ pressed }) => ({
+                width: 48,
+                height: 48,
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <ArrowLeft size={24} color={colors.text} strokeWidth={2} />
+            </Pressable>
+            <Image
+              source={require("../../../assets/brand/logo.png")}
+              accessibilityLabel="WHISKYNAVI"
+              contentFit="contain"
+              style={{ width: 156, height: 40 }}
+            />
+          </View>
+        )}
         returnFocusRef={menuRef}
         onDismiss={() => setOpen(false)}
       >
@@ -99,11 +141,12 @@ export function BrandHeader() {
             ["/about", "회사소개"],
             ["/brand", "브랜드"],
             ["/archive", "아카이브"],
-            ["/stories", "스토리"],
+            ["/stories", "칼럼"],
             ["/general-items", "일반상품"],
             ["/ticket-products", "이용권"],
             ["/smart-order", "스마트오더"],
             ["/reservation", "예약하기"],
+            ["/blind-tasting", "블라인드 테이스팅"],
             ["/board/community", "커뮤니티"],
             ["/sign-in", "로그인"],
             ["/terms", "이용약관"],

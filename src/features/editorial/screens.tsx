@@ -25,6 +25,8 @@ import {
   ArrowUpRight,
   BookOpen,
   ChevronDown,
+  ChevronRight,
+  X,
   Search,
   Share2,
 } from "lucide-react-native";
@@ -41,40 +43,49 @@ import { storage } from "@/lib/storage";
 import { editorialImages } from "./images";
 import { createURL } from "expo-linking";
 const StoryCard = memo(function StoryCard({ story }: { story: Story }) {
+  const [coverFailed, setCoverFailed] = useState(false);
+  const cover = story.cover ? editorialImages[story.cover] : undefined;
   return (
     <Link
       href={{ pathname: "/stories/[slug]", params: { slug: story.slug } }}
       asChild
     >
       <Pressable
-        style={({ pressed }) => [css.card, { opacity: pressed ? 0.75 : 1 }]}
+        testID={`story-card-${story.slug}`}
+        style={({ pressed }) => [css.card, pressed && css.cardPressed]}
         accessibilityRole="link"
       >
-        {story.cover ? (
+        {cover && !coverFailed ? (
           <Image
-            source={editorialImages[story.cover]}
+            testID="story-cover"
+            source={cover}
+            onError={() => setCoverFailed(true)}
             contentFit="cover"
             cachePolicy="memory-disk"
             recyclingKey={story.id}
             style={css.cover}
           />
         ) : (
-          <View style={[css.cover, css.placeholder]}>
-            <BookOpen color={colors.muted} size={32} />
-            <Text style={css.meta}>{story.categoryLabel}</Text>
+          <View style={css.placeholder}>
+            <BookOpen color={colors.muted} size={24} />
           </View>
         )}
-        <View style={css.between}>
-          <Text style={css.meta}>{story.categoryLabel}</Text>
-          <Text style={css.meta}>
-            약 {story.readingMinutes}분
-            {story.status === "draft" ? " · 검토 중" : ""}
+        <View testID="story-body" style={css.cardBody}>
+          <Text style={css.cardTitle}>{story.title}</Text>
+          <Text style={css.cardDescription} numberOfLines={2}>
+            {story.description || "다음 이야기를 준비하고 있습니다."}
           </Text>
+          <View style={css.cardFooter}>
+            <View style={css.cardMetadata}>
+              <Text style={css.categoryLabel}>{story.categoryLabel}</Text>
+              <Text style={css.meta}>
+                약 {story.readingMinutes}분
+                {story.status === "draft" ? " · 검토 중" : ""}
+              </Text>
+            </View>
+            <ChevronRight size={20} color={colors.muted} />
+          </View>
         </View>
-        <Text style={css.cardTitle}>{story.title}</Text>
-        <Text style={css.description} numberOfLines={3}>
-          {story.description || "다음 이야기를 준비하고 있습니다."}
-        </Text>
       </Pressable>
     </Link>
   );
@@ -82,7 +93,15 @@ const StoryCard = memo(function StoryCard({ story }: { story: Story }) {
 export function StoriesScreen() {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
   const deferred = useDeferredValue(query);
+  const categoryLabel = categories.find((item) => item.id === category)?.label;
+  const hasFilters = query.length > 0 || category !== "all";
+  const resetFilters = () => {
+    setQuery("");
+    setCategory("all");
+  };
   const data = useMemo(
     () => filterStories(category, deferred),
     [category, deferred],
@@ -99,19 +118,64 @@ export function StoriesScreen() {
         renderItem={render}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={css.container}
+        contentContainerStyle={[css.container, css.listContainer]}
+        keyboardDismissMode="on-drag"
         ListHeaderComponent={
           <View>
-            <Text accessibilityRole="header" style={css.title}>
+            <Text accessibilityRole="header" style={[css.title, css.listTitle]}>
               칼럼
             </Text>
             <Text style={css.description}>
               위스키를 만드는 사람과 장소, 그리고 한 잔에 담긴 생각들.
             </Text>
+            <View style={[css.search, searchFocused && css.searchFocused]}>
+              <Search
+                size={20}
+                color={searchFocused ? colors.text : colors.muted}
+              />
+              <TextInput
+                ref={searchRef}
+                accessibilityLabel="제목과 소개로 검색"
+                placeholder="제목, 소개로 칼럼 검색"
+                placeholderTextColor={colors.muted}
+                value={query}
+                onChangeText={setQuery}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setSearchFocused(false)}
+                maxLength={100}
+                style={css.input}
+                returnKeyType="search"
+                autoCorrect={false}
+                autoCapitalize="none"
+                selectionColor={colors.text}
+                underlineColorAndroid="transparent"
+                clearButtonMode="never"
+              />
+              {query.length > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="검색어 지우기"
+                  onPress={() => {
+                    setQuery("");
+                    searchRef.current?.focus();
+                  }}
+                  style={({ pressed }) => [
+                    css.clearSearch,
+                    pressed && css.controlPressed,
+                  ]}
+                >
+                  <X size={18} color={colors.text} />
+                </Pressable>
+              ) : null}
+            </View>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               style={css.tabs}
+              contentContainerStyle={css.tabContent}
+              keyboardShouldPersistTaps="handled"
+              accessibilityRole="tablist"
+              accessibilityLabel="칼럼 분류"
             >
               {categories.map((c) => (
                 <Pressable
@@ -119,45 +183,58 @@ export function StoriesScreen() {
                   accessibilityRole="tab"
                   accessibilityState={{ selected: category === c.id }}
                   onPress={() => setCategory(c.id)}
-                  style={[css.tab, category === c.id && css.selected]}
+                  style={({ pressed }) => [
+                    css.tab,
+                    category === c.id && css.selected,
+                    pressed && css.controlPressed,
+                  ]}
                 >
-                  <Text style={[css.tabText, category === c.id && css.accent]}>
+                  <Text
+                    style={[css.tabText, category === c.id && css.selectedText]}
+                  >
                     {c.label}
                   </Text>
                 </Pressable>
               ))}
             </ScrollView>
-            <View style={css.search}>
-              <Search size={20} color={colors.muted} />
-              <TextInput
-                accessibilityLabel="제목과 소개로 검색"
-                placeholder="어떤 이야기가 궁금한가요?"
-                placeholderTextColor={colors.muted}
-                value={query}
-                onChangeText={setQuery}
-                maxLength={100}
-                style={css.input}
-                returnKeyType="search"
-                clearButtonMode="while-editing"
-              />
+            <View style={css.resultBar}>
+              <Text accessibilityLiveRegion="polite" style={css.resultCount}>
+                {query !== deferred
+                  ? "검색 중…"
+                  : `${deferred.trim() ? "검색 결과" : categoryLabel} · ${data.length}편`}
+              </Text>
+              {hasFilters ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="검색과 분류 초기화"
+                  onPress={resetFilters}
+                  style={({ pressed }) => [
+                    css.reset,
+                    pressed && css.controlPressed,
+                  ]}
+                >
+                  <Text style={css.resetText}>초기화</Text>
+                </Pressable>
+              ) : null}
             </View>
-            <Text accessibilityLiveRegion="polite" style={css.count}>
-              {data.length}편의 이야기
-            </Text>
           </View>
         }
         ListEmptyComponent={
           <View style={css.empty}>
-            <Text style={css.cardTitle}>찾는 이야기가 아직 없어요.</Text>
-            <Text style={css.description}>다른 검색어를 입력해 보세요.</Text>
+            <Search size={28} color={colors.muted} />
+            <Text style={css.emptyTitle}>일치하는 칼럼이 없어요</Text>
+            <Text style={css.emptyDescription}>
+              검색어를 짧게 바꾸거나 다른 분류를 선택해 보세요.
+            </Text>
             <Pressable
-              onPress={() => {
-                setQuery("");
-                setCategory("all");
-              }}
-              style={css.tool}
+              accessibilityRole="button"
+              onPress={resetFilters}
+              style={({ pressed }) => [
+                css.emptyAction,
+                pressed && css.controlPressed,
+              ]}
             >
-              <Text style={css.accent}>전체 이야기 보기</Text>
+              <Text style={css.selectedText}>전체 칼럼 보기</Text>
             </Pressable>
           </View>
         }
@@ -266,7 +343,7 @@ export function StoryScreen() {
   if (!story)
     return (
       <View style={css.container}>
-        <Stack.Screen options={{ headerTitle: "스토리를 찾을 수 없습니다" }} />
+        <Stack.Screen options={{ headerTitle: "칼럼을 찾을 수 없습니다" }} />
         <Text style={css.title}>이야기를 찾을 수 없어요.</Text>
         <Link href="/stories" style={css.accent}>
           목록으로 돌아가기
@@ -428,16 +505,33 @@ const css = StyleSheet.create({
     lineHeight: 27,
     color: "#b9c1c4",
   },
-  tabs: { marginTop: 24, marginBottom: 20 },
+  listContainer: { paddingHorizontal: 16, paddingTop: 24 },
+  tabs: { marginTop: 16 },
+  tabContent: { gap: 8 },
   tab: {
-    paddingVertical: 16,
-    paddingHorizontal: 12,
-    borderBottomWidth: 2,
-    borderBottomColor: "transparent",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: "#526068",
+    borderRadius: 24,
     minHeight: 48,
+    justifyContent: "center",
+    backgroundColor: colors.surface,
   },
-  selected: { borderBottomColor: colors.accent },
-  tabText: { fontFamily: "NaviSansMedium", fontSize: 15, color: colors.text },
+  selected: { borderColor: colors.text, backgroundColor: colors.text },
+  selectedText: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 14,
+    lineHeight: 22,
+    color: colors.background,
+  },
+  tabText: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 14,
+    lineHeight: 22,
+    color: "#b9c1c4",
+  },
+  controlPressed: { opacity: 0.7 },
   accent: { color: colors.accent },
   search: {
     flexDirection: "row",
@@ -445,11 +539,24 @@ const css = StyleSheet.create({
     gap: 12,
     borderWidth: 1,
     borderColor: "#526068",
-    borderRadius: 4,
-    paddingHorizontal: 12,
+    borderRadius: 12,
+    paddingLeft: 16,
+    paddingRight: 4,
+    marginTop: 24,
+    backgroundColor: colors.surface,
+  },
+  searchFocused: { borderColor: colors.text },
+  clearSearch: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
   },
   input: {
     flex: 1,
+    minWidth: 0,
+    paddingVertical: 14,
     color: colors.text,
     fontFamily: "NaviSans",
     fontSize: 16,
@@ -462,14 +569,76 @@ const css = StyleSheet.create({
     lineHeight: 22,
     marginVertical: 24,
   },
-  card: { marginBottom: 36 },
+  resultBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minHeight: 64,
+    paddingVertical: 8,
+  },
+  resultCount: {
+    flex: 1,
+    fontFamily: "NaviSansMedium",
+    fontSize: 14,
+    lineHeight: 22,
+    color: "#b9c1c4",
+  },
+  reset: {
+    minHeight: 48,
+    minWidth: 48,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 8,
+    borderRadius: 8,
+  },
+  resetText: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 14,
+    lineHeight: 22,
+    color: colors.text,
+    textDecorationLine: "underline",
+  },
+  listTitle: { marginBottom: 8 },
+  card: {
+    marginBottom: 24,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: "#526068",
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    overflow: "hidden",
+  },
+  cardPressed: { backgroundColor: "#344047", borderColor: "#adb5b8" },
+  cardBody: { paddingTop: 20, gap: 12 },
+  cardDescription: {
+    fontFamily: "NaviSans",
+    fontSize: 15,
+    lineHeight: 24,
+    color: "#b9c1c4",
+  },
+  cardFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    paddingTop: 16,
+    marginTop: 4,
+  },
+  cardMetadata: { flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  categoryLabel: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 13,
+    lineHeight: 21,
+    color: colors.text,
+  },
   cover: {
     width: "100%",
-    aspectRatio: 1.6,
-    borderRadius: 4,
+    aspectRatio: 1.8,
+    borderRadius: 8,
     backgroundColor: colors.surface,
   },
-  placeholder: { alignItems: "center", justifyContent: "center", gap: 12 },
+  placeholder: { alignItems: "flex-start" },
   between: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -487,9 +656,38 @@ const css = StyleSheet.create({
     fontSize: 22,
     lineHeight: 32,
     color: colors.text,
-    marginVertical: 12,
   },
-  empty: { paddingVertical: 48 },
+  empty: {
+    paddingVertical: 32,
+    paddingHorizontal: 24,
+    gap: 16,
+    alignItems: "center",
+    borderTopWidth: 1,
+    borderColor: colors.line,
+  },
+  emptyTitle: {
+    fontFamily: "NaviSansBold",
+    fontSize: 20,
+    lineHeight: 28,
+    color: colors.text,
+    textAlign: "center",
+  },
+  emptyDescription: {
+    fontFamily: "NaviSans",
+    fontSize: 15,
+    lineHeight: 24,
+    color: "#b9c1c4",
+    textAlign: "center",
+  },
+  emptyAction: {
+    minHeight: 48,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: colors.text,
+    justifyContent: "center",
+    marginTop: 8,
+  },
   tool: { minHeight: 48, paddingVertical: 12, justifyContent: "center" },
   back: {
     color: colors.accent,

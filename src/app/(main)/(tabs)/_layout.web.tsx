@@ -1,6 +1,7 @@
+import { usePathname } from "expo-router";
 import { Tabs, TabList, TabTrigger, TabSlot } from "expo-router/ui";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Text, Pressable, View } from "react-native";
+import { Text, Pressable, View, useWindowDimensions } from "react-native";
 import type { ComponentProps } from "react";
 import {
   House,
@@ -11,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import { colors } from "@/components/native/ui";
+import { GlassBackdrop } from "@/components/native/material";
 import { BrandHeader } from "@/components/native/brand";
 function BottomTab({
   label,
@@ -34,18 +36,26 @@ function BottomTab({
         alignItems: "center",
         justifyContent: "center",
         gap: 5,
-        minHeight: 64,
+        minHeight: 60,
+        minWidth: 0,
+        borderRadius: 32,
+        borderWidth: 1,
+        borderColor: isFocused ? "#ffffff66" : "transparent",
+        backgroundColor: isFocused ? "#ffffff16" : "transparent",
+        boxShadow: isFocused
+          ? "inset 0 1px 1px #ffffff55, inset 0 -1px 1px #ffffff20, 0 4px 12px #00000026"
+          : "none",
       }}
     >
       <Icon
-        size={22}
-        color={isFocused ? colors.text : colors.muted}
+        size={24}
+        color={isFocused ? colors.text : "#b3b8bb"}
         strokeWidth={isFocused ? 2.4 : 1.5}
       />
       <Text
         style={{
-          color: isFocused ? colors.text : colors.muted,
-          fontSize: 12,
+          color: isFocused ? colors.text : "#b3b8bb",
+          fontSize: 11,
           fontFamily: isFocused ? "NaviSansBold" : "NaviSans",
         }}
       >
@@ -55,6 +65,8 @@ function BottomTab({
   );
 }
 export default function Layout() {
+  const { width } = useWindowDimensions();
+  const isHome = usePathname() === "/";
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <BrandHeader />
@@ -66,14 +78,25 @@ export default function Layout() {
           accessibilityRole="tablist"
           accessibilityLabel="하단 메뉴"
           style={{
-            backgroundColor: colors.background,
-            borderTopWidth: 1,
-            borderColor: colors.line,
-            justifyContent: "space-around",
-            height: 64,
+            ...(isHome ? { position: "absolute" as const, bottom: 0 } : {}),
+            height: 74,
+            padding: 5,
             flexShrink: 0,
+            marginHorizontal: 12,
+            marginBottom: 12,
+            marginTop: 8,
+            width: Math.min(width - 24, 640),
+            maxWidth: 640,
+            alignSelf: "center",
+            alignItems: "stretch",
+            borderRadius: 40,
+            borderWidth: 1,
+            borderColor: "#ffffff30",
+            boxShadow: "0 8px 24px #00000040",
+            overflow: "hidden",
           }}
         >
+          <GlassBackdrop />
           {[
             { name: "main-home", href: "/", label: "홈", icon: House },
             {

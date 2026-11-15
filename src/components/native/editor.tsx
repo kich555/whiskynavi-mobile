@@ -64,8 +64,8 @@ export function Editor({
             });
             if (result.canceled) return;
             const image = result.assets[0];
-            if ((image.fileSize ?? 0) > 5 * 1024 * 1024)
-              throw new Error("사진은 5MB 이하로 선택해 주세요.");
+            if ((image.fileSize ?? 0) > 10 * 1024 * 1024)
+              throw new Error("사진은 10MB 이하로 선택해 주세요.");
             const type = image.mimeType ?? "image/jpeg";
             if (!["image/jpeg", "image/png", "image/webp"].includes(type))
               throw new Error("JPEG, PNG, WebP 사진을 선택해 주세요.");

@@ -1,3 +1,4 @@
+import { SeriesPickerButton } from "@/components/native/series-picker-button";
 import { ArchiveImageCarousel } from "@/components/native/archive-image-carousel";
 import { ImageLightbox } from "@/components/native/image-lightbox";
 import { HomeVideo } from "@/components/native/home-video";
@@ -5,7 +6,7 @@ import { BrandProductCarousel } from "@/components/native/brand-product-carousel
 import { HomeBanner } from "@/components/native/home-banner";
 import type { ComponentRef } from "react";
 import { useInfiniteFeed } from "@/lib/infinite-feed";
-import { Search } from "lucide-react-native";
+import { ArrowLeft, Search } from "lucide-react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
@@ -26,11 +27,10 @@ import {
   useWindowDimensions,
 } from "react-native";
 import {
-  getApiBanners,
-  getApiBottles,
+  getApiV2Banners,
   getApiKvStore,
-  getApiBottlesBrandSeries,
-  getApiBottlesId,
+  getApiV2BottlesBrandSeries,
+  getApiV2BottlesId,
   getApiV2Bottles,
   getApiV2BottlesParameters,
   type GetApiV2BottlesParams,
@@ -58,12 +58,17 @@ import { RichContent } from "@/components/native/rich-content";
 export function HomeScreen() {
   const bannersQuery = useQuery({
     queryKey: ["home", "banners"],
-    queryFn: () => getApiBanners({ page: 0, size: 10 }),
+    queryFn: () => getApiV2Banners({ page: 0, size: 10 }),
   });
   const bottlesQuery = useQuery({
     queryKey: ["home", "bottles"],
     queryFn: () =>
-      getApiBottles({ page: 0, size: 8, sort: ["bottledDate,desc"] }),
+      getApiV2Bottles({
+        page: 0,
+        size: 8,
+        sort: "BOTTLED_DATE",
+        direction: "DESC",
+      }),
   });
   const youtubeQuery = useQuery({
     queryKey: ["home", "youtube"],
@@ -72,6 +77,7 @@ export function HomeScreen() {
   const { fontScale } = useWindowDimensions();
   return (
     <Screen
+      extendBehindTabBar
       refresh={() => {
         void bannersQuery.refetch();
         void bottlesQuery.refetch();
@@ -317,7 +323,43 @@ function ArchiveContent({
           </ScrollView>
           <Sheet
             visible={expanded}
+            fullScreen
             returnFocusRef={filterRef}
+            renderHeader={(dismiss) => (
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                  paddingHorizontal: 16,
+                  paddingVertical: 8,
+                  borderBottomWidth: 1,
+                  borderBottomColor: colors.line,
+                }}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="필터 뒤로가기"
+                  onPress={dismiss}
+                  style={({ pressed }) => ({
+                    width: 44,
+                    height: 44,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderRadius: 22,
+                    backgroundColor: pressed ? "#ffffff14" : "transparent",
+                  })}
+                >
+                  <ArrowLeft size={24} color={colors.text} />
+                </Pressable>
+                <Text
+                  accessibilityRole="header"
+                  style={[styles.heading, { flex: 1 }]}
+                >
+                  아카이브 필터
+                </Text>
+              </View>
+            )}
             footer={
               <View style={{ flexDirection: "row", gap: 12 }}>
                 <View style={{ flex: 1 }}>
@@ -509,7 +551,7 @@ export function BottleScreen() {
     /^\d+$/.test(bottleId ?? "") && Number.isSafeInteger(id) && id > 0;
   const query = useQuery({
     queryKey: ["bottle", id],
-    queryFn: () => getApiBottlesId(id),
+    queryFn: () => getApiV2BottlesId(id),
     enabled: valid,
   });
   const bottle = query.data?.data;
@@ -638,7 +680,7 @@ const brandAssets = [
 export function BrandScreen() {
   const query = useQuery({
     queryKey: ["brands"],
-    queryFn: () => getApiBottlesBrandSeries(),
+    queryFn: () => getApiV2BottlesBrandSeries(),
   });
   const { width: windowWidth } = useWindowDimensions();
   const [gridWidth, setGridWidth] = useState<number>();
@@ -737,7 +779,7 @@ function BrandSection({
   const products = useQuery({
     queryKey: ["brand-products", data?.brand, series?.name],
     queryFn: () =>
-      getApiBottles({
+      getApiV2Bottles({
         brand: [data!.brand!],
         series: [series!.name!],
         size: 12,
@@ -774,9 +816,9 @@ function BrandSection({
           {visual.description}
         </Text>
         {series ? (
-          <Action
-            secondary
-            title={`${series.name} ▾`}
+          <SeriesPickerButton
+            name={series.name ?? "시리즈"}
+            expanded={picker}
             onPress={() => setPicker(true)}
           />
         ) : null}
@@ -784,6 +826,7 @@ function BrandSection({
       <Sheet
         visible={picker}
         title="시리즈 선택"
+        maxHeight="65%"
         onDismiss={() => setPicker(false)}
       >
         {data?.series?.map((item) => (

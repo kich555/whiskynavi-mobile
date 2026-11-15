@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { UserBannerResponse } from "@/apis/generated/api";
 import { Image } from "expo-image";
 import { useFocusEffect } from "expo-router";
@@ -59,9 +60,12 @@ function BannerPager({ banners, loading, error, retry }: HomeBannerProps) {
   const [active, setActive] = useState(AppState.currentState === "active");
   const [motionAllowed, setMotionAllowed] = useState(false);
   const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const count = banners.length;
   const looping = count > 1;
-  const bannerHeight = Math.max(440, Math.min(620, height - 220));
+  // BrandHeader is 64pt; the hero continues behind the floating tab bar.
+  // Do not cap tall screens or subtract the bottom navigation twice.
+  const bannerHeight = Math.max(1, height - insets.top - 64);
   const current = Math.min(index, Math.max(0, count - 1));
   useFocusEffect(
     useCallback(() => {
@@ -325,7 +329,7 @@ function BannerPager({ banners, loading, error, retry }: HomeBannerProps) {
         <View
           style={{
             position: "absolute",
-            bottom: 16,
+            bottom: Platform.OS === "android" ? 16 : 88 + insets.bottom,
             alignSelf: "center",
             flexDirection: "row",
           }}

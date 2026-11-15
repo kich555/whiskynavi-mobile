@@ -74,7 +74,7 @@ export function SignInScreen() {
         accessToken: data.accessToken,
         refreshToken: data.refreshToken,
       });
-      router.replace(safeReturnPath(callbackUrl) as never);
+      router.dismissTo(safeReturnPath(callbackUrl) as never);
     });
   };
   return (
@@ -165,14 +165,23 @@ export function SignInScreen() {
           justifyContent: "space-around",
         }}
       >
-        <NavLink href="/sign-up">회원가입</NavLink>
+        <NavLink
+          href={`/sign-up?callbackUrl=${encodeURIComponent(safeReturnPath(callbackUrl))}`}
+        >
+          회원가입
+        </NavLink>
         <Label>|</Label>
-        <NavLink href="/find-password">비밀번호 초기화</NavLink>
+        <NavLink
+          href={`/find-password?callbackUrl=${encodeURIComponent(safeReturnPath(callbackUrl))}`}
+        >
+          비밀번호 초기화
+        </NavLink>
       </View>
     </Screen>
   );
 }
 export function FindPasswordScreen() {
+  const { callbackUrl } = useLocalSearchParams<{ callbackUrl?: string }>();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sentEmail, setSentEmail] = useState("");
@@ -183,7 +192,11 @@ export function FindPasswordScreen() {
       {done ? (
         <>
           <Label>임시 비밀번호를 이메일로 발송했습니다.</Label>
-          <NavLink href="/sign-in">로그인으로 돌아가기</NavLink>
+          <NavLink
+            href={`/sign-in?callbackUrl=${encodeURIComponent(safeReturnPath(callbackUrl))}`}
+          >
+            로그인으로 돌아가기
+          </NavLink>
         </>
       ) : (
         <>
@@ -239,6 +252,7 @@ export function FindPasswordScreen() {
   );
 }
 export function SignUpScreen() {
+  const { callbackUrl } = useLocalSearchParams<{ callbackUrl?: string }>();
   const profile = useSyncExternalStore(
     providerFlow.subscribe,
     providerFlow.niceResult,
@@ -494,7 +508,9 @@ export function SignUpScreen() {
                   snsAgree,
                 });
                 providerFlow.completeNice(null);
-                router.replace("/sign-in?registered=true");
+                router.replace(
+                  `/sign-in?registered=true&callbackUrl=${encodeURIComponent(safeReturnPath(callbackUrl))}` as never,
+                );
               })
             }
           />

@@ -78,7 +78,6 @@ export function BoardScreen({ board }: { board: BoardTab }) {
             await getApiBoardsBoardidAnnouncements(board, {
               page,
               size: 20,
-              postTypeCode,
             })
           ).data
         : (
@@ -98,92 +97,142 @@ export function BoardScreen({ board }: { board: BoardTab }) {
       getApiBoardsBoardidAnnouncements(board, { page: 0, size: 100 }),
   });
   const submitSearch = () => setSearch(keyword.trim());
+  const allLabel = board === "news" ? "모든 소식" : "모든 글";
+  const postTypes = info.data?.data.postTypes?.filter((type) =>
+    type.usages?.includes("POST"),
+  );
   return (
     <InfiniteList
       compact
       title={board === "community" ? "커뮤니티" : "위스키 소식"}
       {...query.feed}
-      error={query.feed.error ?? info.error}
+      error={query.feed.error ?? (resource === "posts" ? info.error : null)}
       header={
         <View style={{ gap: 12 }}>
-          <View style={[styles.row, { justifyContent: "space-between" }]}>
-            <NavLink href={`/board/${board}/posts/new`}>글쓰기</NavLink>
-          </View>
-          <Field
-            label="게시글 검색"
-            value={keyword}
-            onChangeText={setKeyword}
-            returnKeyType="search"
-            onSubmitEditing={submitSearch}
-            trailing={
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="검색"
-                onPress={submitSearch}
-                style={boardStyles.iconButton}
-              >
-                <Search size={20} color={colors.muted} />
-              </Pressable>
-            }
-          />
-          {info.isLoading ? (
-            <Loading variant="inline" label="게시판 분류 불러오는 중" />
-          ) : null}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8 }}
-          >
-            <FilterChip
-              label="전체"
-              selected={resource === "posts" && !postTypeCode}
-              onPress={() => {
-                setPostTypeCode(undefined);
-                setResource("posts");
-              }}
-            />
-            <FilterChip
-              label="공지사항"
-              selected={resource === "announcements"}
-              onPress={() => {
-                setPostTypeCode(undefined);
-                setResource("announcements");
-              }}
-            />
-            {info.data?.data.postTypes?.map((type) => (
-              <FilterChip
-                key={type.code}
-                label={type.name ?? type.code ?? "분류"}
-                selected={resource === "posts" && postTypeCode === type.code}
-                onPress={() => {
-                  setPostTypeCode(type.code);
-                  setResource("posts");
-                }}
+          <Label muted>
+            {board === "news"
+              ? "위스키와 관련된 새로운 소식을 확인하세요."
+              : "위스키에 대한 경험과 궁금한 점을 나눠보세요."}
+          </Label>
+          {resource === "announcements" ? (
+            <View style={boardStyles.noticeHeader}>
+              <Heading>
+                {board === "news" ? "소식 공지사항" : "커뮤니티 공지사항"}
+              </Heading>
+              <Action
+                title={`${allLabel}로 돌아가기`}
+                onPress={() => setResource("posts")}
+                secondary
               />
-            ))}
-          </ScrollView>
-          {resource === "posts"
-            ? announcements.data?.data.content
-                ?.filter((item) => item.pinned)
-                .slice(0, 3)
-                .map((item) => (
-                  <Link
-                    key={item.id}
-                    href={announcementPath(item, board) as Href}
-                    asChild
+            </View>
+          ) : (
+            <>
+              <View style={[styles.row, { justifyContent: "space-between" }]}>
+                <NavLink href={`/board/${board}/posts/new`}>글쓰기</NavLink>
+              </View>
+              <Field
+                label={board === "news" ? "소식 검색" : "게시글 검색"}
+                value={keyword}
+                onChangeText={setKeyword}
+                returnKeyType="search"
+                onSubmitEditing={submitSearch}
+                trailing={
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="검색"
+                    onPress={submitSearch}
+                    style={boardStyles.iconButton}
                   >
-                    <Pressable
-                      style={boardStyles.pinned}
-                      accessibilityRole="link"
-                    >
-                      <Pin size={14} color={colors.muted} />
-                      <Text style={boardStyles.rowTitle}>
-                        공지 · {item.title}
-                      </Text>
-                    </Pressable>
-                  </Link>
-                ))
-            : null}
+                    <Search size={20} color={colors.muted} />
+                  </Pressable>
+                }
+              />
+              {info.isLoading ? (
+                <Loading variant="inline" label="게시판 분류 불러오는 중" />
+              ) : null}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8 }}
+              >
+                <FilterChip
+                  label={allLabel}
+                  selected={resource === "posts" && !postTypeCode}
+                  onPress={() => {
+                    setPostTypeCode(undefined);
+                    setResource("posts");
+                  }}
+                />
+                {postTypes?.map((type) => (
+                  <FilterChip
+                    key={type.code}
+                    label={type.name ?? type.code ?? "분류"}
+                    selected={
+                      resource === "posts" && postTypeCode === type.code
+                    }
+                    onPress={() => {
+                      setPostTypeCode(type.code);
+                      setResource("posts");
+                    }}
+                  />
+                ))}
+              </ScrollView>
+              <View style={boardStyles.noticeSection}>
+                <View style={boardStyles.noticeHeader}>
+                  <Text
+                    accessibilityRole="header"
+                    style={boardStyles.noticeTitle}
+                  >
+                    공지사항
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setResource("announcements")}
+                    style={boardStyles.noticeMore}
+                  >
+                    <Text style={boardStyles.noticeMoreText}>공지 더 보기</Text>
+                  </Pressable>
+                </View>
+                {announcements.isPending ? (
+                  <Loading variant="inline" label="공지 불러오는 중" />
+                ) : announcements.isError ? (
+                  <View style={{ gap: 8 }}>
+                    <Label muted>공지를 불러오지 못했어요.</Label>
+                    <Action
+                      title="공지 다시 불러오기"
+                      onPress={() => void announcements.refetch()}
+                      secondary
+                    />
+                  </View>
+                ) : announcements.data?.data.content?.some(
+                    (item) => item.pinned,
+                  ) ? (
+                  announcements.data.data.content
+                    .filter((item) => item.pinned)
+                    .slice(0, 3)
+                    .map((item) => (
+                      <Link
+                        key={item.id}
+                        href={announcementPath(item, board) as Href}
+                        asChild
+                      >
+                        <Pressable
+                          style={boardStyles.pinned}
+                          accessibilityRole="link"
+                        >
+                          <Pin size={14} color={colors.muted} />
+                          <Text style={boardStyles.rowTitle}>
+                            공지 · {item.title}
+                          </Text>
+                        </Pressable>
+                      </Link>
+                    ))
+                ) : (
+                  <Label muted>상단에 고정된 공지가 없습니다.</Label>
+                )}
+              </View>
+            </>
+          )}
         </View>
       }
       renderItem={(item) => (
@@ -267,6 +316,35 @@ function shortDate(value?: string) {
   return value ? value.slice(0, 10).replaceAll("-", ".") : "-";
 }
 const boardStyles = StyleSheet.create({
+  noticeSection: {
+    padding: 16,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    marginVertical: 8,
+  },
+  noticeHeader: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  noticeTitle: {
+    fontFamily: "NaviSansBold",
+    fontSize: 14,
+    lineHeight: 22,
+    color: colors.text,
+  },
+  noticeMore: { minHeight: 48, justifyContent: "center", paddingHorizontal: 8 },
+  noticeMoreText: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 13,
+    color: colors.muted,
+    textDecorationLine: "underline",
+  },
   iconButton: {
     minWidth: 48,
     minHeight: 48,

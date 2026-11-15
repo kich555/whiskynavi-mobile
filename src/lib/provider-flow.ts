@@ -7,6 +7,7 @@ export type PaymentChannel = "cart" | "direct" | "ticket" | "smart";
 export type Flow =
   | {
       kind: "nice";
+      ticketSaleId?: number;
       url: string;
       returnUrl: string;
       sessionId: string;
@@ -21,6 +22,7 @@ export type Flow =
       customerPhone: string;
     };
 let flow: Flow | null = null;
+let ticketProof: { saleId: number; expiresAt: number } | null = null;
 let niceResult: NiceIdVerificationResultResponse | null = null;
 const listeners = new Set<() => void>();
 export const providerFlow = {
@@ -29,7 +31,16 @@ export const providerFlow = {
     flow = value;
   },
   niceResult: () => niceResult,
+  ticketProfile(saleId: number) {
+    return ticketProof?.saleId === saleId && ticketProof.expiresAt > Date.now()
+      ? niceResult
+      : null;
+  },
   completeNice(value: NiceIdVerificationResultResponse | null) {
+    ticketProof =
+      value && flow?.kind === "nice" && flow.ticketSaleId
+        ? { saleId: flow.ticketSaleId, expiresAt: Date.now() + 60 * 60 * 1000 }
+        : null;
     niceResult = value;
     listeners.forEach((listener) => listener());
   },

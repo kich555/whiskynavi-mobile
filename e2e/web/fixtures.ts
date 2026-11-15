@@ -22,6 +22,13 @@ export const test = base.extend<{ blockedOrigins: string[]; safety: void }>({
     async ({ context, page, request, blockedOrigins }, use) => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
+      page.on("console", (message) => {
+        if (
+          ["error", "warning"].includes(message.type()) &&
+          /Invalid prop.*React\.Fragment/.test(message.text())
+        )
+          errors.push(message.text());
+      });
       await context.route("**/*", async (route) => {
         const url = new URL(route.request().url());
         if (

@@ -1,3 +1,4 @@
+import { blindTastingReads } from "./blind-tasting.mjs";
 import http from "node:http";
 import { pathToFileURL } from "node:url";
 
@@ -439,6 +440,21 @@ export function createFixtureServer() {
       Object.assign(state.user, body);
       return send(state.user);
     }
+    if (path.startsWith("/api/2.0/foreign/ticket-products")) {
+      const sale = {
+        id: 1,
+        name:
+          url.searchParams.get("locale") === "ja"
+            ? "ウイスキー体験"
+            : "Whisky experience",
+        salePrice: 10.25,
+        saleStatus: "OPEN",
+        availableQuantity: 5,
+        maxOrderQuantity: 2,
+        adultVerificationRequired: true,
+      };
+      return send(path.endsWith("/1") ? sale : page([sale]));
+    }
     if (path === "/api/users/businesses/me") return send([]);
     if (path === "/api/users/businesses/applications/me/overview")
       return send({
@@ -470,8 +486,13 @@ export function createFixtureServer() {
           })
         : send({ message: "정보가 없습니다." }, 404);
     }
-    if (path === "/api/banners") return send(page([]));
-    if (path === "/api/bottles/brand-series")
+    if (["/api/banners", "/api/2.0/banners"].includes(path))
+      return send(page([]));
+    if (
+      ["/api/bottles/brand-series", "/api/2.0/bottles/brand-series"].includes(
+        path,
+      )
+    )
       return send([
         {
           brand: "위스키내비",
@@ -495,7 +516,7 @@ export function createFixtureServer() {
       );
     if (path === "/api/2.0/bottles/parameters")
       return send({ brands: ["WhiskyNavi"] });
-    if (/^\/api\/bottles\/\d+$/.test(path))
+    if (/^\/api\/(?:2\.0\/)?bottles\/\d+$/.test(path))
       return path.endsWith("/1")
         ? send(bottle)
         : send({ message: "정보가 없습니다." }, 404);
@@ -805,6 +826,12 @@ export function createFixtureServer() {
       item.status = "USED";
       item.usedAt = "2026-10-19T00:00:00Z";
       return send(item);
+    }
+    if (method === "GET" && path.startsWith("/api/2.0/blind-tastings/")) {
+      const suffix = path.replace("/api/2.0/blind-tastings", "");
+      if (suffix in blindTastingReads) return send(blindTastingReads[suffix]);
+      if (suffix === "/allocations/9/review-draft")
+        return send({ message: "작성 전" }, 404);
     }
     state.unhandled.push({ method, path });
     return send({ message: `Fixture route missing: ${method} ${path}` }, 404);

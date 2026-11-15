@@ -1,3 +1,9 @@
+import {
+  useAdultProfile,
+  adultAllowed,
+  TicketAdultGate,
+  TicketPolicy,
+} from "./ticket-policy";
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 import { useInfiniteFeed } from "@/lib/infinite-feed";
 import { PageHero } from "@/components/native/brand";
@@ -28,12 +34,10 @@ import {
   getApiV2GeneralProductsId,
   getApiV2TicketProductsId,
   getApiV2SmartOrderProductsId,
-  getCurrent,
   getOrCreate,
   postApiV2CartsItemsBatch,
   updateQuantity,
   deleteItem,
-  quote,
   getApiV2ShippingPolicy,
   getApiUsersBusinessesPickupLocations,
   getApiUsersMeDeliveryAddresses,
@@ -46,7 +50,7 @@ import {
   type UserGeneralProductResponse,
   type SmartOrderProductResponse,
 } from "@/apis/generated/api";
-import { ApiError } from "@/apis/mutator";
+import { readCart, readCartQuote } from "./cart";
 import { RichContent } from "@/components/native/rich-content";
 import {
   colors,
@@ -157,16 +161,23 @@ export function CatalogScreen({
       rowGap={0}
       title={titles[channel]}
       intro={
-        <PageHero
-          title={titles[channel]}
-          subtitle={
-            channel === "general"
-              ? "배송되는 실물 상품을 확인하세요."
-              : channel === "ticket"
-                ? "판매 중인 이용권을 확인하세요."
-                : "온라인으로 주문하고 매장에서 수령하세요."
-          }
-        />
+        <>
+          {channel === "ticket" ? (
+            <NavLink href="/foreign/ticket-product">
+              English / 日本語 · PayPal
+            </NavLink>
+          ) : null}
+          <PageHero
+            title={titles[channel]}
+            subtitle={
+              channel === "general"
+                ? "배송되는 실물 상품을 확인하세요."
+                : channel === "ticket"
+                  ? "판매 중인 이용권을 확인하세요."
+                  : "온라인으로 주문하고 매장에서 수령하세요."
+            }
+          />
+        </>
       }
       {...query.feed}
       header={
@@ -212,7 +223,10 @@ export function CatalogScreen({
           href={`${paths[channel]}/${product.id}`}
           testID={`product-card-${product.id}`}
           accessibilityLabel={`${product.name} 상세보기`}
-          style={commerceStyles.listCard}
+          style={[
+            commerceStyles.listCard,
+            channel === "general" && { flex: 1 },
+          ]}
         >
           <View
             testID={`product-image-${product.id}`}
@@ -224,7 +238,12 @@ export function CatalogScreen({
               backgroundColor="transparent"
             />
           </View>
-          <View style={commerceStyles.cardBody}>
+          <View
+            style={[
+              commerceStyles.cardBody,
+              channel === "general" && { flex: 1 },
+            ]}
+          >
             <View
               style={{
                 flexDirection: "row",
@@ -252,8 +271,22 @@ export function CatalogScreen({
                 </Text>
               ) : null}
             </View>
-            <Text style={commerceStyles.cardName}>{product.name}</Text>
-            <Text style={commerceStyles.cardPrice}>
+            <Text
+              numberOfLines={channel === "general" ? 2 : undefined}
+              ellipsizeMode="tail"
+              style={[
+                commerceStyles.cardName,
+                channel === "general" && { minHeight: 40 * fontScale },
+              ]}
+            >
+              {product.name}
+            </Text>
+            <Text
+              style={[
+                commerceStyles.cardPrice,
+                channel === "general" && { marginTop: "auto" },
+              ]}
+            >
               {money(product.salePrice)}
             </Text>
             <View
@@ -401,6 +434,13 @@ export function ProductScreen({ channel }: { channel: Channel }) {
       ).data,
     enabled: Number.isSafeInteger(id) && id > 0,
   });
+  const { signedIn } = useSession();
+  const adultProfile = useAdultProfile(id);
+  const member = useQuery({
+    queryKey: ["me"],
+    queryFn: () => getApiUsersMe(),
+    enabled: signedIn && channel === "ticket",
+  });
   const product = query.data;
   const options = product && "options" in product ? product.options : undefined;
   const selected = options?.values?.find((option) => option.id === optionId);
@@ -414,6 +454,16 @@ export function ProductScreen({ channel }: { channel: Channel }) {
     canOrder(product) &&
     quantity <= limit &&
     (!options?.required || Boolean(optionId));
+  if (
+    channel === "ticket" &&
+    product &&
+    "adultVerificationRequired" in product &&
+    product.adultVerificationRequired &&
+    !adultAllowed(
+      signedIn ? member.data?.data.birthDate : adultProfile?.birthDate,
+    )
+  )
+    return <TicketAdultGate member={signedIn} saleId={id} />;
   return (
     <Screen>
       <SurfaceLink href={paths[channel]} style={[styles.row, { gap: 8 }]}>
@@ -599,6 +649,14 @@ export function ProductScreen({ channel }: { channel: Channel }) {
               <RichContent html={product.description} />
             </View>
           </View>
+          {channel === "ticket" ? (
+            <TicketPolicy />
+          ) : (
+            <Label>
+              제주·도서산간 지역은 추가 배송비가 발생할 수 있습니다. 최종 결제
+              금액을 확인해 주세요.
+            </Label>
+          )}
           <NavLink href="/terms">판매·교환·환불 정책 확인</NavLink>
           {channel === "smart" ? (
             <Label>
@@ -617,30 +675,34 @@ export function CartScreen() {
   const task = useTask();
   const query = useQuery({
     queryKey: ["cart"],
-    queryFn: async () => {
-      try {
-        return (await getCurrent()).data;
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 404)
-          return { items: [] };
-        throw error;
-      }
-    },
+    queryFn: readCart,
   });
   const priced = useQuery({
     queryKey: ["cart", "quote"],
-    queryFn: () => quote(),
+    queryFn: readCartQuote,
     enabled: Boolean(query.data?.items?.length),
   });
   const refresh = async () => {
     await client.invalidateQueries({ queryKey: ["cart"] });
   };
   return (
-    <Screen
-      title="장바구니"
-      refresh={() => void refresh()}
-      refreshing={query.isFetching}
-    >
+    <Screen refresh={() => void refresh()} refreshing={query.isFetching}>
+      <View style={{ gap: 8, marginTop: 8, marginBottom: 16 }}>
+        <Text
+          style={[
+            styles.text,
+            { color: "#fcd34d", fontFamily: "NaviSansMedium" },
+          ]}
+        >
+          일반상품 장바구니
+        </Text>
+        <Text
+          accessibilityRole="header"
+          style={[styles.title, { fontSize: 24, lineHeight: 34 }]}
+        >
+          주문할 상품을 확인해 주세요.
+        </Text>
+      </View>
       <Message error={query.error ?? task.error ?? priced.error} />
       {query.isLoading ? <Loading variant="rows" /> : null}
       {query.data?.items?.length ? (
@@ -684,7 +746,68 @@ export function CartScreen() {
           </View>
         ))
       ) : !query.isLoading && !query.error ? (
-        <Label muted>장바구니가 비어 있습니다.</Label>
+        <>
+          <View
+            style={{
+              borderWidth: 1,
+              borderColor: colors.line,
+              backgroundColor: "#ffffff0d",
+              paddingHorizontal: 20,
+              paddingVertical: 56,
+              alignItems: "center",
+            }}
+          >
+            <Label muted>장바구니에 담긴 상품이 없습니다.</Label>
+          </View>
+          <View
+            style={{
+              borderWidth: 1,
+              borderColor: colors.line,
+              backgroundColor: "#ffffff0d",
+              padding: 20,
+              gap: 20,
+              marginTop: 8,
+              paddingBottom: 44,
+            }}
+          >
+            <Heading>주문 요약</Heading>
+            <View style={{ gap: 12 }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  gap: 16,
+                }}
+              >
+                <Label muted>상품 금액</Label>
+                <Label>0원</Label>
+              </View>
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  gap: 16,
+                }}
+              >
+                <Label muted>배송비</Label>
+                <Label>0원</Label>
+              </View>
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  gap: 16,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.line,
+                  paddingTop: 16,
+                }}
+              >
+                <Label>총 결제 금액</Label>
+                <Heading>0원</Heading>
+              </View>
+            </View>
+          </View>
+        </>
       ) : null}
       {priced.isLoading ? (
         <Loading variant="inline" label="주문 금액 계산 중" />
@@ -704,7 +827,9 @@ export function CartScreen() {
           />
         </>
       ) : null}
-      <NavLink href="/general-items">상품 둘러보기</NavLink>
+      {query.data?.items?.length || query.error ? (
+        <NavLink href="/general-items">상품 둘러보기</NavLink>
+      ) : null}
     </Screen>
   );
 }
@@ -761,7 +886,7 @@ function CheckoutForm({ channel }: { channel: PaymentChannel }) {
   });
   const cart = useQuery({
     queryKey: ["cart", "quote"],
-    queryFn: () => quote(),
+    queryFn: readCartQuote,
     enabled: channel === "cart",
   });
   const shipping = useQuery({
@@ -787,8 +912,16 @@ function CheckoutForm({ channel }: { channel: PaymentChannel }) {
     },
     enabled: channel === "smart",
   });
-  const customerName = name || me.data?.data.name || "";
-  const customerPhone = phone || me.data?.data.phone || "";
+  const adultProfile = useAdultProfile(id);
+  const adultRequired =
+    channel === "ticket" &&
+    product.data &&
+    "adultVerificationRequired" in product.data &&
+    product.data.adultVerificationRequired;
+  const verifiedGuest = adultRequired && !signedIn ? adultProfile : null;
+  const customerName = verifiedGuest?.name || name || me.data?.data.name || "";
+  const customerPhone =
+    verifiedGuest?.phone || phone || me.data?.data.phone || "";
   const customerEmail = email || me.data?.data.email || "";
   let selections: { quantity: number; optionId?: number }[] = [
     {
@@ -876,6 +1009,15 @@ function CheckoutForm({ channel }: { channel: PaymentChannel }) {
         throw new Error(
           selectionError || "판매 상태·수량·옵션을 다시 확인해 주세요.",
         );
+      if (
+        adultRequired &&
+        !adultAllowed(
+          signedIn
+            ? me.data?.data.birthDate
+            : providerFlow.ticketProfile(id)?.birthDate,
+        )
+      )
+        throw new Error("상세페이지에서 성인인증을 완료해 주세요.");
       const delivery = {
         receiverName: customerName.trim(),
         receiverPhone: customerPhone.trim(),
@@ -920,6 +1062,13 @@ function CheckoutForm({ channel }: { channel: PaymentChannel }) {
             : channel === "ticket"
               ? await postApiV2TicketProductOrdersTossTickets(
                   {
+                    ...(verifiedGuest
+                      ? {
+                          niceRequestNo: verifiedGuest.niceRequestNo,
+                          niceWebTransactionId:
+                            verifiedGuest.niceWebTransactionId,
+                        }
+                      : {}),
                     ticketProductId: id,
                     items: selections,
                     customerName,

@@ -237,7 +237,7 @@ for (const width of [320, 390, 430, 844]) {
       exact: true,
     });
     await expect(menu.getByRole("tab")).toHaveCount(3);
-    const story = menu.getByRole("tab", { name: "스토리", exact: true });
+    const story = menu.getByRole("tab", { name: "칼럼", exact: true });
     await story.click();
     await expect(page).toHaveURL(/\/stories$/);
     await expect(story).toHaveAttribute("aria-selected", "true");
@@ -259,6 +259,31 @@ for (const width of [320, 390, 430, 844]) {
       name: "제목과 소개로 검색",
       exact: true,
     });
+    await search.fill("일치하지않는검색어-000");
+    await expect(
+      page.getByText("일치하는 칼럼이 없어요", { exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "검색어 지우기", exact: true })
+      .click();
+    await expect(search).toHaveValue("");
+    await expect(search).toBeFocused();
+    const categories = page.getByRole("tablist", {
+      name: "칼럼 분류",
+      exact: true,
+    });
+    await categories
+      .getByRole("tab", { name: "증류소 이야기", exact: true })
+      .click();
+    await expect(
+      categories.getByRole("tab", { name: "증류소 이야기", exact: true }),
+    ).toHaveAttribute("aria-selected", "true");
+    await page
+      .getByRole("button", { name: "검색과 분류 초기화", exact: true })
+      .click();
+    await expect(
+      categories.getByRole("tab", { name: "전체", exact: true }),
+    ).toHaveAttribute("aria-selected", "true");
     await search.fill("화요");
     await expect(
       page.getByText("화요는 위스키일까?", { exact: true }),
@@ -286,3 +311,92 @@ for (const width of [320, 390, 430, 844]) {
     await expect(search).toHaveValue("화요");
   });
 }
+
+test("board filters exclude notice-only types and preserve selection after notices", async ({
+  page,
+}) => {
+  await page.route("**/api/boards/community", (route) =>
+    route.fulfill({
+      json: {
+        id: "community",
+        postTypes: [
+          { code: "GENERAL", name: "자유", usages: ["POST"] },
+          { code: "NOTICE_ONLY", name: "운영 안내", usages: ["ANNOUNCEMENT"] },
+        ],
+      },
+    }),
+  );
+  await page.goto("/board/community");
+  await expect(
+    page.getByRole("button", { name: "모든 글", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "운영 안내", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "공지사항", exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "자유", exact: true }).click();
+  const search = page.getByRole("textbox", {
+    name: "게시글 검색",
+    exact: true,
+  });
+  await search.fill("첫 번째");
+  await search.press("Enter");
+  await page.getByRole("button", { name: "공지 더 보기", exact: true }).click();
+  await expect(search).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "모든 글로 돌아가기", exact: true })
+    .click();
+  await expect(search).toHaveValue("첫 번째");
+  await expect(
+    page.getByRole("button", { name: "자유", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await page
+    .getByRole("tablist", { name: "커뮤니티 메뉴", exact: true })
+    .getByRole("tab", { name: "소식", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "모든 소식", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "소식 검색", exact: true }),
+  ).toBeVisible();
+});
+
+test("empty board loading does not pass layout props to a Fragment", async ({
+  page,
+}) => {
+  const warnings: string[] = [];
+  page.on("console", (message) => {
+    if (["warning", "error"].includes(message.type()))
+      warnings.push(message.text());
+  });
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/boards/community/posts?*", async (route) => {
+    await pending;
+    await route.fulfill({
+      json: { content: [], page: { totalPages: 0, totalElements: 0 } },
+    });
+  });
+  try {
+    await page.goto("/board/community");
+    await expect(page.getByTestId("skeleton-rows")).toBeVisible();
+    expect(
+      warnings.filter((message) =>
+        /Invalid prop.*React\.Fragment/.test(message),
+      ),
+    ).toEqual([]);
+  } finally {
+    release();
+  }
+  await expect(
+    page.getByText("표시할 항목이 없습니다.", { exact: true }),
+  ).toBeVisible();
+  expect(
+    warnings.filter((message) => /Invalid prop.*React\.Fragment/.test(message)),
+  ).toEqual([]);
+});

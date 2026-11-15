@@ -98,3 +98,29 @@ describe("app-owned provider bridge", () => {
     expect(status.textContent).toContain("결제창을 열지 못했습니다");
   });
 });
+
+it("binds guest ticket proof to one product and expires after an hour", async () => {
+  const { providerFlow } = await load();
+  const now = vi.spyOn(Date, "now").mockReturnValue(1000);
+  providerFlow.set({
+    kind: "nice",
+    ticketSaleId: 42,
+    url: "https://example.test",
+    returnUrl: "https://example.test/callback",
+    requestNo: "request",
+    sessionId: "session",
+  });
+  providerFlow.completeNice({
+    name: "성인",
+    phone: "01012345678",
+    birthDate: "1990-01-01",
+    niceRequestNo: "request",
+    niceWebTransactionId: "transaction",
+  });
+  expect(providerFlow.ticketProfile(42)?.name).toBe("성인");
+  expect(providerFlow.ticketProfile(43)).toBeNull();
+  now.mockReturnValue(3601000);
+  expect(providerFlow.ticketProfile(42)).toBeNull();
+  providerFlow.completeNice(null);
+  providerFlow.set(null);
+});

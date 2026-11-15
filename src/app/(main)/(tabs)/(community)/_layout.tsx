@@ -11,7 +11,7 @@ export default function Layout() {
           label: "커뮤니티",
           href: "/board/community",
         },
-        { name: "stories", label: "스토리", href: "/stories" },
+        { name: "stories", label: "칼럼", href: "/stories" },
       ]}
     />
   );

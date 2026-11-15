@@ -24,7 +24,7 @@ export const material = {
 };
 
 // Only floating sheets sample their background. Scrolling controls use cheap reflections.
-export function GlassBackdrop() {
+export function GlassBackdrop({ dark = false }: { dark?: boolean }) {
   const [opaque, setOpaque] = useState(true);
   useEffect(() => {
     if (Platform.OS === "web") {
@@ -61,7 +61,15 @@ export function GlassBackdrop() {
       importantForAccessibility="no-hide-descendants"
       style={[
         StyleSheet.absoluteFill,
-        { backgroundColor: opaque ? "#28333c" : "#202b34e8" },
+        {
+          backgroundColor: dark
+            ? opaque
+              ? "#111619"
+              : "#101518c9"
+            : opaque
+              ? "#28333c"
+              : "#202b34e8",
+        },
         webBlur,
       ]}
     >
@@ -72,12 +80,16 @@ export function GlassBackdrop() {
         <GlassView
           glassEffectStyle="regular"
           colorScheme="dark"
-          tintColor="#35465080"
+          tintColor={dark ? "#090d1060" : "#35465080"}
           style={StyleSheet.absoluteFill}
         />
       ) : null}
       <LinearGradient
-        colors={["#ffffff12", "#ffffff00", "#ffffff03"]}
+        colors={
+          dark
+            ? ["#ffffff05", "#ffffff00", "#ffffff00"]
+            : ["#ffffff12", "#ffffff00", "#ffffff03"]
+        }
         locations={[0, 0.35, 1]}
         style={StyleSheet.absoluteFill}
       />

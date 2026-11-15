@@ -460,5 +460,68 @@
     "path": "/stories/hwayo-whisky",
     "expect": "화요는 위스키일까?",
     "auth": false
+  },
+  {
+    "route": "/blind-tasting",
+    "path": "/blind-tasting",
+    "target": "src/app/(main)/blind-tasting/index.tsx",
+    "expect": "정체를 모르는 한 잔",
+    "auth": true
+  },
+  {
+    "route": "/blind-tasting/notices/[noticeId]",
+    "path": "/blind-tasting/notices/1",
+    "target": "src/app/(main)/blind-tasting/notices/[noticeId]/index.tsx",
+    "expect": "감각으로 찾는 한 잔",
+    "auth": true
+  },
+  {
+    "route": "/blind-tasting/notices/[noticeId]/results",
+    "path": "/blind-tasting/notices/1/results",
+    "target": "src/app/(main)/blind-tasting/notices/[noticeId]/results.tsx",
+    "expect": "아직 결과가 공개되지 않았어요.",
+    "auth": true
+  },
+  {
+    "route": "/blind-tasting/me",
+    "path": "/blind-tasting/me",
+    "target": "src/app/(main)/blind-tasting/me/index.tsx",
+    "expect": "내 블라인드 테이스팅",
+    "auth": true
+  },
+  {
+    "route": "/blind-tasting/me/[applicationId]",
+    "path": "/blind-tasting/me/7",
+    "target": "src/app/(main)/blind-tasting/me/[applicationId]/index.tsx",
+    "expect": "내 샘플",
+    "auth": true
+  },
+  {
+    "route": "/blind-tasting/me/[applicationId]/reviews/[allocationId]",
+    "path": "/blind-tasting/me/7/reviews/9",
+    "target": "src/app/(main)/blind-tasting/me/[applicationId]/reviews/[allocationId].tsx",
+    "expect": "테이스팅 노트",
+    "auth": true
+  },
+  {
+    "target": "src/app/(main)/foreign/ticket-product/index.tsx",
+    "route": "/foreign/ticket-product",
+    "expect": "Tickets",
+    "path": "/foreign/ticket-product",
+    "auth": false
+  },
+  {
+    "target": "src/app/(main)/foreign/ticket-product/[saleId].tsx",
+    "route": "/foreign/ticket-product/1",
+    "expect": "Adult verification",
+    "path": "/foreign/ticket-product/1",
+    "auth": false
+  },
+  {
+    "target": "src/app/(main)/foreign/ticket-product/payment.tsx",
+    "route": "/foreign/ticket-product/payment",
+    "expect": "PayPal",
+    "path": "/foreign/ticket-product/payment",
+    "auth": false
   }
 ]

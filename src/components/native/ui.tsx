@@ -13,11 +13,17 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
-import { Check, ImageIcon } from "lucide-react-native";
+import { Check, ImageIcon, LogIn, X } from "lucide-react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { GlassBackdrop, material } from "./material";
-import { Link, router, type Href, usePathname } from "expo-router";
+import { material } from "./material";
+import {
+  Link,
+  router,
+  type Href,
+  usePathname,
+  useUnstableGlobalHref,
+} from "expo-router";
 import {
   type ComponentRef,
   type ReactNode,
@@ -47,7 +53,10 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { Skeleton, type SkeletonProps } from "./skeleton";
 import { useSession } from "@/lib/providers";
 
@@ -143,6 +152,8 @@ export const styles = StyleSheet.create({
     boxShadow: material.shadow,
   },
   buttonText: {
+    flexShrink: 1,
+    textAlign: "center",
     fontFamily: "NaviSansMedium",
     color: colors.background,
     fontSize: 15,
@@ -757,6 +768,7 @@ export function Gallery({
   );
 }
 export function Screen({
+  extendBehindTabBar = false,
   title,
   children,
   refresh,
@@ -764,6 +776,7 @@ export function Screen({
   contentStyle,
   scrollRef,
 }: {
+  extendBehindTabBar?: boolean;
   scrollRef?: import("react").Ref<ComponentRef<typeof ScrollView>>;
   title?: string;
   children: ReactNode;
@@ -773,8 +786,14 @@ export function Screen({
   refresh?: () => void;
   refreshing?: boolean;
 }) {
+  const insets = useSafeAreaInsets();
   return (
-    <SafeAreaView edges={["left", "right", "bottom"]} style={styles.screen}>
+    <SafeAreaView
+      edges={
+        extendBehindTabBar ? ["left", "right"] : ["left", "right", "bottom"]
+      }
+      style={styles.screen}
+    >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -782,7 +801,9 @@ export function Screen({
         <ScrollView
           ref={scrollRef}
           keyboardShouldPersistTaps="handled"
-          contentInsetAdjustmentBehavior="automatic"
+          contentInsetAdjustmentBehavior={
+            extendBehindTabBar ? "never" : "automatic"
+          }
           refreshControl={
             refresh ? (
               <RefreshControl
@@ -792,7 +813,18 @@ export function Screen({
               />
             ) : undefined
           }
-          contentContainerStyle={[styles.content, contentStyle]}
+          contentContainerStyle={[
+            styles.content,
+            contentStyle,
+            extendBehindTabBar && {
+              // The hero can extend under tabs, but the final content must
+              // scroll clear of the floating bar and home indicator.
+              paddingBottom:
+                Platform.OS === "android"
+                  ? 24
+                  : Math.max(insets.bottom, 88) + 24,
+            },
+          ]}
         >
           {title ? (
             <Text accessibilityRole="header" style={styles.title}>
@@ -808,6 +840,60 @@ export function Screen({
 export function Loading(props: SkeletonProps) {
   return <Skeleton {...props} />;
 }
+export function LoginNotice({
+  description = "이 서비스를 이용하시려면 로그인해 주세요.",
+}: {
+  description?: string;
+}) {
+  const returnPath = useUnstableGlobalHref();
+  return (
+    <View
+      style={{
+        width: "100%",
+        maxWidth: 480,
+        alignSelf: "center",
+        marginVertical: 28,
+        padding: 24,
+        paddingVertical: 32,
+        gap: 24,
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.line,
+        borderRadius: 16,
+      }}
+    >
+      <View style={{ gap: 10 }}>
+        <Text
+          accessibilityRole="header"
+          style={[
+            styles.text,
+            {
+              fontFamily: "NaviSansBold",
+              fontSize: 20,
+              lineHeight: 28,
+              textAlign: "center",
+            },
+          ]}
+        >
+          로그인이 필요합니다
+        </Text>
+        <Text style={[styles.muted, { lineHeight: 22, textAlign: "center" }]}>
+          {description}
+        </Text>
+      </View>
+      <Action
+        title="로그인하고 계속하기"
+        leading={<LogIn size={20} color={colors.background} />}
+        onPress={() =>
+          router.push({
+            pathname: "/sign-in",
+            params: { callbackUrl: returnPath },
+          })
+        }
+      />
+    </View>
+  );
+}
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { ready, signedIn } = useSession();
   const pathname = usePathname();
@@ -822,10 +908,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     );
   if (!signedIn)
     return (
-      <Screen title="로그인이 필요합니다">
-        <NavLink href={`/sign-in?callbackUrl=${encodeURIComponent(pathname)}`}>
-          로그인하고 계속하기
-        </NavLink>
+      <Screen>
+        <LoginNotice />
       </Screen>
     );
   return children;
@@ -981,20 +1065,22 @@ export function InfiniteList<T extends { id?: number }>({
           </View>
         )}
         ListEmptyComponent={
-          loading ? (
-            <>
-              {skeleton ?? (
+          // VirtualizedList injects onLayout and style into this element.
+          // Keep a native host here, including for caller-provided skeletons.
+          <View>
+            {loading ? (
+              (skeleton ?? (
                 <Loading
                   variant={columns > 1 ? "cards" : "rows"}
                   columns={columns}
                 />
-              )}
-            </>
-          ) : error ? (
-            <Action title="다시 불러오기" onPress={refresh} />
-          ) : emptyText ? (
-            <Label muted>{emptyText}</Label>
-          ) : undefined
+              ))
+            ) : error ? (
+              <Action title="다시 불러오기" onPress={refresh} />
+            ) : emptyText ? (
+              <Label muted>{emptyText}</Label>
+            ) : null}
+          </View>
         }
         ListFooterComponent={
           <View style={{ gap: 16, paddingTop: 16 }}>
@@ -1055,6 +1141,9 @@ const AnimatedSafeAreaView = Animated.createAnimatedComponent(SafeAreaView);
 export function Sheet({
   returnFocusRef,
   footer,
+  fullScreen = false,
+  maxHeight = "88%",
+  renderHeader,
   visible,
   title,
   onDismiss,
@@ -1062,6 +1151,9 @@ export function Sheet({
 }: {
   returnFocusRef?: import("react").RefObject<ComponentRef<typeof View> | null>;
   footer?: ReactNode;
+  fullScreen?: boolean;
+  maxHeight?: ViewStyle["maxHeight"];
+  renderHeader?: (dismiss: () => void) => ReactNode;
   visible: boolean;
   title: string;
   onDismiss: () => void;
@@ -1071,7 +1163,6 @@ export function Sheet({
   const origin = useSharedValue(0);
   const sheetHeight = useSharedValue(0);
   const closing = useSharedValue(false);
-  const ready = useSharedValue(false);
   const heading = useRef<ComponentRef<typeof Text>>(null);
   const focusHeading = useCallback(() => {
     if (Platform.OS !== "web" && heading.current)
@@ -1079,11 +1170,19 @@ export function Sheet({
   }, []);
   useLayoutEffect(() => {
     if (visible) {
-      offset.set(0);
+      // Native Modal can retain its layout between presentations. Never wait
+      // for another onLayout event to make an already measured sheet visible.
       closing.set(false);
-      ready.set(false);
+      offset.set(sheetHeight.get() + 24);
+      offset.set(
+        withTiming(0, {
+          duration: 220,
+          easing: Easing.out(Easing.cubic),
+          reduceMotion: ReduceMotion.System,
+        }),
+      );
     }
-  }, [visible, offset, closing, ready]);
+  }, [visible, offset, closing, sheetHeight]);
   // The modal itself never slides: panel movement and dim opacity share one offset.
   const dismiss = useCallback(() => {
     "worklet";
@@ -1152,16 +1251,13 @@ export function Sheet({
     },
   });
   const dragStyle = useAnimatedStyle(() => ({
-    opacity: ready.get() ? 1 : 0,
     transform: [{ translateY: offset.get() }],
   }));
   const dimStyle = useAnimatedStyle(() => ({
-    opacity: ready.get()
-      ? Math.max(
-          0,
-          Math.min(1, 1 - offset.get() / Math.max(sheetHeight.get() + 24, 1)),
-        )
-      : 0,
+    opacity: Math.max(
+      0,
+      Math.min(1, 1 - offset.get() / Math.max(sheetHeight.get() + 24, 1)),
+    ),
   }));
   const wasVisible = useRef(false);
   useEffect(() => {
@@ -1184,6 +1280,7 @@ export function Sheet({
       transparent
       animationType="none"
       onRequestClose={requestDismiss}
+      onShow={focusHeading}
     >
       <GestureHandlerRootView style={{ flex: 1 }}>
         <KeyboardAvoidingView
@@ -1202,41 +1299,26 @@ export function Sheet({
               dimStyle,
             ]}
           />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="닫기"
-            onPress={requestDismiss}
-            style={{ flex: 1 }}
-          />
+          {!fullScreen ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="닫기"
+              onPress={requestDismiss}
+              style={{ flex: 1 }}
+            />
+          ) : null}
           <AnimatedSafeAreaView
             testID="dropdown-sheet"
             onLayout={(event) => {
               const height = event.nativeEvent.layout.height;
               sheetHeight.set(height);
-              if (visible && !ready.get()) {
-                offset.set(height + 24);
-                ready.set(true);
-                offset.set(
-                  withTiming(
-                    0,
-                    {
-                      duration: 220,
-                      easing: Easing.out(Easing.cubic),
-                      reduceMotion: ReduceMotion.System,
-                    },
-                    (finished) => {
-                      if (finished) scheduleOnRN(focusHeading);
-                    },
-                  ),
-                );
-              }
             }}
             accessibilityViewIsModal
             onAccessibilityEscape={requestDismiss}
-            edges={["bottom"]}
+            edges={fullScreen ? ["top", "bottom", "left", "right"] : ["bottom"]}
             style={[
               {
-                backgroundColor: "transparent",
+                backgroundColor: "#111619",
                 borderRadius: 28,
                 borderCurve: "continuous",
                 borderWidth: 1,
@@ -1244,45 +1326,83 @@ export function Sheet({
                 overflow: "hidden",
                 marginHorizontal: 8,
                 marginBottom: 8,
-                maxHeight: "88%",
+                maxHeight,
                 boxShadow: "0 18px 48px rgba(0,0,0,0.4)",
               },
+              fullScreen
+                ? {
+                    flex: 1,
+                    width: "100%",
+                    maxHeight: "100%",
+                    marginHorizontal: 0,
+                    marginBottom: 0,
+                    borderRadius: 0,
+                    borderWidth: 0,
+                    boxShadow: "none",
+                    backgroundColor: colors.background,
+                  }
+                : undefined,
               dragStyle,
             ]}
           >
-            <GlassBackdrop />
             <GestureDetector gesture={drag}>
-              <View
-                testID="dropdown-drag-header"
-                style={{ padding: 20, gap: 16 }}
-              >
-                <View
-                  style={{
-                    width: 36,
-                    height: 4,
-                    borderRadius: 2,
-                    backgroundColor: "#d7e3eb66",
-                    alignSelf: "center",
-                  }}
-                />
-                <View style={[styles.row, { justifyContent: "space-between" }]}>
-                  <Text
-                    ref={heading}
-                    accessible
-                    accessibilityRole="header"
-                    style={[styles.heading, { flex: 1 }]}
-                  >
-                    {title}
-                  </Text>
-                  <Action secondary title="완료" onPress={requestDismiss} />
+              {renderHeader ? (
+                <View testID="dropdown-drag-header">
+                  {renderHeader(requestDismiss)}
                 </View>
-              </View>
+              ) : (
+                <View
+                  testID="dropdown-drag-header"
+                  style={{ padding: 20, gap: 16 }}
+                >
+                  <View
+                    style={{
+                      width: 36,
+                      height: 4,
+                      borderRadius: 2,
+                      backgroundColor: "#d7e3eb66",
+                      alignSelf: "center",
+                    }}
+                  />
+                  <View
+                    style={[styles.row, { justifyContent: "space-between" }]}
+                  >
+                    <Text
+                      ref={heading}
+                      accessible
+                      accessibilityRole="header"
+                      style={[styles.heading, { flex: 1 }]}
+                    >
+                      {title}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="시트 닫기"
+                      onPress={requestDismiss}
+                      style={({ pressed }) => ({
+                        width: 44,
+                        height: 44,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        borderRadius: 22,
+                        backgroundColor: pressed ? "#ffffff14" : "transparent",
+                      })}
+                    >
+                      <X size={20} color={colors.muted} />
+                    </Pressable>
+                  </View>
+                </View>
+              )}
             </GestureDetector>
             <ScrollView
               testID="dropdown-scroll-content"
-              style={{ flexShrink: 1 }}
+              style={fullScreen ? { flex: 1 } : { flexShrink: 1 }}
               keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ padding: 20, paddingTop: 0, gap: 16 }}
+              contentContainerStyle={{
+                padding: 20,
+                paddingTop: fullScreen ? 16 : 0,
+                gap: 16,
+              }}
             >
               {children}
             </ScrollView>

@@ -7,6 +7,7 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public serverMessage?: string,
   ) {
     super(message);
   }
@@ -108,7 +109,15 @@ export async function customFetch<T>(
             : typeof data?.message === "string"
               ? data.message
               : "요청을 처리하지 못했습니다. 다시 시도해 주세요.";
-    throw new ApiError(response.status, message);
+    throw new ApiError(
+      response.status,
+      message,
+      typeof data?.error === "string"
+        ? data.error
+        : typeof data?.message === "string"
+          ? data.message
+          : undefined,
+    );
   }
   if (isCart && typeof data?.cartToken === "string")
     await storage.set("wn.cart", data.cartToken);

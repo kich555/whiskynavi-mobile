@@ -6464,24 +6464,6 @@ export const UserGeneralProductResponseSaleStatus = {
   SOLD_OUT: 'SOLD_OUT',
 } as const;
 
-export interface UserGeneralProductResponse {
-  availableQuantity?: number;
-  description?: string;
-  id?: number;
-  imageUrl?: string;
-  maxOrderQuantity?: number;
-  name?: string;
-  options?: GeneralProductOptionResponse;
-  saleEndAt?: string;
-  salePrice?: number;
-  saleStartAt?: string;
-  saleStatus?: UserGeneralProductResponseSaleStatus;
-  ticketProduct?: boolean;
-  ticketValidFrom?: string;
-  ticketValidUntil?: string;
-  totalQuantity?: number;
-}
-
 export interface PagedModelUserGeneralProductResponse {
   content?: UserGeneralProductResponse[];
   page?: PageMetadata;
@@ -11576,36 +11558,6 @@ sort?: string[];
 ticketProduct?: boolean;
 };
 
-export type GetApiV2OrdersParams = {
-/**
- * true: 이용권 주문만, false: 이용권을 제외한 주문. 생략 시 전체
- */
-ticketOnly?: boolean;
-/**
- * 주문 상태 필터. 지정하면 관리자 수동입력 주문은 제외합니다.
- */
-orderStatus?: GetApiV2OrdersOrderStatus;
-/**
- * 관리자 수동입력 주문만 조회할지 여부. orderStatus와 함께 지정하면 결과가 없습니다.
- */
-manualOnly?: boolean;
-/**
- * 내림차순 정렬 기준
- */
-sort?: GetApiV2OrdersSort;
-/**
- * 0부터 시작하는 페이지 번호
- * @minimum 0
- */
-page?: number;
-/**
- * 페이지당 주문 수
- * @minimum 1
- * @maximum 100
- */
-size?: number;
-};
-
 export type GetApiV2OrdersOrderStatus = typeof GetApiV2OrdersOrderStatus[keyof typeof GetApiV2OrdersOrderStatus];
 
 
@@ -11861,44 +11813,6 @@ export const PostApiV2TicketProductOrdersTossTicketsBodyLocale = {
   en: 'en',
   ja: 'ja',
 } as const;
-
-export type PostApiV2TicketProductOrdersTossTicketsBody = {
-  /**
-   * @minLength 0
-   * @maxLength 100
-   */
-  customerName: string;
-  /**
-   * @minLength 0
-   * @maxLength 20
-   */
-  customerPhone: string;
-  /**
-   * @minLength 0
-   * @maxLength 100
-   */
-  email: string;
-  /**
-   * 함께 구매할 옵션별 수량. requestedQuantity와 둘 중 하나만 전달
-   * @minItems 1
-   * @maxItems 31
-   */
-  items?: PostApiV2TicketProductOrdersTossTicketsBodyItemsItem[];
-  /**
-   * 해외 PayPal 결제 언어. 생략하면 국내 KRW 결제
-   * @pattern en|ja
-   */
-  locale?: PostApiV2TicketProductOrdersTossTicketsBodyLocale;
-  optionId?: number;
-  /**
-   * @minLength 0
-   * @maxLength 500
-   */
-  orderNote?: string;
-  /** 단일 구매 수량. items와 둘 중 하나만 전달 */
-  requestedQuantity?: number;
-  ticketProductId: number;
-};
 
 export type GetApiV2TicketProductsParams = {
 /**
@@ -23181,17 +23095,6 @@ export const getGetApiV2BottlesUrl = (params?: GetApiV2BottlesParams,) => {
 
   return stringifiedParams.length > 0 ? `/api/2.0/bottles?${stringifiedParams}` : `/api/2.0/bottles`
 }
-
-export const getApiV2Bottles = async (params?: GetApiV2BottlesParams, options?: RequestInit): Promise<getApiV2BottlesResponse> => {
-  
-  return customFetch<getApiV2BottlesResponse>(getGetApiV2BottlesUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
 
 
 
@@ -37199,12 +37102,274 @@ export const getDeleteApiUsersMeSocialLinksProviderUrl = (provider: string,) => 
 }
 
 export const deleteApiUsersMeSocialLinksProvider = async (provider: string, options?: RequestInit): Promise<deleteApiUsersMeSocialLinksProviderResponse> => {
-  
+
   return customFetch<deleteApiUsersMeSocialLinksProviderResponse>(getDeleteApiUsersMeSocialLinksProviderUrl(provider),
-  {      
+  {
     ...options,
     method: 'DELETE'
-    
-    
+
+
+  }
+);}
+
+
+export type GetApiV2BannersParams = {
+page?: number;
+size?: number;
+};
+
+export type GetApiV2OrdersProductType = typeof GetApiV2OrdersProductType[keyof typeof GetApiV2OrdersProductType];
+
+
+export const GetApiV2OrdersProductType = {
+  BOTTLE: 'BOTTLE',
+  ITEM: 'ITEM',
+} as const;
+
+export type GetApiV2OrdersStatusGroup = typeof GetApiV2OrdersStatusGroup[keyof typeof GetApiV2OrdersStatusGroup];
+
+
+export const GetApiV2OrdersStatusGroup = {
+  WAITING: 'WAITING',
+  PREPARING: 'PREPARING',
+  IN_PROGRESS: 'IN_PROGRESS',
+  COMPLETED: 'COMPLETED',
+  CANCELED: 'CANCELED',
+} as const;
+
+
+
+/**
+ * 게시 중이며 삭제되지 않은 배너만 노출 순서대로 MyBatis로 조회합니다.
+ * @summary 공개 배너 목록 조회 2.0
+ */
+export type getApiV2BannersResponse200 = {
+  data: PagedModelUserBannerResponse
+  status: 200
+}
+
+export type getApiV2BannersResponseSuccess = (getApiV2BannersResponse200) & {
+  headers: Headers;
+};
+
+export type getApiV2BannersResponse = (getApiV2BannersResponseSuccess)
+
+export const getGetApiV2BannersUrl = (params?: GetApiV2BannersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/2.0/banners?${stringifiedParams}` : `/api/2.0/banners`
+}
+
+
+
+/**
+ * @summary 브랜드별 시리즈 조회 2.0
+ */
+export type getApiV2BottlesBrandSeriesResponse200 = {
+  data: BottleBrandSeriesResponse[]
+  status: 200
+}
+
+export type getApiV2BottlesBrandSeriesResponseSuccess = (getApiV2BottlesBrandSeriesResponse200) & {
+  headers: Headers;
+};
+
+export type getApiV2BottlesBrandSeriesResponse = (getApiV2BottlesBrandSeriesResponseSuccess)
+
+export const getGetApiV2BottlesBrandSeriesUrl = () => {
+
+
+
+
+  return `/api/2.0/bottles/brand-series`
+}
+
+
+
+/**
+ * 기존 ID 접근과 가격 공개 정책을 유지하며 추가 이미지까지 MyBatis로 조회합니다.
+ * @summary 보틀 상세 조회 2.0
+ */
+export type getApiV2BottlesIdResponse200 = {
+  data: BottleResponse
+  status: 200
+}
+
+export type getApiV2BottlesIdResponseSuccess = (getApiV2BottlesIdResponse200) & {
+  headers: Headers;
+};
+
+export type getApiV2BottlesIdResponse = (getApiV2BottlesIdResponseSuccess)
+
+export const getGetApiV2BottlesIdUrl = (id: number,) => {
+
+
+
+
+  return `/api/2.0/bottles/${id}`
+}
+
+
+export interface UserGeneralProductResponse {
+  adultVerificationRequired?: boolean;
+  availableQuantity?: number;
+  description?: string;
+  id?: number;
+  imageUrl?: string;
+  maxOrderQuantity?: number;
+  name?: string;
+  options?: GeneralProductOptionResponse;
+  saleEndAt?: string;
+  salePrice?: number;
+  saleStartAt?: string;
+  saleStatus?: UserGeneralProductResponseSaleStatus;
+  ticketProduct?: boolean;
+  ticketValidFrom?: string;
+  ticketValidUntil?: string;
+  totalQuantity?: number;
+}
+
+export type GetApiV2OrdersParams = {
+/**
+ * true: 이용권 주문만, false: 이용권을 제외한 주문. 생략 시 전체
+ */
+ticketOnly?: boolean;
+/**
+ * 상품 유형 필터. BOTTLE: 보틀, ITEM: 일반상품. ticketOnly와 함께 지정하면 교집합을 조회합니다.
+ */
+productType?: GetApiV2OrdersProductType;
+/**
+ * 주문 상태 필터. 지정하면 관리자 수동입력 주문은 제외합니다.
+ */
+orderStatus?: GetApiV2OrdersOrderStatus;
+/**
+ * 관리자 수동입력 주문만 조회할지 여부. orderStatus와 함께 지정하면 결과가 없습니다.
+ */
+manualOnly?: boolean;
+/**
+ * 관리자 수동입력 주문 제외 여부. manualOnly=true와 함께 지정하면 결과가 없습니다.
+ */
+excludeManual?: boolean;
+/**
+ * 주문 상태 묶음. WAITING: 주문·결제 대기, PREPARING: 준비 중(취소 거절 포함), IN_PROGRESS: 배송·수령 중, COMPLETED: 완료, CANCELED: 취소 요청·취소. 지정하면 수동입력 주문을 제외하며 orderStatus와 함께 지정하면 교집합을 조회합니다.
+ */
+statusGroup?: GetApiV2OrdersStatusGroup;
+/**
+ * 내림차순 정렬 기준
+ */
+sort?: GetApiV2OrdersSort;
+/**
+ * 0부터 시작하는 페이지 번호
+ * @minimum 0
+ */
+page?: number;
+/**
+ * 페이지당 주문 수
+ * @minimum 1
+ * @maximum 100
+ */
+size?: number;
+};
+
+export type PostApiV2TicketProductOrdersTossTicketsBody = {
+  /** 성인 전용 해외 이용권 구매 시 신분증에 기재된 생년월일 (YYYY-MM-DD). 국내는 NICE 인증 결과 사용 */
+  birthDate?: string;
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  customerName: string;
+  /**
+   * @minLength 0
+   * @maxLength 20
+   */
+  customerPhone: string;
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  email: string;
+  /**
+   * 함께 구매할 옵션별 수량. requestedQuantity와 둘 중 하나만 전달
+   * @minItems 1
+   * @maxItems 31
+   */
+  items?: PostApiV2TicketProductOrdersTossTicketsBodyItemsItem[];
+  /**
+   * 해외 PayPal 결제 언어. 생략하면 국내 KRW 결제
+   * @pattern en|ja
+   */
+  locale?: PostApiV2TicketProductOrdersTossTicketsBodyLocale;
+  /**
+   * @minLength 0
+   * @maxLength 50
+   */
+  niceRequestNo?: string;
+  /**
+   * @minLength 0
+   * @maxLength 120
+   */
+  niceWebTransactionId?: string;
+  optionId?: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  orderNote?: string;
+  /** 단일 구매 수량. items와 둘 중 하나만 전달 */
+  requestedQuantity?: number;
+  ticketProductId: number;
+};
+
+export const getApiV2Banners = async (params?: GetApiV2BannersParams, options?: RequestInit): Promise<getApiV2BannersResponse> => {
+
+  return customFetch<getApiV2BannersResponse>(getGetApiV2BannersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+export const getApiV2Bottles = async (params?: GetApiV2BottlesParams, options?: RequestInit): Promise<getApiV2BottlesResponse> => {
+
+  return customFetch<getApiV2BottlesResponse>(getGetApiV2BottlesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+export const getApiV2BottlesBrandSeries = async ( options?: RequestInit): Promise<getApiV2BottlesBrandSeriesResponse> => {
+
+  return customFetch<getApiV2BottlesBrandSeriesResponse>(getGetApiV2BottlesBrandSeriesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+export const getApiV2BottlesId = async (id: number, options?: RequestInit): Promise<getApiV2BottlesIdResponse> => {
+
+  return customFetch<getApiV2BottlesIdResponse>(getGetApiV2BottlesIdUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}

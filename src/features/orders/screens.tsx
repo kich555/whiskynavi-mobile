@@ -41,6 +41,7 @@ import {
   colors,
   Action,
   Field,
+  FilterChip,
   Heading,
   Label,
   Loading,
@@ -71,14 +72,34 @@ function orderTone(status?: string): StatusTone {
 }
 export function OrdersList({ ticketOnly = false }: { ticketOnly?: boolean }) {
   const { signedIn } = useSession();
+  const [orderType, setOrderType] = useState<"bottle" | "general" | "ticket">(
+    ticketOnly ? "ticket" : "bottle",
+  );
+  const [statusGroup, setStatusGroup] = useState<
+    "WAITING" | "PREPARING" | "IN_PROGRESS" | "COMPLETED" | "CANCELED"
+  >();
+  const [manual, setManual] = useState<"all" | "exclude" | "only">("all");
+  const isTicket = ticketOnly || orderType === "ticket";
   const query = useInfiniteFeed({
-    queryKey: ["orders", ticketOnly],
+    queryKey: ["orders", orderType, isTicket, statusGroup, manual],
     queryFn: async (page) =>
       (
         await getApiV2Orders({
           page,
           size: 20,
-          ticketOnly: ticketOnly ? true : undefined,
+          ticketOnly: isTicket,
+          productType: isTicket
+            ? undefined
+            : orderType === "bottle"
+              ? "BOTTLE"
+              : "ITEM",
+          statusGroup: isTicket ? undefined : statusGroup,
+          manualOnly:
+            !isTicket && !statusGroup && manual === "only" ? true : undefined,
+          excludeManual:
+            !isTicket && (Boolean(statusGroup) || manual === "exclude")
+              ? true
+              : undefined,
         })
       ).data,
     enabled: signedIn,
@@ -90,18 +111,93 @@ export function OrdersList({ ticketOnly = false }: { ticketOnly?: boolean }) {
         {...query.feed}
         compact
         header={
-          <Label muted>
-            {ticketOnly
-              ? "구매한 이용권과 사용 정보를 확인하세요."
-              : "주문 상태와 배송·수령 정보를 확인하세요."}
-          </Label>
+          <View style={{ gap: 12 }}>
+            {!ticketOnly ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                {(
+                  [
+                    ["bottle", "보틀내역"],
+                    ["general", "일반상품내역"],
+                    ["ticket", "이용권 내역"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <FilterChip
+                    key={value}
+                    label={label}
+                    selected={orderType === value}
+                    onPress={() => {
+                      setOrderType(value);
+                      setStatusGroup(undefined);
+                      setManual("all");
+                    }}
+                  />
+                ))}
+              </View>
+            ) : null}
+            {!isTicket ? (
+              <>
+                <View
+                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+                >
+                  <FilterChip
+                    label="전체 상태"
+                    selected={!statusGroup}
+                    onPress={() => setStatusGroup(undefined)}
+                  />
+                  {(
+                    [
+                      ["WAITING", "주문·결제 대기"],
+                      ["PREPARING", "준비 중"],
+                      ["IN_PROGRESS", "배송·수령 중"],
+                      ["COMPLETED", "완료"],
+                      ["CANCELED", "취소"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <FilterChip
+                      key={value}
+                      label={label}
+                      selected={statusGroup === value}
+                      onPress={() => {
+                        setStatusGroup(value);
+                        setManual("exclude");
+                      }}
+                    />
+                  ))}
+                </View>
+                {!statusGroup ? (
+                  <View
+                    style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+                  >
+                    {(
+                      [
+                        ["all", "과거 주문 포함"],
+                        ["exclude", "과거 주문 제외"],
+                        ["only", "과거 주문만"],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <FilterChip
+                        key={value}
+                        label={label}
+                        selected={manual === value}
+                        onPress={() => setManual(value)}
+                      />
+                    ))}
+                  </View>
+                ) : (
+                  <Label muted>
+                    진행 상태를 선택하면 과거에 별도로 등록된 주문은 제외됩니다.
+                  </Label>
+                )}
+              </>
+            ) : null}
+          </View>
         }
         renderItem={(order) => (
           <HistoryCard
             href={
               order.smartOrder
                 ? `/smart-orders/${order.id}`
-                : `${ticketOnly ? "/my-page/ticket-orders" : "/my-page/order"}/${order.id}`
+                : `${isTicket ? "/my-page/ticket-orders" : "/my-page/order"}/${order.id}`
             }
             title={
               order.itemName ??

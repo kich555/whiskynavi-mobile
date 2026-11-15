@@ -306,7 +306,7 @@ for (const width of [320, 430]) {
     await expect(
       page.getByText("아카이브 필터", { exact: true }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "완료", exact: true }).click();
+    await page.getByRole("button", { name: "필터 뒤로가기", exact: true }).click();
     await expect(card).toBeVisible();
   });
 }
@@ -358,13 +358,13 @@ test("menu keyboard selection closes the sheet, including the current route", as
   await item.focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByRole("button", { name: "완료", exact: true }),
+    page.getByRole("button", { name: "메뉴 닫기", exact: true }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "메뉴 열기" }).click();
   await page.getByRole("link", { name: "브랜드", exact: true }).click();
   await expect(page).toHaveURL(/\/brand$/);
   await expect(
-    page.getByRole("button", { name: "완료", exact: true }),
+    page.getByRole("button", { name: "메뉴 닫기", exact: true }),
   ).toHaveCount(0);
 });
 
@@ -377,7 +377,7 @@ test("sheet contains keyboard focus and restores its opener", async ({
   await page.keyboard.press("Enter");
   await expect(page.getByText("아카이브 필터", { exact: true })).toBeVisible();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await page.getByRole("button", { name: "완료", exact: true }).focus();
+  await page.getByRole("button", { name: "필터 뒤로가기", exact: true }).focus();
   await page.keyboard.press("Tab");
   await expect(opener).not.toBeFocused();
   await page.keyboard.press("Escape");
@@ -793,7 +793,7 @@ test("filter checkbox selection reaches the API and reset is always available", 
   await expect(choice).toBeChecked();
   await page.getByRole("button", { name: "필터 초기화", exact: true }).click();
   await expect(choice).not.toBeChecked();
-  await page.getByRole("button", { name: "완료", exact: true }).click();
+  await page.getByRole("button", { name: "필터 뒤로가기", exact: true }).click();
   await expect(
     page.getByRole("link", { name: "네이비 싱글캐스크 12", exact: true }),
   ).toBeVisible();
@@ -878,7 +878,7 @@ test("visual regression: glass filter selection", async ({ page }) => {
   });
   await choice.click();
   await expect(choice).toBeChecked();
-  await page.getByRole("button", { name: "완료", exact: true }).focus();
+  await page.getByRole("button", { name: "필터 뒤로가기", exact: true }).focus();
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot("filter-selected-mobile.png", {
     animations: "disabled",
@@ -1002,7 +1002,7 @@ test("post body and comments have distinct visual sections", async ({
     path: "artifacts/design-sync/rn-community-detail.png",
   });
   await page.goto("/board/news");
-  await page.getByRole("button", { name: "공지사항", exact: true }).click();
+  await page.getByRole("button", { name: "공지 더 보기", exact: true }).click();
   await expect(page.getByTestId("board-row-80")).toContainText(
     "커뮤니티 이용 안내",
   );
@@ -1822,7 +1822,7 @@ test("dropdown header drags follow the pointer, rebound and dismiss", async ({
   await expect
     .poll(async () => Math.abs(((await sheet.boundingBox())?.y ?? 0) - initial))
     .toBeLessThan(1);
-  await page.getByRole("button", { name: "완료", exact: true }).click();
+  await page.getByRole("button", { name: "필터 뒤로가기", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
@@ -1846,8 +1846,8 @@ test("shared menu dropdown dismisses with a downward touch drag", async ({
   const header = (await page
     .getByTestId("dropdown-drag-header")
     .boundingBox())!;
-  const x = header.x + 40,
-    y = header.y + 76;
+  const x = header.x + header.width / 2,
+    y = header.y + header.height / 2;
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Input.dispatchTouchEvent", {
     type: "touchStart",

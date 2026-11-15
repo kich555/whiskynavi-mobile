@@ -3,13 +3,7 @@ import { useInfiniteFeed } from "@/lib/infinite-feed";
 import { PageHero } from "@/components/native/brand";
 import { statusLabel } from "@/lib/status-label";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  router,
-  useFocusEffect,
-  useIsFocused,
-  useLocalSearchParams,
-  type Href,
-} from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -46,6 +40,7 @@ import {
   InfiniteList,
   Quantity,
   RequireAuth,
+  LoginNotice,
   Screen,
   confirmAction,
   money,
@@ -65,8 +60,6 @@ import {
 export function ReservationsScreen() {
   const { signedIn, ready } = useSession();
   const { fontScale } = useWindowDimensions();
-  const isFocused = useIsFocused();
-  const [loginOpen, setLoginOpen] = useState(true);
   const query = useInfiniteFeed({
     queryKey: ["reservation-notices"],
     enabled: signedIn,
@@ -91,42 +84,7 @@ export function ReservationsScreen() {
           title="예약하기"
           subtitle="위스키내비의 신규 출시 제품을 예약하세요."
         />
-        <View style={reservationStyles.guest}>
-          <Text
-            style={[
-              styles.text,
-              {
-                fontSize: 18,
-                lineHeight: 26,
-                color: colors.muted,
-                textAlign: "center",
-              },
-            ]}
-          >
-            로그인이 필요한 서비스입니다
-          </Text>
-          <Text style={[styles.muted, { textAlign: "center" }]}>
-            예약 서비스를 이용하시려면 로그인해 주세요.
-          </Text>
-          <NavLink href="/sign-in?callbackUrl=%2Freservation">
-            로그인하기
-          </NavLink>
-        </View>
-        <Sheet
-          visible={isFocused && loginOpen}
-          title="로그인이 필요합니다"
-          onDismiss={() => setLoginOpen(false)}
-        >
-          <Label muted>예약 서비스를 이용하시려면 로그인이 필요합니다.</Label>
-          <Action
-            title="로그인하기"
-            onPress={() => {
-              setLoginOpen(false);
-              router.push("/sign-in?callbackUrl=%2Freservation" as Href);
-            }}
-          />
-          <Action title="취소" secondary onPress={() => setLoginOpen(false)} />
-        </Sheet>
+        <LoginNotice description="예약 서비스를 이용하시려면 로그인해 주세요." />
       </Screen>
     );
   return (
@@ -196,18 +154,6 @@ export function ReservationsScreen() {
   );
 }
 const reservationStyles = StyleSheet.create({
-  guest: {
-    padding: 16,
-    paddingVertical: 64,
-    marginTop: 28,
-    minHeight: 220,
-    gap: 16,
-    backgroundColor: "#ffffff0d",
-    borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   card: {
     borderWidth: 1,
     borderColor: colors.line,
