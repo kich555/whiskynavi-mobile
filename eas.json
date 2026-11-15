@@ -1,0 +1,20 @@
+{
+  "cli": {
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "play-internal": {
+      "distribution": "store",
+      "environment": "production",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://api.whiskynavi.com",
+        "EXPO_PUBLIC_WEB_BASE_URL": "https://whiskynavi.com",
+        "EXPO_PUBLIC_E2E_MODE": "0"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      }
+    }
+  }
+}

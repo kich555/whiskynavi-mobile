@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, router, useLocalSearchParams, type Href } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { MessageSquare, Eye, Search, Pin } from "lucide-react-native";
+import { MessageSquare, Eye, Search, Pin, Ellipsis } from "lucide-react-native";
 import {
   getApiBoardsAnnouncementsAnnouncementid,
   getApiBoardsBoardid,
@@ -317,8 +317,9 @@ function shortDate(value?: string) {
 }
 const boardStyles = StyleSheet.create({
   noticeSection: {
-    padding: 16,
-    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 0,
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: 12,
@@ -338,7 +339,7 @@ const boardStyles = StyleSheet.create({
     lineHeight: 22,
     color: colors.text,
   },
-  noticeMore: { minHeight: 48, justifyContent: "center", paddingHorizontal: 8 },
+  noticeMore: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
   noticeMoreText: {
     fontFamily: "NaviSansMedium",
     fontSize: 13,
@@ -366,8 +367,8 @@ const boardStyles = StyleSheet.create({
     flexDirection: "row",
     gap: 8,
     alignItems: "center",
-    padding: 12,
-    minHeight: 48,
+    paddingVertical: 8,
+    minHeight: 44,
     backgroundColor: colors.surface,
     borderRadius: 8,
   },
@@ -659,17 +660,33 @@ export function PostScreen({
               <Text accessibilityRole="header" style={styles.title}>
                 {post.title}
               </Text>
-              <Label muted>
-                {"authorNickname" in post ? post.authorNickname : "위스키내비"}{" "}
-                · {date(post.createdAt)}
-              </Label>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text
+                    style={[styles.muted, { fontSize: 12, lineHeight: 18 }]}
+                  >
+                    {"authorNickname" in post
+                      ? post.authorNickname
+                      : "위스키내비"}{" "}
+                    · {date(post.createdAt)}
+                  </Text>
+                </View>
+                {!announcement &&
+                me.data?.data.roles?.some((role) =>
+                  ["ROLE_ADMIN", "ROLE_SUPER_ADMIN"].includes(role),
+                ) ? (
+                  <View style={{ flexShrink: 0 }}>
+                    <AdminActions board={board} post={post as PostResponse} />
+                  </View>
+                ) : null}
+              </View>
               <RichContent html={post.content} />
-              {!announcement &&
-              me.data?.data.roles?.some((role) =>
-                ["ROLE_ADMIN", "ROLE_SUPER_ADMIN"].includes(role),
-              ) ? (
-                <AdminActions board={board} post={post as PostResponse} />
-              ) : null}
               {!announcement &&
               me.data?.data.id &&
               "authorId" in post &&
@@ -877,6 +894,7 @@ export function PostEditorScreen({
 
 function AdminActions({ board, post }: { board: string; post: PostResponse }) {
   const [open, setOpen] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [reason, setReason] = useState("");
   const task = useTask();
   const client = useQueryClient();
@@ -887,7 +905,26 @@ function AdminActions({ board, post }: { board: string; post: PostResponse }) {
   const boardId = post.boardId ?? info.data?.data.id;
   return (
     <>
-      <Action secondary title="게시글 관리" onPress={() => setOpen(true)} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="게시글 관리"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(true)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={({ pressed }) => ({
+          width: 44,
+          height: 44,
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: 8,
+          borderWidth: 1,
+          borderColor: focused ? colors.text : "transparent",
+          opacity: pressed ? 0.55 : 1,
+        })}
+      >
+        <Ellipsis size={22} color={colors.muted} />
+      </Pressable>
       <Sheet
         visible={open}
         title="게시글 관리"
