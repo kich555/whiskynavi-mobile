@@ -6,7 +6,7 @@ import {
 } from "./ticket-policy";
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 import { useInfiniteFeed } from "@/lib/infinite-feed";
-import { PageHero } from "@/components/native/brand";
+import { EmptyState } from "@/components/native/empty-state";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -160,28 +160,23 @@ export function CatalogScreen({
       columnGap={20}
       rowGap={0}
       title={titles[channel]}
-      intro={
-        <>
+      emptyContent={
+        <EmptyState
+          title="상품이 없어요"
+          description={
+            "현재 판매 중인 상품이 없습니다.\n다른 상품 분류를 확인해 보세요."
+          }
+        />
+      }
+      hideTitle
+      {...query.feed}
+      header={
+        <View style={{ gap: 16, paddingTop: 12, paddingBottom: 12 }}>
           {channel === "ticket" ? (
             <NavLink href="/foreign/ticket-product">
               English / 日本語 · PayPal
             </NavLink>
           ) : null}
-          <PageHero
-            title={titles[channel]}
-            subtitle={
-              channel === "general"
-                ? "배송되는 실물 상품을 확인하세요."
-                : channel === "ticket"
-                  ? "판매 중인 이용권을 확인하세요."
-                  : "온라인으로 주문하고 매장에서 수령하세요."
-            }
-          />
-        </>
-      }
-      {...query.feed}
-      header={
-        <View style={{ gap: 16, paddingTop: 28, paddingBottom: 24 }}>
           {navigation}
           {channel === "smart" ? (
             <View style={commerceStyles.notice}>

@@ -43,7 +43,7 @@ for (const board of ["news", "community"] as const) {
     await expect(page.getByTestId("board-row-1")).toBeVisible();
   });
 
-  test(`${board}: pinned preview is capped and complete notices paginate`, async ({
+  test(`${board}: pinned preview is one row and complete notices paginate`, async ({
     page,
   }) => {
     const items = Array.from({ length: 25 }, (_, i) => ({
@@ -72,7 +72,7 @@ for (const board of ["news", "community"] as const) {
     await page.goto(`/board/${board}`);
     await expect(
       page.getByRole("link", { name: /^공지 · 게시판 공지/ }),
-    ).toHaveCount(3);
+    ).toHaveCount(1);
     await page
       .getByRole("button", { name: "공지 더 보기", exact: true })
       .click();
@@ -80,6 +80,10 @@ for (const board of ["news", "community"] as const) {
     await page
       .getByRole("button", { name: "더 보기", exact: true })
       .scrollIntoViewIfNeeded();
+    await page.getByRole("button", { name: "더 보기", exact: true }).click();
+    await page.getByTestId("infinite-list").evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
     await expect(page.getByTestId("board-row-124")).toBeAttached();
     await page.getByTestId("infinite-list").evaluate((el) => {
       el.scrollTop = 0;
@@ -128,6 +132,12 @@ for (const board of ["news", "community"] as const) {
       page.getByRole("button", { name: "공지 전용", exact: true }),
     ).toHaveCount(0);
     await page.getByRole("button", { name: "공통 분류", exact: true }).click();
+    await page
+      .getByRole("button", {
+        name: `${board === "news" ? "소식 검색" : "게시글 검색"} 열기`,
+        exact: true,
+      })
+      .click();
     const input = page.getByRole("textbox", {
       name: board === "news" ? "소식 검색" : "게시글 검색",
       exact: true,
@@ -157,6 +167,82 @@ for (const board of ["news", "community"] as const) {
 }
 
 const coveredStory = library.find((story) => story.cover)!;
+
+for (const width of [320, 390, 430]) {
+  test(`board feed prioritizes posts and keeps search usable at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const requests: URL[] = [];
+    await page.route("**/api/boards/news/posts?*", (route) => {
+      const url = new URL(route.request().url());
+      requests.push(url);
+      return route.fulfill({
+        json: {
+          content: Array.from(
+            { length: url.searchParams.get("keyword") ? 1 : 8 },
+            (_, i) => ({
+              id: i + 1,
+              title:
+                i === 0
+                  ? "톰슨브로스 롱몬 1985 제품 입고 누락에 따른 사과 및 후속 조치 안내"
+                  : `위스키 소식 ${i + 1}`,
+              content:
+                i === 1
+                  ? "<p><br></p>"
+                  : "<p>위스키와 관련된 새로운 소식을 전합니다.</p><p>자세한 내용은 게시글에서 확인해 주세요.</p>",
+              authorNickname: "위스키내비",
+              authorAdmin: true,
+              createdAt: "2026-11-28T10:00:00+09:00",
+              postType: { name: "제품 정보 업데이트" },
+              commentCount: 3,
+              viewCount: 100,
+            }),
+          ),
+          page: { totalPages: 1, totalElements: 8 },
+        },
+      });
+    });
+    await page.goto("/board/news");
+    const first = page.getByTestId("board-row-1");
+    await expect(first).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: "소식 검색", exact: true }),
+    ).toHaveCount(0);
+    const firstBox = (await first.boundingBox())!;
+    expect(firstBox.y).toBeLessThan(300);
+    expect(firstBox.x).toBeGreaterThanOrEqual(0);
+    expect(firstBox.x + firstBox.width).toBeLessThanOrEqual(width);
+    const preview = page.getByTestId("board-preview-1");
+    await expect(preview).toContainText("위스키와 관련된 새로운 소식");
+    expect((await preview.boundingBox())!.height).toBeLessThanOrEqual(43);
+    await expect(page.getByTestId("board-preview-2")).toHaveCount(0);
+    await page
+      .getByRole("button", { name: "소식 검색 열기", exact: true })
+      .click();
+    const input = page.getByRole("textbox", { name: "소식 검색", exact: true });
+    await input.fill("  롱몬  ");
+    await input.press("Enter");
+    await expect
+      .poll(() => requests.at(-1)?.searchParams.get("keyword"))
+      .toBe("롱몬");
+    await page
+      .getByRole("button", { name: "소식 검색 닫기", exact: true })
+      .click();
+    await expect(input).toHaveCount(0);
+    await expect(page.getByTestId("board-row-3")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "소식 검색 열기", exact: true }),
+    ).toBeFocused();
+    const general = page.getByRole("button", { name: "자유", exact: true });
+    expect((await general.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+    await general.click();
+    await expect(general).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("link", { name: "글쓰기", exact: true }).click();
+    await expect(page).toHaveURL(/\/board\/news\/posts\/new$/);
+  });
+}
+
 for (const width of [320, 390, 430]) {
   test(`column image and text align at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

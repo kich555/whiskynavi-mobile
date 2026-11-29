@@ -1,6 +1,6 @@
 import { AccountSection, accountUI } from "@/components/native/account";
 import { useInfiniteFeed } from "@/lib/infinite-feed";
-import { PageHero } from "@/components/native/brand";
+import { EmptyState } from "@/components/native/empty-state";
 import { statusLabel } from "@/lib/status-label";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -80,30 +80,28 @@ export function ReservationsScreen() {
   if (!signedIn)
     return (
       <Screen contentStyle={{ paddingTop: 0 }}>
-        <PageHero
-          title="예약하기"
-          subtitle="위스키내비의 신규 출시 제품을 예약하세요."
-        />
         <LoginNotice description="예약 서비스를 이용하시려면 로그인해 주세요." />
       </Screen>
     );
   return (
     <InfiniteList
       skeleton={<Loading variant="cards" columns={fontScale > 1.3 ? 1 : 2} />}
-      intro={
-        <PageHero
-          title="예약하기"
-          subtitle="위스키내비의 신규 출시 제품을 예약하세요."
-        />
-      }
+      hideTitle
       rowGap={0}
       endText=""
       title="위스키 예약"
+      emptyContent={
+        <EmptyState
+          kind="reservation"
+          title="진행 중인 예약이 없어요"
+          description="현재 신청할 수 있는 예약 상품이 없습니다."
+        />
+      }
       {...query.feed}
       columns={fontScale > 1.3 ? 1 : 2}
       columnGap={20}
       header={
-        <View style={{ paddingTop: 28, paddingBottom: 8 }}>
+        <View style={{ paddingTop: 12, paddingBottom: 8 }}>
           <Text
             accessibilityRole="header"
             style={[styles.heading, { fontSize: 20 }]}

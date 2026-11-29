@@ -185,9 +185,8 @@ test("global and board notices keep their own detail endpoints", async ({
   ).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/board\/community$/);
-  await page
-    .getByRole("link", { name: "공지 · 게시판 이용 안내", exact: true })
-    .click();
+  await page.getByRole("button", { name: "공지 더 보기", exact: true }).click();
+  await page.getByTestId("board-row-80").click();
   await expect(page).toHaveURL(/\/board\/community\/announcements\/80$/);
   await expect(
     page.getByText("위스키를 함께 알아가는 공간입니다.", { exact: true }),
@@ -337,6 +336,9 @@ test("board filters exclude notice-only types and preserve selection after notic
     page.getByRole("button", { name: "공지사항", exact: true }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "자유", exact: true }).click();
+  await page
+    .getByRole("button", { name: "게시글 검색 열기", exact: true })
+    .click();
   const search = page.getByRole("textbox", {
     name: "게시글 검색",
     exact: true,
@@ -360,7 +362,7 @@ test("board filters exclude notice-only types and preserve selection after notic
     page.getByRole("button", { name: "모든 소식", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("textbox", { name: "소식 검색", exact: true }),
+    page.getByRole("button", { name: "소식 검색 열기", exact: true }),
   ).toBeVisible();
 });
 

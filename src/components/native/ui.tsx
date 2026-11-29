@@ -978,13 +978,16 @@ export function InfiniteList<T extends { id?: number }>({
   refreshing = false,
   nextError,
   compact = false,
+  hideTitle = false,
   footer,
+  emptyContent,
   emptyText = "표시할 항목이 없습니다.",
   endText = "모두 확인했어요",
 }: {
   intro?: ReactNode;
   skeleton?: ReactNode;
   footer?: ReactNode;
+  emptyContent?: ReactNode;
   emptyText?: string;
   endText?: string;
   columnGap?: number;
@@ -1003,6 +1006,7 @@ export function InfiniteList<T extends { id?: number }>({
   refreshing?: boolean;
   nextError?: unknown;
   compact?: boolean;
+  hideTitle?: boolean;
 }) {
   const { width } = useWindowDimensions();
   return (
@@ -1019,6 +1023,7 @@ export function InfiniteList<T extends { id?: number }>({
         contentContainerStyle={[
           styles.content,
           intro ? { paddingTop: 0 } : null,
+          hideTitle ? { paddingTop: 0 } : null,
           compact ? { gap: 0 } : null,
           rowGap != null ? { gap: rowGap } : null,
         ]}
@@ -1030,12 +1035,19 @@ export function InfiniteList<T extends { id?: number }>({
         }}
         onEndReachedThreshold={0.35}
         ListHeaderComponent={
-          <View style={{ gap: 16, paddingBottom: compact ? 12 : 0 }}>
-            {intro ?? (
-              <Text accessibilityRole="header" style={styles.title}>
-                {title}
-              </Text>
-            )}
+          <View
+            style={{
+              gap: hideTitle ? 0 : 16,
+              paddingBottom: compact && !hideTitle ? 12 : 0,
+            }}
+          >
+            {hideTitle
+              ? null
+              : (intro ?? (
+                  <Text accessibilityRole="header" style={styles.title}>
+                    {title}
+                  </Text>
+                ))}
             {header}
             <Message error={error} />
             {error && items.length ? (
@@ -1077,9 +1089,10 @@ export function InfiniteList<T extends { id?: number }>({
               ))
             ) : error ? (
               <Action title="다시 불러오기" onPress={refresh} />
-            ) : emptyText ? (
-              <Label muted>{emptyText}</Label>
-            ) : null}
+            ) : (
+              (emptyContent ??
+              (emptyText ? <Label muted>{emptyText}</Label> : null))
+            )}
           </View>
         }
         ListFooterComponent={

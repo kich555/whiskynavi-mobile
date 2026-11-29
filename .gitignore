@@ -45,6 +45,7 @@ example
 # Local starter backup and test artifacts
 .migration-backup/
 artifacts/
+.impeccable/review/
 
 .e2e-dist/
 

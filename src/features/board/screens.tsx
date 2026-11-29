@@ -1,17 +1,15 @@
-import { useInfiniteFeed } from "@/lib/infinite-feed";
+import { AnimatedDisclosure } from "@/components/native/disclosure";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, router, useLocalSearchParams, type Href } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { MessageSquare, Eye, Search, Pin, Ellipsis } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { MessageSquare, Ellipsis } from "lucide-react-native";
 import {
   getApiBoardsAnnouncementsAnnouncementid,
   getApiBoardsBoardid,
   postApiBoardsBoardidPostsPostidViews,
   postApiAdminBoardsBoardidPostsPostidDelete,
   putApiAdminBoardsBoardidPostsPostidPostType,
-  getApiBoardsBoardidPosts,
-  getApiBoardsBoardidAnnouncements,
   getApiBoardsBoardidAnnouncementsAnnouncementid,
   getApiBoardsBoardidPostsPostid,
   getApiBoardsBoardidPostsPostidComments,
@@ -28,8 +26,6 @@ import {
 import {
   Action,
   Field,
-  FilterChip,
-  SurfaceLink,
   colors,
   Heading,
   Label,
@@ -50,359 +46,11 @@ import { Editor } from "@/components/native/editor";
 import { useSession } from "@/lib/providers";
 import { plainText } from "@/lib/content";
 
-type BoardTab = "community" | "news";
-
-function announcementPath(
-  item: { id?: number; scope?: string },
-  board: string,
-) {
-  return item.scope === "GLOBAL"
-    ? `/notices/${item.id}`
-    : `/board/${board}/announcements/${item.id}`;
-}
-
-export function BoardScreen({ board }: { board: BoardTab }) {
-  const [keyword, setKeyword] = useState("");
-  const [search, setSearch] = useState("");
-  const [postTypeCode, setPostTypeCode] = useState<string>();
-  const [resource, setResource] = useState<"posts" | "announcements">("posts");
-  const info = useQuery({
-    queryKey: ["board", board],
-    queryFn: () => getApiBoardsBoardid(board),
-  });
-  const query = useInfiniteFeed({
-    queryKey: ["board-list", board, search, postTypeCode, resource],
-    queryFn: async (page) =>
-      resource === "announcements"
-        ? (
-            await getApiBoardsBoardidAnnouncements(board, {
-              page,
-              size: 20,
-            })
-          ).data
-        : (
-            await getApiBoardsBoardidPosts(board, {
-              page,
-              size: 20,
-              keyword: search,
-              postTypeCode,
-              searchType: "TITLE",
-              sort: ["createdAt,desc"],
-            })
-          ).data,
-  });
-  const announcements = useQuery({
-    queryKey: ["pinned", board],
-    queryFn: () =>
-      getApiBoardsBoardidAnnouncements(board, { page: 0, size: 100 }),
-  });
-  const submitSearch = () => setSearch(keyword.trim());
-  const allLabel = board === "news" ? "모든 소식" : "모든 글";
-  const postTypes = info.data?.data.postTypes?.filter((type) =>
-    type.usages?.includes("POST"),
-  );
-  return (
-    <InfiniteList
-      compact
-      title={board === "community" ? "커뮤니티" : "위스키 소식"}
-      {...query.feed}
-      error={query.feed.error ?? (resource === "posts" ? info.error : null)}
-      header={
-        <View style={{ gap: 12 }}>
-          <Label muted>
-            {board === "news"
-              ? "위스키와 관련된 새로운 소식을 확인하세요."
-              : "위스키에 대한 경험과 궁금한 점을 나눠보세요."}
-          </Label>
-          {resource === "announcements" ? (
-            <View style={boardStyles.noticeHeader}>
-              <Heading>
-                {board === "news" ? "소식 공지사항" : "커뮤니티 공지사항"}
-              </Heading>
-              <Action
-                title={`${allLabel}로 돌아가기`}
-                onPress={() => setResource("posts")}
-                secondary
-              />
-            </View>
-          ) : (
-            <>
-              <View style={[styles.row, { justifyContent: "space-between" }]}>
-                <NavLink href={`/board/${board}/posts/new`}>글쓰기</NavLink>
-              </View>
-              <Field
-                label={board === "news" ? "소식 검색" : "게시글 검색"}
-                value={keyword}
-                onChangeText={setKeyword}
-                returnKeyType="search"
-                onSubmitEditing={submitSearch}
-                trailing={
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="검색"
-                    onPress={submitSearch}
-                    style={boardStyles.iconButton}
-                  >
-                    <Search size={20} color={colors.muted} />
-                  </Pressable>
-                }
-              />
-              {info.isLoading ? (
-                <Loading variant="inline" label="게시판 분류 불러오는 중" />
-              ) : null}
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 8 }}
-              >
-                <FilterChip
-                  label={allLabel}
-                  selected={resource === "posts" && !postTypeCode}
-                  onPress={() => {
-                    setPostTypeCode(undefined);
-                    setResource("posts");
-                  }}
-                />
-                {postTypes?.map((type) => (
-                  <FilterChip
-                    key={type.code}
-                    label={type.name ?? type.code ?? "분류"}
-                    selected={
-                      resource === "posts" && postTypeCode === type.code
-                    }
-                    onPress={() => {
-                      setPostTypeCode(type.code);
-                      setResource("posts");
-                    }}
-                  />
-                ))}
-              </ScrollView>
-              <View style={boardStyles.noticeSection}>
-                <View style={boardStyles.noticeHeader}>
-                  <Text
-                    accessibilityRole="header"
-                    style={boardStyles.noticeTitle}
-                  >
-                    공지사항
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setResource("announcements")}
-                    style={boardStyles.noticeMore}
-                  >
-                    <Text style={boardStyles.noticeMoreText}>공지 더 보기</Text>
-                  </Pressable>
-                </View>
-                {announcements.isPending ? (
-                  <Loading variant="inline" label="공지 불러오는 중" />
-                ) : announcements.isError ? (
-                  <View style={{ gap: 8 }}>
-                    <Label muted>공지를 불러오지 못했어요.</Label>
-                    <Action
-                      title="공지 다시 불러오기"
-                      onPress={() => void announcements.refetch()}
-                      secondary
-                    />
-                  </View>
-                ) : announcements.data?.data.content?.some(
-                    (item) => item.pinned,
-                  ) ? (
-                  announcements.data.data.content
-                    .filter((item) => item.pinned)
-                    .slice(0, 3)
-                    .map((item) => (
-                      <Link
-                        key={item.id}
-                        href={announcementPath(item, board) as Href}
-                        asChild
-                      >
-                        <Pressable
-                          style={boardStyles.pinned}
-                          accessibilityRole="link"
-                        >
-                          <Pin size={14} color={colors.muted} />
-                          <Text style={boardStyles.rowTitle}>
-                            공지 · {item.title}
-                          </Text>
-                        </Pressable>
-                      </Link>
-                    ))
-                ) : (
-                  <Label muted>상단에 고정된 공지가 없습니다.</Label>
-                )}
-              </View>
-            </>
-          )}
-        </View>
-      }
-      renderItem={(item) => (
-        <SurfaceLink
-          href={
-            resource === "announcements"
-              ? announcementPath(item, board)
-              : `/board/${board}/posts/${item.id}`
-          }
-          testID={`board-row-${item.id}`}
-          style={boardStyles.listRow}
-        >
-          <View
-            style={
-              board === "news"
-                ? boardStyles.newsHeading
-                : { flexDirection: "row", gap: 8, alignItems: "flex-start" }
-            }
-          >
-            <View
-              style={[
-                boardStyles.categoryBadge,
-                board === "news" ? { maxWidth: "100%" } : null,
-                resource === "announcements"
-                  ? { backgroundColor: "#2563eb20", borderColor: "#60a5fa44" }
-                  : null,
-              ]}
-            >
-              <Text
-                style={[
-                  boardStyles.category,
-                  resource === "announcements" ? { color: "#bfdbfe" } : null,
-                ]}
-              >
-                {resource === "announcements"
-                  ? "공지사항"
-                  : "postType" in item
-                    ? (item.postType?.name ?? "이야기")
-                    : "이야기"}
-              </Text>
-            </View>
-            <Text
-              style={[
-                boardStyles.rowTitle,
-                board === "news" ? { alignSelf: "stretch" } : { flex: 1 },
-              ]}
-            >
-              {item.title}
-            </Text>
-          </View>
-          <View style={boardStyles.metadata}>
-            <Text style={boardStyles.metaText}>
-              {"authorNickname" in item ? item.authorNickname : "위스키내비"} ·{" "}
-              {shortDate(item.createdAt)}
-            </Text>
-            <View style={boardStyles.counters}>
-              {"commentCount" in item ? (
-                <>
-                  <MessageSquare size={12} color={colors.muted} />
-                  <Text style={boardStyles.metaText}>
-                    {item.commentCount ?? 0}
-                  </Text>
-                </>
-              ) : null}
-              {"viewCount" in item ? (
-                <>
-                  <Eye size={12} color={colors.muted} />
-                  <Text style={boardStyles.metaText}>
-                    {item.viewCount ?? 0}
-                  </Text>
-                </>
-              ) : null}
-            </View>
-          </View>
-        </SurfaceLink>
-      )}
-    />
-  );
-}
+export { BoardScreen } from "./board-feed";
 function shortDate(value?: string) {
   return value ? value.slice(0, 10).replaceAll("-", ".") : "-";
 }
 const boardStyles = StyleSheet.create({
-  noticeSection: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    gap: 0,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-    marginVertical: 8,
-  },
-  noticeHeader: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  noticeTitle: {
-    fontFamily: "NaviSansBold",
-    fontSize: 14,
-    lineHeight: 22,
-    color: colors.text,
-  },
-  noticeMore: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
-  noticeMoreText: {
-    fontFamily: "NaviSansMedium",
-    fontSize: 13,
-    color: colors.muted,
-    textDecorationLine: "underline",
-  },
-  iconButton: {
-    minWidth: 48,
-    minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  listRow: {
-    paddingVertical: 14,
-    gap: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-    minHeight: 76,
-  },
-  newsHeading: {
-    gap: 6,
-    alignItems: "flex-start",
-  },
-  pinned: {
-    flexDirection: "row",
-    gap: 8,
-    alignItems: "center",
-    paddingVertical: 8,
-    minHeight: 44,
-    backgroundColor: colors.surface,
-    borderRadius: 8,
-  },
-  categoryBadge: {
-    alignSelf: "flex-start",
-    maxWidth: "40%",
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 6,
-    backgroundColor: "#ffffff08",
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
-  category: {
-    fontFamily: "NaviSansMedium",
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.muted,
-  },
-  rowTitle: {
-    fontFamily: "NaviSansMedium",
-    fontSize: 15,
-    lineHeight: 21,
-    color: colors.text,
-    flexShrink: 1,
-  },
-  metadata: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 6,
-  },
-  counters: { flexDirection: "row", alignItems: "center", gap: 4 },
   metaText: {
     fontFamily: "NaviSans",
     fontSize: 12,
@@ -543,6 +191,8 @@ function Comment({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={replyOpen ? "답글 닫기" : "답글 쓰기"}
+          accessibilityState={{ expanded: replyOpen }}
+          aria-expanded={replyOpen}
           onPress={() => setReplyOpen(!replyOpen)}
           style={{
             minHeight: 48,
@@ -556,8 +206,8 @@ function Comment({
           </Text>
         </Pressable>
       ) : null}
-      {userId && replyOpen ? (
-        <>
+      {userId ? (
+        <AnimatedDisclosure expanded={replyOpen} contentStyle={{ gap: 8 }}>
           <Field label="답글" value={reply} onChangeText={setReply} />
           <Action
             secondary
@@ -574,7 +224,7 @@ function Comment({
               })
             }
           />
-        </>
+        </AnimatedDisclosure>
       ) : null}
       <Message error={task.error} />
     </View>

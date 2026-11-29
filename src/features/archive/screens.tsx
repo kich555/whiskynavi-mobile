@@ -1,3 +1,7 @@
+import {
+  AnimatedDisclosure,
+  DisclosureIndicator,
+} from "@/components/native/disclosure";
 import { SeriesPickerButton } from "@/components/native/series-picker-button";
 import { ArchiveImageCarousel } from "@/components/native/archive-image-carousel";
 import { ImageLightbox } from "@/components/native/image-lightbox";
@@ -13,7 +17,6 @@ import { useRef, useState } from "react";
 import { Image } from "expo-image";
 import {
   BottleCard,
-  PageHero,
   ChevronDown,
   bottleFrame,
 } from "@/components/native/brand";
@@ -251,15 +254,10 @@ function ArchiveContent({
       skeleton={<Loading variant="cards" columns={fontScale > 1.3 ? 1 : 2} />}
       columns={fontScale > 1.3 ? 1 : 2}
       title="아카이브"
-      intro={
-        <PageHero
-          title="아카이브"
-          subtitle="위스키내비에서 발매한 모든 제품을 둘러보세요."
-        />
-      }
+      hideTitle
       {...query.feed}
       header={
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: 12, paddingTop: 12 }}>
           <View
             style={{
               flexDirection: "row",
@@ -695,7 +693,6 @@ export function BrandScreen() {
       refresh={() => void query.refetch()}
       refreshing={query.isFetching}
     >
-      <PageHero title="브랜드" subtitle="각 브랜드별 시리즈를 만나보세요" />
       <View
         onLayout={({ nativeEvent }) => {
           if (nativeEvent.layout.width > 0)
@@ -706,7 +703,7 @@ export function BrandScreen() {
           flexWrap: "wrap",
           gap: 16,
           padding: 8,
-          marginVertical: 32,
+          marginVertical: 16,
         }}
       >
         {brandAssets.map((item) => (
@@ -895,7 +892,7 @@ function FilterOptions({
   return (
     <View
       style={{
-        gap: 12,
+        gap: 0,
         paddingVertical: 8,
         borderBottomWidth: 1,
         borderColor: colors.line,
@@ -905,6 +902,7 @@ function FilterOptions({
         accessibilityRole="button"
         accessibilityLabel={`${title}${selected.length ? ` (${selected.length})` : ""}`}
         accessibilityState={{ expanded: open }}
+        aria-expanded={open}
         onPress={() => setOpen(!open)}
         style={({ pressed }) => ({
           minHeight: 48,
@@ -919,41 +917,38 @@ function FilterOptions({
           <Text style={styles.muted}>
             {selected.length ? `${selected.length}개 선택` : "전체"}
           </Text>
-          <ChevronDown
-            color={colors.muted}
-            size={18}
-            style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}
-          />
+          <DisclosureIndicator expanded={open}>
+            <ChevronDown color={colors.muted} size={18} />
+          </DisclosureIndicator>
         </View>
       </Pressable>
-      {open ? (
-        <>
-          <Field
-            label={`${title} 검색`}
-            value={search}
-            onChangeText={setSearch}
-          />
-          {values
-            .filter((value) =>
-              value.toLowerCase().includes(search.toLowerCase()),
-            )
-            .slice(0, 100)
-            .map((value) => (
-              <ChoiceRow
-                key={value}
-                label={value}
-                checked={selected.includes(value)}
-                onChange={(checked) =>
-                  onChange(
-                    checked
-                      ? [...selected, value]
-                      : selected.filter((item) => item !== value),
-                  )
-                }
-              />
-            ))}
-        </>
-      ) : null}
+      <AnimatedDisclosure
+        expanded={open}
+        contentStyle={{ gap: 12, paddingTop: 12 }}
+      >
+        <Field
+          label={`${title} 검색`}
+          value={search}
+          onChangeText={setSearch}
+        />
+        {values
+          .filter((value) => value.toLowerCase().includes(search.toLowerCase()))
+          .slice(0, 100)
+          .map((value) => (
+            <ChoiceRow
+              key={value}
+              label={value}
+              checked={selected.includes(value)}
+              onChange={(checked) =>
+                onChange(
+                  checked
+                    ? [...selected, value]
+                    : selected.filter((item) => item !== value),
+                )
+              }
+            />
+          ))}
+      </AnimatedDisclosure>
     </View>
   );
 }

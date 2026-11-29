@@ -1,4 +1,11 @@
+import {
+  OrderFilters,
+  type OrderType,
+  type OrderStatusGroup,
+  type OrderHistoryMode,
+} from "./order-filters";
 import { useInfiniteFeed } from "@/lib/infinite-feed";
+import { EmptyState } from "@/components/native/empty-state";
 import { statusLabel } from "@/lib/status-label";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
@@ -41,7 +48,6 @@ import {
   colors,
   Action,
   Field,
-  FilterChip,
   Heading,
   Label,
   Loading,
@@ -72,14 +78,19 @@ function orderTone(status?: string): StatusTone {
 }
 export function OrdersList({ ticketOnly = false }: { ticketOnly?: boolean }) {
   const { signedIn } = useSession();
-  const [orderType, setOrderType] = useState<"bottle" | "general" | "ticket">(
+  const [orderType, setOrderType] = useState<OrderType>(
     ticketOnly ? "ticket" : "bottle",
   );
-  const [statusGroup, setStatusGroup] = useState<
-    "WAITING" | "PREPARING" | "IN_PROGRESS" | "COMPLETED" | "CANCELED"
-  >();
-  const [manual, setManual] = useState<"all" | "exclude" | "only">("all");
+  const [statusGroup, setStatusGroup] = useState<OrderStatusGroup>();
+  const [manual, setManual] = useState<OrderHistoryMode>("all");
   const isTicket = ticketOnly || orderType === "ticket";
+  const orderKindLabel = isTicket
+    ? "이용권"
+    : orderType === "bottle"
+      ? "보틀"
+      : "일반상품";
+  const hasOrderFilter =
+    !isTicket && (Boolean(statusGroup) || manual !== "all");
   const query = useInfiniteFeed({
     queryKey: ["orders", orderType, isTicket, statusGroup, manual],
     queryFn: async (page) =>
@@ -110,87 +121,37 @@ export function OrdersList({ ticketOnly = false }: { ticketOnly?: boolean }) {
         title={ticketOnly ? "내 이용권 주문" : "주문 내역"}
         {...query.feed}
         compact
+        emptyContent={
+          <EmptyState
+            title={
+              hasOrderFilter
+                ? "조건에 맞는 주문이 없어요"
+                : `${orderKindLabel} 주문 내역이 없어요`
+            }
+            description={
+              hasOrderFilter
+                ? "주문 상태나 과거 주문 조건을 바꿔보세요."
+                : "주문하신 내역은 이곳에서 확인할 수 있어요."
+            }
+          />
+        }
         header={
-          <View style={{ gap: 12 }}>
-            {!ticketOnly ? (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                {(
-                  [
-                    ["bottle", "보틀내역"],
-                    ["general", "일반상품내역"],
-                    ["ticket", "이용권 내역"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <FilterChip
-                    key={value}
-                    label={label}
-                    selected={orderType === value}
-                    onPress={() => {
-                      setOrderType(value);
-                      setStatusGroup(undefined);
-                      setManual("all");
-                    }}
-                  />
-                ))}
-              </View>
-            ) : null}
-            {!isTicket ? (
-              <>
-                <View
-                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
-                >
-                  <FilterChip
-                    label="전체 상태"
-                    selected={!statusGroup}
-                    onPress={() => setStatusGroup(undefined)}
-                  />
-                  {(
-                    [
-                      ["WAITING", "주문·결제 대기"],
-                      ["PREPARING", "준비 중"],
-                      ["IN_PROGRESS", "배송·수령 중"],
-                      ["COMPLETED", "완료"],
-                      ["CANCELED", "취소"],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <FilterChip
-                      key={value}
-                      label={label}
-                      selected={statusGroup === value}
-                      onPress={() => {
-                        setStatusGroup(value);
-                        setManual("exclude");
-                      }}
-                    />
-                  ))}
-                </View>
-                {!statusGroup ? (
-                  <View
-                    style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
-                  >
-                    {(
-                      [
-                        ["all", "과거 주문 포함"],
-                        ["exclude", "과거 주문 제외"],
-                        ["only", "과거 주문만"],
-                      ] as const
-                    ).map(([value, label]) => (
-                      <FilterChip
-                        key={value}
-                        label={label}
-                        selected={manual === value}
-                        onPress={() => setManual(value)}
-                      />
-                    ))}
-                  </View>
-                ) : (
-                  <Label muted>
-                    진행 상태를 선택하면 과거에 별도로 등록된 주문은 제외됩니다.
-                  </Label>
-                )}
-              </>
-            ) : null}
-          </View>
+          <OrderFilters
+            ticketOnly={ticketOnly}
+            orderType={orderType}
+            statusGroup={statusGroup}
+            manual={manual}
+            onTypeChange={(value) => {
+              setOrderType(value);
+              setStatusGroup(undefined);
+              setManual("all");
+            }}
+            onStatusChange={(value) => {
+              setStatusGroup(value);
+              if (value) setManual("exclude");
+            }}
+            onManualChange={setManual}
+          />
         }
         renderItem={(order) => (
           <HistoryCard

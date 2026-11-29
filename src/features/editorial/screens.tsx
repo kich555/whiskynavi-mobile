@@ -1,4 +1,8 @@
 import {
+  AnimatedDisclosure,
+  DisclosureIndicator,
+} from "@/components/native/disclosure";
+import {
   memo,
   type ComponentRef,
   useCallback,
@@ -391,15 +395,18 @@ export function StoryScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ expanded: toc }}
+              aria-expanded={toc}
               onPress={() => setToc(!toc)}
               style={[css.tool, css.between]}
             >
               <Text style={css.tabText}>
                 이 글의 순서 · {story.toc.length}개 주제
               </Text>
-              <ChevronDown size={20} color={colors.muted} />
+              <DisclosureIndicator expanded={toc}>
+                <ChevronDown size={20} color={colors.muted} />
+              </DisclosureIndicator>
             </Pressable>
-            {toc ? (
+            <AnimatedDisclosure expanded={toc}>
               <View style={css.toc}>
                 {story.toc.map((item) => (
                   <Pressable
@@ -417,7 +424,7 @@ export function StoryScreen() {
                   </Pressable>
                 ))}
               </View>
-            ) : null}
+            </AnimatedDisclosure>
           </>
         ) : null}
         <Pressable

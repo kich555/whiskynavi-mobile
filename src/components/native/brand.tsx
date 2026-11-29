@@ -1,12 +1,4 @@
 import type { ComponentRef } from "react";
-import Svg, {
-  Defs,
-  LinearGradient as SvgGradient,
-  Stop,
-  Line,
-  Circle,
-} from "react-native-svg";
-import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 import { Link } from "expo-router";
 import {
@@ -159,70 +151,6 @@ export function BrandHeader() {
     </>
   );
 }
-export function PageHero({
-  title,
-  subtitle,
-}: {
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <View style={brand.hero}>
-      <LinearGradient
-        colors={["#0f1419", colors.background]}
-        style={StyleSheet.absoluteFill}
-      />
-      <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <SvgGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="white" stopOpacity="0" />
-            <Stop offset="0.5" stopColor="white" stopOpacity="0.08" />
-            <Stop offset="1" stopColor="white" stopOpacity="0" />
-          </SvgGradient>
-        </Defs>
-        {[20, 40, 60, 80].map((x) => (
-          <Line
-            key={x}
-            x1={`${x}%`}
-            x2={`${x}%`}
-            y1="0"
-            y2="200"
-            stroke="url(#fade)"
-          />
-        ))}
-        <Line x1="0" x2="100%" y1="15" y2="5" stroke="#ffffff20" />
-        <Line x1="0" x2="100%" y1="150" y2="165" stroke="#ffffff20" />
-        <Circle cx="16%" cy="14" r="4" fill="#ffffff80" />
-        <Circle cx="79%" cy="117" r="4" fill="#ffffff70" />
-        <Circle cx="86%" cy="72" r="3" fill="#ffffff50" />
-        <Circle cx="71%" cy="140" r="3" fill="#ffffff50" />
-      </Svg>
-      <Text accessibilityRole="header" style={brand.heroTitle}>
-        {title}
-      </Text>
-      <View
-        style={{
-          width: 96,
-          height: 2,
-          backgroundColor: "#ffffff70",
-          marginVertical: 22,
-        }}
-      />
-      <Text
-        style={{
-          fontFamily: "NaviSans",
-          fontSize: 14,
-          lineHeight: 23,
-          color: "#ffffffcc",
-          textAlign: "center",
-          fontStyle: "italic",
-        }}
-      >
-        {subtitle}
-      </Text>
-    </View>
-  );
-}
 export function BottleCard({ bottle }: { bottle: BottleResponse }) {
   const [pressed, setPressed] = useState(false);
   const { width, fontScale } = useWindowDimensions();
@@ -308,23 +236,6 @@ export const brand = StyleSheet.create({
     backgroundColor: "#ffffff08",
     alignItems: "center",
     justifyContent: "center",
-  },
-  hero: {
-    minHeight: 200,
-    paddingBottom: 24,
-    backgroundColor: "#11181e",
-    marginHorizontal: -16,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 20,
-    paddingTop: 28,
-  },
-  heroTitle: {
-    fontFamily: "NaviSansBold",
-    fontSize: 36,
-    lineHeight: 44,
-    color: "white",
-    letterSpacing: -1,
   },
   card: {
     width: "100%",

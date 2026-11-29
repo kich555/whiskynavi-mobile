@@ -1,4 +1,9 @@
+import {
+  AnimatedDisclosure,
+  DisclosureIndicator,
+} from "@/components/native/disclosure";
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
+import { EmptyState } from "@/components/native/empty-state";
 import { useInfiniteFeed } from "@/lib/infinite-feed";
 import { statusLabel } from "@/lib/status-label";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -217,7 +222,6 @@ function MyPage({ selected }: { selected: AccountSectionName | "overview" }) {
               answer={faq.answer}
             />
           ))}
-          <NavLink href="/my-page/inquiries">1:1 문의</NavLink>
         </>
       ) : null}
       {selected === "overview" ? (
@@ -366,18 +370,19 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
         })}
       >
         <Text style={[accountUI.body, { flex: 1 }]}>{question}</Text>
-        <ChevronDown
-          size={18}
-          color={colors.muted}
-          style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}
-          {...decorativeIconAccessibility(Platform.OS)}
-        />
+        <DisclosureIndicator expanded={open}>
+          <ChevronDown
+            size={18}
+            color={colors.muted}
+            {...decorativeIconAccessibility(Platform.OS)}
+          />
+        </DisclosureIndicator>
       </Pressable>
-      {open ? (
+      <AnimatedDisclosure expanded={open}>
         <View style={{ padding: 16, paddingTop: 0 }}>
           <Label muted>{answer}</Label>
         </View>
-      ) : null}
+      </AnimatedDisclosure>
     </View>
   );
 }
@@ -538,6 +543,23 @@ function AccountRow({
   );
 }
 const accountStyles = StyleSheet.create({
+  inquiryCreate: {
+    minHeight: 52,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 12,
+    backgroundColor: "#e8f1f5",
+  },
+  inquiryCreateLabel: {
+    fontFamily: "NaviSansBold",
+    fontSize: 16,
+    lineHeight: 24,
+    color: colors.background,
+  },
   identity: {
     flexDirection: "row",
     alignItems: "center",
@@ -1002,7 +1024,27 @@ export function InquiriesScreen() {
       <InfiniteList
         title="1:1 문의"
         {...query.feed}
-        header={<NavLink href="/my-page/inquiries/new">문의 작성</NavLink>}
+        header={
+          <SurfaceLink
+            href="/my-page/inquiries/new"
+            accessibilityLabel="문의 작성"
+            style={accountStyles.inquiryCreate}
+          >
+            <Pencil
+              {...decorativeIconAccessibility(Platform.OS)}
+              size={18}
+              color={colors.background}
+            />
+            <Text style={accountStyles.inquiryCreateLabel}>문의 작성</Text>
+          </SurfaceLink>
+        }
+        emptyContent={
+          <EmptyState
+            kind="inquiry"
+            title="아직 문의 내역이 없어요"
+            description="궁금한 점이 있다면 문의를 남겨주세요."
+          />
+        }
         compact
         renderItem={(item) => (
           <HistoryCard

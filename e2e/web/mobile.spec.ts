@@ -82,7 +82,8 @@ test("native editor creates post and comment through API", async ({ page }) => {
 test("inquiry conversation supports creation and followup", async ({
   page,
 }) => {
-  await login(page, "/my-page/inquiries/new");
+  await login(page, "/my-page/inquiries");
+  await page.getByRole("link", { name: "문의 작성", exact: true }).click();
   await page
     .getByRole("textbox", { name: "제목", exact: true })
     .fill("배송 문의");
