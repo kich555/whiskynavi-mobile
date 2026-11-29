@@ -391,7 +391,6 @@ function AccountOverview({
     <View style={{ gap: 24 }}>
       <View style={{ gap: 12 }}>
         <Heading>나의 이용 내역</Heading>
-        <NavLink href="/blind-tasting/me">내 블라인드 테이스팅</NavLink>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <AccountShortcut
             label="주문 내역"

@@ -146,7 +146,6 @@ export function BrandHeader() {
             ["/ticket-products", "이용권"],
             ["/smart-order", "스마트오더"],
             ["/reservation", "예약하기"],
-            ["/blind-tasting", "블라인드 테이스팅"],
             ["/board/community", "커뮤니티"],
             ["/sign-in", "로그인"],
             ["/terms", "이용약관"],
