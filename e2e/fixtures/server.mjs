@@ -1,4 +1,3 @@
-import { blindTastingReads } from "./blind-tasting.mjs";
 import http from "node:http";
 import { pathToFileURL } from "node:url";
 
@@ -826,12 +825,6 @@ export function createFixtureServer() {
       item.status = "USED";
       item.usedAt = "2026-10-19T00:00:00Z";
       return send(item);
-    }
-    if (method === "GET" && path.startsWith("/api/2.0/blind-tastings/")) {
-      const suffix = path.replace("/api/2.0/blind-tastings", "");
-      if (suffix in blindTastingReads) return send(blindTastingReads[suffix]);
-      if (suffix === "/allocations/9/review-draft")
-        return send({ message: "작성 전" }, 404);
     }
     state.unhandled.push({ method, path });
     return send({ message: `Fixture route missing: ${method} ${path}` }, 404);

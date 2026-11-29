@@ -281,35 +281,5 @@
     "route": "/stories/[slug]",
     "target": "src/app/(main)/stories/[slug].tsx",
     "screen": "StoryScreen"
-  },
-  {
-    "route": "/blind-tasting",
-    "target": "src/app/(main)/blind-tasting/index.tsx",
-    "screen": "NoticesScreen"
-  },
-  {
-    "route": "/blind-tasting/notices/[noticeId]",
-    "target": "src/app/(main)/blind-tasting/notices/[noticeId]/index.tsx",
-    "screen": "NoticeScreen"
-  },
-  {
-    "route": "/blind-tasting/notices/[noticeId]/results",
-    "target": "src/app/(main)/blind-tasting/notices/[noticeId]/results.tsx",
-    "screen": "ResultsScreen"
-  },
-  {
-    "route": "/blind-tasting/me",
-    "target": "src/app/(main)/blind-tasting/me/index.tsx",
-    "screen": "ApplicationsScreen"
-  },
-  {
-    "route": "/blind-tasting/me/[applicationId]",
-    "target": "src/app/(main)/blind-tasting/me/[applicationId]/index.tsx",
-    "screen": "ParticipationScreen"
-  },
-  {
-    "route": "/blind-tasting/me/[applicationId]/reviews/[allocationId]",
-    "target": "src/app/(main)/blind-tasting/me/[applicationId]/reviews/[allocationId].tsx",
-    "screen": "ReviewScreen"
   }
 ]
