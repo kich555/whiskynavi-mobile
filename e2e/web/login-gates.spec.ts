@@ -5,6 +5,7 @@ for (const path of [
   "/my-page",
   "/my-page/orders",
   "/my-page/inquiries",
+  "/blind-tasting",
 ]) {
   test(`guest has one inline login action without a modal: ${path}`, async ({
     page,

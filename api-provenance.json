@@ -1,10 +1,10 @@
 {
   "sourceRepository": "whiskynavi",
   "sourceFile": "src/apis/generated/api.ts",
-  "sha256": "d8333bce6bdfb0ec0f7e88c36774022bf2337a1d85be8376b5691e8339d68383",
+  "sha256": "6a38bd03c19a6e585d753c83fb36b7ba12fedef8e160dd35fb9aa15d8abbedef",
   "baseSourceCommit": "61f424b8f39e8ddc0ed164baa8bed7a314e93811",
   "sourceCommit": "f48f5450c0b8444d065abfe7d5cd53456f9ea4fa",
-  "mode": "selective consumer contract merge; existing exports retained; blind-tasting contracts excluded",
+  "mode": "selective consumer contract merge; existing exports retained",
   "sourceSha256": "03dbe9ae0bfaae6c50771eeff9d776a9e4d39459ac25a37d9877f12de80c328e",
   "selectedExports": [
     "UserGeneralProductResponse",
@@ -14,7 +14,5 @@
     "getApiV2Bottles",
     "getApiV2BottlesId",
     "getApiV2BottlesBrandSeries"
-  ],
-  "inputSha256": "6a38bd03c19a6e585d753c83fb36b7ba12fedef8e160dd35fb9aa15d8abbedef",
-  "excludedExportPattern": "^(Bt[A-Z]|bt(?:Admin|Member)|getBt(?:Admin|Member))|^(Catalog|Summary|ReviewEntry|ReviewStatus|RestrictionEdit)$"
+  ]
 }

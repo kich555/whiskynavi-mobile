@@ -3261,6 +3261,817 @@ export interface BottleSearchParameterValues {
   series?: string[];
 }
 
+/**
+ * 본인 주소록 ID 또는 신규 주소. 신청 후 회원 수정은 불가합니다.
+ */
+export type BtAddressEditRequestAddress = {
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  address?: string;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  addressDetail?: string;
+  addressbookId?: number;
+  /**
+   * @minLength 0
+   * @maxLength 20
+   */
+  postalCode?: string;
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  receiverName?: string;
+  /**
+   * @minLength 0
+   * @maxLength 20
+   */
+  receiverPhone?: string;
+};
+
+export interface BtAddressEditRequest {
+  /** 본인 주소록 ID 또는 신규 주소. 신청 후 회원 수정은 불가합니다. */
+  address: BtAddressEditRequestAddress;
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+}
+
+/**
+ * 본인 주소록 ID 또는 신규 주소. 신청 후 회원 수정은 불가합니다.
+ */
+export interface BtAddressRequest {
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  address?: string;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  addressDetail?: string;
+  addressbookId?: number;
+  /**
+   * @minLength 0
+   * @maxLength 20
+   */
+  postalCode?: string;
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  receiverName?: string;
+  /**
+   * @minLength 0
+   * @maxLength 20
+   */
+  receiverPhone?: string;
+}
+
+export interface BtAdminAllocation {
+  adminCompleted?: boolean;
+  applicationId?: number;
+  createdAt?: string;
+  createdBy?: number;
+  exempted?: boolean;
+  id?: number;
+  noticeId?: number;
+  noticeSampleId?: number;
+  runId?: number;
+  source?: string;
+  status?: string;
+  updatedAt?: string;
+  version?: number;
+  writingGate?: string;
+}
+
+export interface BtAdminAllocationRun {
+  createdAt?: string;
+  createdBy?: number;
+  id?: number;
+  noticeId?: number;
+  resultJson?: string;
+  targetTotal?: number;
+  updatedAt?: string;
+  version?: number;
+}
+
+export interface BtAdminApplication {
+  address?: string;
+  addressDetail?: string;
+  appliedAt?: string;
+  attempt?: number;
+  createdAt?: string;
+  createdBy?: number;
+  id?: number;
+  noticeId?: number;
+  postalCode?: string;
+  receiverName?: string;
+  receiverPhone?: string;
+  status?: string;
+  subjectId?: number;
+  updatedAt?: string;
+  userId?: number;
+  version?: number;
+}
+
+export interface BtAdminAuditEvent {
+  action?: string;
+  createdAt?: string;
+  createdBy?: number;
+  detailsJson?: string;
+  id?: number;
+  noticeId?: number;
+  reason?: string;
+  targetId?: number;
+  targetType?: string;
+  updatedAt?: string;
+  version?: number;
+}
+
+export interface BtAdminBlindReview {
+  allocationId?: number;
+  createdAt?: string;
+  createdBy?: number;
+  deadlineAtSubmission?: string;
+  id?: number;
+  reviewId?: number;
+  timing?: string;
+  updatedAt?: string;
+  version?: number;
+}
+
+export interface BtAdminCompletionAction {
+  actionType?: string;
+  active?: boolean;
+  allocationId?: number;
+  applicationId?: number;
+  createdAt?: string;
+  createdBy?: number;
+  id?: number;
+  previousValue?: boolean;
+  updatedAt?: string;
+  version?: number;
+}
+
+export interface BtAdminExportJob {
+  authorMode?: string;
+  createdAt?: string;
+  createdBy?: number;
+  format?: string;
+  id?: number;
+  includeHidden?: boolean;
+  includePostReveal?: boolean;
+  noticeId?: number;
+  snapshotJson?: string;
+  updatedAt?: string;
+  version?: number;
+}
+
+export interface BtAdminIncident {
+  allocationId?: number;
+  applicationId?: number;
+  createdAt?: string;
+  createdBy?: number;
+  description?: string;
+  id?: number;
+  resolution?: string;
+  status?: string;
+  updatedAt?: string;
+  version?: number;
+}
+
+export interface BtAdminNotice {
+  allocationConfirmedAt?: string;
+  applyCloseAt?: string;
+  applyOpenAt?: string;
+  createdAt?: string;
+  createdBy?: number;
+  description?: string;
+  firstRevealedAt?: string;
+  firstShippedAt?: string;
+  id?: number;
+  reviewDeadlineAt?: string;
+  status?: string;
+  title?: string;
+  updatedAt?: string;
+  version?: number;
+  visibility?: string;
+}
+
+export interface BtAdminNoticeSample {
+  blindCode?: string;
+  createdAt?: string;
+  createdBy?: number;
+  id?: number;
+  identityJson?: string;
+  noticeId?: number;
+  offeredQuantity?: number;
+  reviewBottleId?: number;
+  sampleId?: number;
+  updatedAt?: string;
+  version?: number;
+}
+
+export interface BtAdminRestriction {
+  applicationId?: number;
+  createdAt?: string;
+  createdBy?: number;
+  endsAt?: string;
+  id?: number;
+  internalNote?: string;
+  reasonType?: string;
+  releasedMicros?: number;
+  startsAt?: string;
+  status?: string;
+  subjectId?: number;
+  updatedAt?: string;
+  userId?: number;
+  userReason?: string;
+  version?: number;
+}
+
+export interface BtAdminReview {
+  annotationJson?: string;
+  answersJson?: string;
+  authorUserId?: number;
+  createdAt?: string;
+  createdBy?: number;
+  formVersion?: string;
+  hidden?: boolean;
+  id?: number;
+  includeHiddenInStatistics?: boolean;
+  internalNote?: string;
+  sourceType?: string;
+  status?: string;
+  submittedAt?: string;
+  updatedAt?: string;
+  userReason?: string;
+  version?: number;
+}
+
+export interface BtAdminReviewBottle {
+  abv?: number;
+  bottledOn?: string;
+  brand?: string;
+  caskNumber?: string;
+  caskType?: string;
+  createdAt?: string;
+  createdBy?: number;
+  distilledOn?: string;
+  distillery?: string;
+  firstPublishedAt?: string;
+  id?: number;
+  imageKey?: string;
+  lastPublishedAt?: string;
+  name?: string;
+  series?: string;
+  updatedAt?: string;
+  version?: number;
+  visibility?: string;
+}
+
+export interface BtAdminSample {
+  active?: boolean;
+  adminMemo?: string;
+  createdAt?: string;
+  createdBy?: number;
+  id?: number;
+  name?: string;
+  reviewBottleId?: number;
+  updatedAt?: string;
+  version?: number;
+}
+
+export interface BtAdminShipment {
+  address?: string;
+  addressDetail?: string;
+  applicationId?: number;
+  carrier?: string;
+  createdAt?: string;
+  createdBy?: number;
+  deliveredAt?: string;
+  dispatchedAt?: string;
+  id?: number;
+  noticeId?: number;
+  postalCode?: string;
+  previousShipmentId?: number;
+  receiverName?: string;
+  receiverPhone?: string;
+  status?: string;
+  trackingNumber?: string;
+  updatedAt?: string;
+  version?: number;
+}
+
+export interface BtAnnotationRequest {
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  memo?: string;
+  read?: boolean;
+  starred?: boolean;
+  /**
+   * @minItems 0
+   * @maxItems 50
+   */
+  tags: string[];
+}
+
+/**
+ * 기존 수동·자동 배분을 포함한 1인 목표 총개수입니다.
+ */
+export interface BtAutoAllocationRequest {
+  expectedVersion: number;
+  /**
+   * @minimum 1
+   * @maximum 10000
+   */
+  targetTotalPerUser?: number;
+}
+
+/**
+ * 판매 정보와 독립적인 리뷰 보틀. 항상 비공개로 등록됩니다.
+ */
+export type BtBottleEditRequestBottle = {
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  abv?: number;
+  bottledOn?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  brand?: string;
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  caskNumber?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  caskType?: string;
+  distilledOn?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  distillery?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  series?: string;
+};
+
+export interface BtBottleEditRequest {
+  /** 판매 정보와 독립적인 리뷰 보틀. 항상 비공개로 등록됩니다. */
+  bottle: BtBottleEditRequestBottle;
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+}
+
+export interface BtBottleLinkRequest {
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+  reviewBottleId: number;
+}
+
+/**
+ * 판매 정보와 독립적인 리뷰 보틀. 항상 비공개로 등록됩니다.
+ */
+export interface BtBottleRequest {
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  abv?: number;
+  bottledOn?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  brand?: string;
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  caskNumber?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  caskType?: string;
+  distilledOn?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  distillery?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  series?: string;
+}
+
+export interface BtCompletionRequest {
+  /**
+   * @minLength 1
+   * @pattern COMPLETE|EXEMPT
+   */
+  actionType: string;
+  allocationId?: number;
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+}
+
+export interface BtDeadlineRequest {
+  deadline: string;
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+}
+
+export interface BtDispatchRequest {
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  carrier: string;
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  trackingNumber: string;
+}
+
+export interface BtExportRequest {
+  /**
+   * @minLength 1
+   * @pattern NICKNAME|ANONYMOUS
+   */
+  authorMode: string;
+  /**
+   * @minLength 1
+   * @pattern CSV|XLSX
+   */
+  format: string;
+  includeHidden?: boolean;
+  includePostReveal?: boolean;
+}
+
+export interface BtIncidentRequest {
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  description: string;
+}
+
+export interface BtIncidentResolutionRequest {
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+  reship?: boolean;
+}
+
+/**
+ * 임시 json-v0. answersJson은 JSON 문자열이며 원문 항목·점수 척도는 확정하지 않습니다.
+ */
+export interface BtJsonReviewRequest {
+  /**
+   * @minLength 0
+   * @maxLength 1000000
+   */
+  answersJson: string;
+  expectedVersion: number;
+  /**
+   * @minLength 1
+   * @pattern json-v0
+   */
+  formVersion: string;
+}
+
+export interface BtManualAllocationRequest {
+  applicationId: number;
+  expectedVersion: number;
+  /**
+   * @minItems 0
+   * @maxItems 1000
+   */
+  noticeSampleIds: number[];
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+}
+
+export interface BtMemberNotice {
+  applyCloseAt?: string;
+  applyOpenAt?: string;
+  description?: string;
+  id?: number;
+  resultsPublic?: boolean;
+  reviewDeadlineAt?: string;
+  status?: string;
+  title?: string;
+}
+
+export interface BtModerationRequest {
+  expectedVersion: number;
+  hidden?: boolean;
+  includeHiddenInStatistics?: boolean;
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  internalNote?: string;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  userReason: string;
+}
+
+/**
+ * 배분 확정 후에만 반환. 제품 식별자·정체는 포함하지 않습니다.
+ */
+export interface BtMyAllocation {
+  adminCompleted?: boolean;
+  blindCode?: string;
+  exempted?: boolean;
+  id?: number;
+  noticeSampleId?: number;
+  writingGate?: string;
+}
+
+export interface BtMyApplication {
+  address?: string;
+  addressDetail?: string;
+  appliedAt?: string;
+  id?: number;
+  noticeId?: number;
+  postalCode?: string;
+  receiverName?: string;
+  receiverPhone?: string;
+  status?: string;
+  version?: number;
+}
+
+export interface BtMyIncident {
+  allocationId?: number;
+  description?: string;
+  id?: number;
+  status?: string;
+}
+
+export interface BtMyJsonReview {
+  answersJson?: string;
+  formVersion?: string;
+  hidden?: boolean;
+  hideReason?: string;
+  id?: number;
+  status?: string;
+  submittedAt?: string;
+  version?: number;
+}
+
+export interface BtMyRestriction {
+  endsAt?: string;
+  id?: number;
+  remainingSeconds?: number;
+  startsAt?: string;
+  status?: string;
+  userReason?: string;
+}
+
+export interface BtMyShipment {
+  carrier?: string;
+  deliveredAt?: string;
+  dispatchedAt?: string;
+  id?: number;
+  status?: string;
+  trackingNumber?: string;
+}
+
+export type BtNoticeEditRequestNotice = {
+  applyCloseAt: string;
+  applyOpenAt: string;
+  /**
+   * @minLength 0
+   * @maxLength 20000
+   */
+  description: string;
+  reviewDeadlineAt: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  title: string;
+};
+
+export interface BtNoticeEditRequest {
+  expectedVersion: number;
+  notice: BtNoticeEditRequestNotice;
+}
+
+export interface BtNoticeRequest {
+  applyCloseAt: string;
+  applyOpenAt: string;
+  /**
+   * @minLength 0
+   * @maxLength 20000
+   */
+  description: string;
+  reviewDeadlineAt: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  title: string;
+}
+
+export interface BtNoticeSampleEditRequest {
+  /**
+   * @minLength 0
+   * @maxLength 32
+   */
+  blindCode: string;
+  expectedVersion: number;
+  /** @minimum 0 */
+  offeredQuantity?: number;
+}
+
+export interface BtNoticeSampleRequest {
+  expectedVersion: number;
+  /** @minimum 0 */
+  offeredQuantity?: number;
+  sampleId: number;
+}
+
+export interface BtPublicReviewBottle {
+  abv?: number;
+  bottledOn?: string;
+  brand?: string;
+  caskNumber?: string;
+  caskType?: string;
+  distilledOn?: string;
+  distillery?: string;
+  id?: number;
+  name?: string;
+  publishedAt?: string;
+  series?: string;
+}
+
+export interface BtPublishedJsonReview {
+  answersJson?: string;
+  blindCode?: string;
+  formVersion?: string;
+  id?: number;
+  nickname?: string;
+  noticeId?: number;
+  reviewBottleId?: number;
+  reviewBottleName?: string;
+  sourceType?: string;
+  submittedAt?: string;
+  timing?: string;
+}
+
+export interface BtReasonRequest {
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+}
+
+export interface BtRestrictionRequest {
+  applicationId?: number;
+  /** @minimum 1 */
+  durationDays?: number;
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  internalNote?: string;
+  /**
+   * @minLength 1
+   * @pattern NON_SUBMISSION|ABUSE|OTHER
+   */
+  reasonType: string;
+  userId: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  userReason: string;
+}
+
+/**
+ * 회차 공개 후에만 반환하는 코드와 제품의 연결입니다.
+ */
+export interface BtRevealedSample {
+  blindCode?: string;
+  identityJson?: string;
+  name?: string;
+  noticeSampleId?: number;
+  reviewBottleId?: number;
+}
+
+export type BtSampleEditRequestSample = {
+  active?: boolean;
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  adminMemo?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  name: string;
+  reviewBottleId: number;
+};
+
+export interface BtSampleEditRequest {
+  expectedVersion: number;
+  sample: BtSampleEditRequestSample;
+}
+
+export interface BtSampleRequest {
+  active?: boolean;
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  adminMemo?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  name: string;
+  reviewBottleId: number;
+}
+
+export interface BtShipmentRequest {
+  /**
+   * @minItems 0
+   * @maxItems 1000
+   */
+  allocationIds: number[];
+  applicationId: number;
+  previousShipmentId?: number;
+}
+
+export interface BtVersionRequest {
+  expectedVersion: number;
+}
+
 export type BusinessBottleReservationApplicationPublicResponsePickupAssignmentType = typeof BusinessBottleReservationApplicationPublicResponsePickupAssignmentType[keyof typeof BusinessBottleReservationApplicationPublicResponsePickupAssignmentType];
 
 
@@ -3505,6 +4316,11 @@ export interface CartResponse {
   cartToken?: string;
   items?: CartItemResponse[];
   userId?: number;
+}
+
+export interface Catalog {
+  content?: BtPublicReviewBottle[];
+  total?: number;
 }
 
 export interface ChangePasswordRequest {
@@ -6477,6 +7293,44 @@ export interface ResetPasswordResponse {
   message?: string;
 }
 
+export interface RestrictionEdit {
+  /** @minimum 1 */
+  durationDays?: number;
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  internalNote?: string;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  userReason: string;
+}
+
+export interface ReviewEntry {
+  allocation?: BtAdminAllocation;
+  blindCode?: string;
+  context?: BtAdminBlindReview;
+  nickname?: string;
+  review?: BtAdminReview;
+  statisticsEligible?: boolean;
+}
+
+export interface ReviewStatus {
+  allocation?: BtAdminAllocation;
+  blindCode?: string;
+  complete?: boolean;
+  nickname?: string;
+  submitted?: boolean;
+}
+
 /**
  * 판매 상품 유형
  */
@@ -6823,6 +7677,14 @@ export interface SocialLinkResponse {
   providerName?: string;
   /** 연동 수정 시각 */
   updatedAt?: string;
+}
+
+export interface Summary {
+  completedRequiredCount?: number;
+  requiredCount?: number;
+  scoreCount?: number;
+  statisticsCount?: number;
+  submittedCount?: number;
 }
 
 export interface TalesAdminComicEpisodeSummaryResponse {
@@ -7997,6 +8859,405 @@ page?: number;
 size?: number;
 };
 
+export type BtAdminRevokeBody = {
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+};
+
+/**
+ * 본인 주소록 ID 또는 신규 주소. 신청 후 회원 수정은 불가합니다.
+ */
+export type BtAdminAddressBodyAddress = {
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  address?: string;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  addressDetail?: string;
+  addressbookId?: number;
+  /**
+   * @minLength 0
+   * @maxLength 20
+   */
+  postalCode?: string;
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  receiverName?: string;
+  /**
+   * @minLength 0
+   * @maxLength 20
+   */
+  receiverPhone?: string;
+};
+
+export type BtAdminAddressBody = {
+  /** 본인 주소록 ID 또는 신규 주소. 신청 후 회원 수정은 불가합니다. */
+  address: BtAdminAddressBodyAddress;
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+};
+
+export type BtAdminCompleteBody = {
+  /**
+   * @minLength 1
+   * @pattern COMPLETE|EXEMPT
+   */
+  actionType: string;
+  allocationId?: number;
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+};
+
+export type BtAdminCorrectBody = {
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+};
+
+export type BtAdminResolveBody = {
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+  reship?: boolean;
+};
+
+export type BtAdminCreateNoticeBody = {
+  applyCloseAt: string;
+  applyOpenAt: string;
+  /**
+   * @minLength 0
+   * @maxLength 20000
+   */
+  description: string;
+  reviewDeadlineAt: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  title: string;
+};
+
+export type BtAdminEditNoticeBodyNotice = {
+  applyCloseAt: string;
+  applyOpenAt: string;
+  /**
+   * @minLength 0
+   * @maxLength 20000
+   */
+  description: string;
+  reviewDeadlineAt: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  title: string;
+};
+
+export type BtAdminEditNoticeBody = {
+  expectedVersion: number;
+  notice: BtAdminEditNoticeBodyNotice;
+};
+
+/**
+ * 기존 수동·자동 배분을 포함한 1인 목표 총개수입니다.
+ */
+export type BtAdminAutoBody = {
+  expectedVersion: number;
+  /**
+   * @minimum 1
+   * @maximum 10000
+   */
+  targetTotalPerUser?: number;
+};
+
+export type BtAdminConfirmBody = {
+  expectedVersion: number;
+};
+
+export type BtAdminManualBody = {
+  applicationId: number;
+  expectedVersion: number;
+  /**
+   * @minItems 0
+   * @maxItems 1000
+   */
+  noticeSampleIds: number[];
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+};
+
+export type BtAdminCancelNoticeBody = {
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+};
+
+export type BtAdminExportBody = {
+  /**
+   * @minLength 1
+   * @pattern NICKNAME|ANONYMOUS
+   */
+  authorMode: string;
+  /**
+   * @minLength 1
+   * @pattern CSV|XLSX
+   */
+  format: string;
+  includeHidden?: boolean;
+  includePostReveal?: boolean;
+};
+
+export type BtAdminExtendBody = {
+  deadline: string;
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+};
+
+export type BtAdminHideBody = {
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+};
+
+export type BtAdminPublishNoticeBody = {
+  expectedVersion: number;
+};
+
+export type BtAdminRevealBody = {
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+};
+
+export type BtAdminAddSampleBody = {
+  expectedVersion: number;
+  /** @minimum 0 */
+  offeredQuantity?: number;
+  sampleId: number;
+};
+
+export type BtAdminUnlinkSampleBody = {
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+};
+
+export type BtAdminEditNoticeSampleBody = {
+  /**
+   * @minLength 0
+   * @maxLength 32
+   */
+  blindCode: string;
+  expectedVersion: number;
+  /** @minimum 0 */
+  offeredQuantity?: number;
+};
+
+export type BtAdminSampleReviewsParams = {
+keyword?: string;
+timing?: string;
+hidden?: boolean;
+};
+
+export type BtAdminRestrictionsParams = {
+userId?: number;
+};
+
+export type BtAdminRestrictBody = {
+  applicationId?: number;
+  /** @minimum 1 */
+  durationDays?: number;
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  internalNote?: string;
+  /**
+   * @minLength 1
+   * @pattern NON_SUBMISSION|ABUSE|OTHER
+   */
+  reasonType: string;
+  userId: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  userReason: string;
+};
+
+export type BtAdminRestrictionEditBody = {
+  /** @minimum 1 */
+  durationDays?: number;
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  internalNote?: string;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  userReason: string;
+};
+
+export type BtAdminRevokeRestrictionBody = {
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+};
+
+export type BtAdminAnnotateBody = {
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  memo?: string;
+  read?: boolean;
+  starred?: boolean;
+  /**
+   * @minItems 0
+   * @maxItems 50
+   */
+  tags: string[];
+};
+
+export type BtAdminModerateBody = {
+  expectedVersion: number;
+  hidden?: boolean;
+  includeHiddenInStatistics?: boolean;
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  internalNote?: string;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  userReason: string;
+};
+
+export type BtAdminCreateSampleBody = {
+  active?: boolean;
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  adminMemo?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  name: string;
+  reviewBottleId: number;
+};
+
+export type BtAdminEditSampleBodySample = {
+  active?: boolean;
+  /**
+   * @minLength 0
+   * @maxLength 4000
+   */
+  adminMemo?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  name: string;
+  reviewBottleId: number;
+};
+
+export type BtAdminEditSampleBody = {
+  expectedVersion: number;
+  sample: BtAdminEditSampleBodySample;
+};
+
+export type BtAdminPrepareBody = {
+  /**
+   * @minItems 0
+   * @maxItems 1000
+   */
+  allocationIds: number[];
+  applicationId: number;
+  previousShipmentId?: number;
+};
+
+export type BtAdminDispatchBody = {
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  carrier: string;
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  trackingNumber: string;
+};
+
+export type BtAdminDeliveredBody = {
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+};
+
 export type GetApiV2AdminBoardsPostHistoryParams = {
 /**
  * ADMIN_DELETED: 관리자 삭제 기록, ALL: 활성·삭제를 포함한 전체 작성 이력
@@ -8420,6 +9681,15 @@ export const GetApiV2AdminBottlesBottleidReservationsSortDirection = {
   ASC: 'ASC',
   DESC: 'DESC',
 } as const;
+
+export type BtAdminLinkBottleBody = {
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+  reviewBottleId: number;
+};
 
 export type GetApiV2AdminGeneralProductsParams = {
 /**
@@ -8845,6 +10115,121 @@ export type PostApiV2AdminPenaltiesBody = {
   reason: string;
   requestId: string;
   userId: number;
+};
+
+export type BtAdminCatalogParams = {
+keyword?: string;
+page?: number;
+size?: number;
+};
+
+/**
+ * 판매 정보와 독립적인 리뷰 보틀. 항상 비공개로 등록됩니다.
+ */
+export type BtAdminCreateBottleBody = {
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  abv?: number;
+  bottledOn?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  brand?: string;
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  caskNumber?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  caskType?: string;
+  distilledOn?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  distillery?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  series?: string;
+};
+
+/**
+ * 판매 정보와 독립적인 리뷰 보틀. 항상 비공개로 등록됩니다.
+ */
+export type BtAdminEditBottleBodyBottle = {
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  abv?: number;
+  bottledOn?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  brand?: string;
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  caskNumber?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  caskType?: string;
+  distilledOn?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  distillery?: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  name: string;
+  /**
+   * @minLength 0
+   * @maxLength 200
+   */
+  series?: string;
+};
+
+export type BtAdminEditBottleBody = {
+  /** 판매 정보와 독립적인 리뷰 보틀. 항상 비공개로 등록됩니다. */
+  bottle: BtAdminEditBottleBodyBottle;
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+};
+
+export type BtAdminBottleImageUploadParams = {
+expectedVersion: number;
+};
+
+export type BtAdminBottleImageUploadBody = {
+  file: Blob;
+};
+
+export type BtAdminPublishBottleBody = {
+  expectedVersion: number;
 };
 
 export type GetApiV2AdminShipmentNotificationsParams = {
@@ -9950,6 +11335,89 @@ year?: number;
 includeAdminManualOrders?: boolean;
 };
 
+export type BtMemberIncidentBody = {
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  description: string;
+};
+
+/**
+ * 임시 json-v0. answersJson은 JSON 문자열이며 원문 항목·점수 척도는 확정하지 않습니다.
+ */
+export type BtMemberSaveReviewBody = {
+  /**
+   * @minLength 0
+   * @maxLength 1000000
+   */
+  answersJson: string;
+  expectedVersion: number;
+  /**
+   * @minLength 1
+   * @pattern json-v0
+   */
+  formVersion: string;
+};
+
+/**
+ * 임시 json-v0. answersJson은 JSON 문자열이며 원문 항목·점수 척도는 확정하지 않습니다.
+ */
+export type BtMemberSubmitReviewBody = {
+  /**
+   * @minLength 0
+   * @maxLength 1000000
+   */
+  answersJson: string;
+  expectedVersion: number;
+  /**
+   * @minLength 1
+   * @pattern json-v0
+   */
+  formVersion: string;
+};
+
+export type BtMemberCancelBody = {
+  expectedVersion: number;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  reason: string;
+};
+
+/**
+ * 본인 주소록 ID 또는 신규 주소. 신청 후 회원 수정은 불가합니다.
+ */
+export type BtMemberApplyBody = {
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  address?: string;
+  /**
+   * @minLength 0
+   * @maxLength 500
+   */
+  addressDetail?: string;
+  addressbookId?: number;
+  /**
+   * @minLength 0
+   * @maxLength 20
+   */
+  postalCode?: string;
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  receiverName?: string;
+  /**
+   * @minLength 0
+   * @maxLength 20
+   */
+  receiverPhone?: string;
+};
+
 export type GetApiV2BottlesParams = {
 /**
  * 0부터 시작하는 페이지 번호
@@ -10185,6 +11653,12 @@ export type PostApiV2OrdersGeneralProductsDirectTossTicketsBody = {
    * @maxItems 31
    */
   items: PostApiV2OrdersGeneralProductsDirectTossTicketsBodyItemsItem[];
+};
+
+export type BtMemberCatalogParams = {
+keyword?: string;
+page?: number;
+size?: number;
 };
 
 export type GetApiV2SmartOrderProductsParams = {
@@ -14990,6 +16464,1848 @@ export const getApiV2AdminBannersUnpublished = async (params?: GetApiV2AdminBann
 
 
 /**
+ * @summary 자동 배분 결과 조회
+ */
+export type btAdminRunResponse200 = {
+  data: BtAdminAllocationRun
+  status: 200
+}
+    
+export type btAdminRunResponseSuccess = (btAdminRunResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminRunResponse = (btAdminRunResponseSuccess)
+
+export const getBtAdminRunUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/allocation-runs/${id}`
+}
+
+export const btAdminRun = async (id: number, options?: RequestInit): Promise<btAdminRunResponse> => {
+  
+  return customFetch<btAdminRunResponse>(getBtAdminRunUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 배분별 초안·제출 리뷰 조회
+ */
+export type btAdminReviewResponse200 = {
+  data: BtAdminReview
+  status: 200
+}
+    
+export type btAdminReviewResponseSuccess = (btAdminReviewResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminReviewResponse = (btAdminReviewResponseSuccess)
+
+export const getBtAdminReviewUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/allocations/${id}/review`
+}
+
+export const btAdminReview = async (id: number, options?: RequestInit): Promise<btAdminReviewResponse> => {
+  
+  return customFetch<btAdminReviewResponse>(getBtAdminReviewUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 미발송 배분 회수
+ */
+export type btAdminRevokeResponse200 = {
+  data: BtAdminAllocation
+  status: 200
+}
+    
+export type btAdminRevokeResponseSuccess = (btAdminRevokeResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminRevokeResponse = (btAdminRevokeResponseSuccess)
+
+export const getBtAdminRevokeUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/allocations/${id}/revoke`
+}
+
+export const btAdminRevoke = async (id: number,
+    btAdminRevokeBody: BtAdminRevokeBody, options?: RequestInit): Promise<btAdminRevokeResponse> => {
+  
+  return customFetch<btAdminRevokeResponse>(getBtAdminRevokeUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminRevokeBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 발송 전 배송지 수정
+ */
+export type btAdminAddressResponse200 = {
+  data: BtAdminApplication
+  status: 200
+}
+    
+export type btAdminAddressResponseSuccess = (btAdminAddressResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminAddressResponse = (btAdminAddressResponseSuccess)
+
+export const getBtAdminAddressUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/applications/${id}/address`
+}
+
+export const btAdminAddress = async (id: number,
+    btAdminAddressBody: BtAdminAddressBody, options?: RequestInit): Promise<btAdminAddressResponse> => {
+  
+  return customFetch<btAdminAddressResponse>(getBtAdminAddressUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminAddressBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 완료 처리 이력 조회
+ */
+export type btAdminCompletionsResponse200 = {
+  data: BtAdminCompletionAction[]
+  status: 200
+}
+    
+export type btAdminCompletionsResponseSuccess = (btAdminCompletionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminCompletionsResponse = (btAdminCompletionsResponseSuccess)
+
+export const getBtAdminCompletionsUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/applications/${id}/completion-actions`
+}
+
+export const btAdminCompletions = async (id: number, options?: RequestInit): Promise<btAdminCompletionsResponse> => {
+  
+  return customFetch<btAdminCompletionsResponse>(getBtAdminCompletionsUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 수동 완료·의무 면제
+ */
+export type btAdminCompleteResponse200 = {
+  data: BtAdminCompletionAction[]
+  status: 200
+}
+    
+export type btAdminCompleteResponseSuccess = (btAdminCompleteResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminCompleteResponse = (btAdminCompleteResponseSuccess)
+
+export const getBtAdminCompleteUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/applications/${id}/completion-actions`
+}
+
+export const btAdminComplete = async (id: number,
+    btAdminCompleteBody: BtAdminCompleteBody, options?: RequestInit): Promise<btAdminCompleteResponse> => {
+  
+  return customFetch<btAdminCompleteResponse>(getBtAdminCompleteUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminCompleteBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 신청별 배송 목록 조회
+ */
+export type btAdminShipmentsResponse200 = {
+  data: BtAdminShipment[]
+  status: 200
+}
+    
+export type btAdminShipmentsResponseSuccess = (btAdminShipmentsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminShipmentsResponse = (btAdminShipmentsResponseSuccess)
+
+export const getBtAdminShipmentsUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/applications/${id}/shipments`
+}
+
+export const btAdminShipments = async (id: number, options?: RequestInit): Promise<btAdminShipmentsResponse> => {
+  
+  return customFetch<btAdminShipmentsResponse>(getBtAdminShipmentsUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 완료 처리 정정
+ */
+export type btAdminCorrectResponse200 = {
+  data: BtAdminCompletionAction
+  status: 200
+}
+    
+export type btAdminCorrectResponseSuccess = (btAdminCorrectResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminCorrectResponse = (btAdminCorrectResponseSuccess)
+
+export const getBtAdminCorrectUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/completion-actions/${id}/corrections`
+}
+
+export const btAdminCorrect = async (id: number,
+    btAdminCorrectBody: BtAdminCorrectBody, options?: RequestInit): Promise<btAdminCorrectResponse> => {
+  
+  return customFetch<btAdminCorrectResponse>(getBtAdminCorrectUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminCorrectBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 추출 스냅샷 조회
+ */
+export type btAdminExportJobResponse200 = {
+  data: BtAdminExportJob
+  status: 200
+}
+    
+export type btAdminExportJobResponseSuccess = (btAdminExportJobResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminExportJobResponse = (btAdminExportJobResponseSuccess)
+
+export const getBtAdminExportJobUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/exports/${id}`
+}
+
+export const btAdminExportJob = async (id: number, options?: RequestInit): Promise<btAdminExportJobResponse> => {
+  
+  return customFetch<btAdminExportJobResponse>(getBtAdminExportJobUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 블라인드 결과 CSV/XLSX 다운로드
+ */
+export type btAdminExportDownloadResponse200 = {
+  data: string
+  status: 200
+}
+    
+export type btAdminExportDownloadResponseSuccess = (btAdminExportDownloadResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminExportDownloadResponse = (btAdminExportDownloadResponseSuccess)
+
+export const getBtAdminExportDownloadUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/exports/${id}/download`
+}
+
+export const btAdminExportDownload = async (id: number, options?: RequestInit): Promise<btAdminExportDownloadResponse> => {
+  
+  return customFetch<btAdminExportDownloadResponse>(getBtAdminExportDownloadUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 배송 사고 조회
+ */
+export type btAdminIncidentsResponse200 = {
+  data: BtAdminIncident[]
+  status: 200
+}
+    
+export type btAdminIncidentsResponseSuccess = (btAdminIncidentsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminIncidentsResponse = (btAdminIncidentsResponseSuccess)
+
+export const getBtAdminIncidentsUrl = () => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/incidents`
+}
+
+export const btAdminIncidents = async ( options?: RequestInit): Promise<btAdminIncidentsResponse> => {
+  
+  return customFetch<btAdminIncidentsResponse>(getBtAdminIncidentsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 사고 해결·재배송 결정
+ */
+export type btAdminResolveResponse200 = {
+  data: BtAdminIncident
+  status: 200
+}
+    
+export type btAdminResolveResponseSuccess = (btAdminResolveResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminResolveResponse = (btAdminResolveResponseSuccess)
+
+export const getBtAdminResolveUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/incidents/${id}/resolve`
+}
+
+export const btAdminResolve = async (id: number,
+    btAdminResolveBody: BtAdminResolveBody, options?: RequestInit): Promise<btAdminResolveResponse> => {
+  
+  return customFetch<btAdminResolveResponse>(getBtAdminResolveUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminResolveBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 공고 목록 조회
+ */
+export type btAdminNoticesResponse200 = {
+  data: BtAdminNotice[]
+  status: 200
+}
+    
+export type btAdminNoticesResponseSuccess = (btAdminNoticesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminNoticesResponse = (btAdminNoticesResponseSuccess)
+
+export const getBtAdminNoticesUrl = () => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices`
+}
+
+export const btAdminNotices = async ( options?: RequestInit): Promise<btAdminNoticesResponse> => {
+  
+  return customFetch<btAdminNoticesResponse>(getBtAdminNoticesUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 공고 작성
+ */
+export type btAdminCreateNoticeResponse200 = {
+  data: BtAdminNotice
+  status: 200
+}
+    
+export type btAdminCreateNoticeResponseSuccess = (btAdminCreateNoticeResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminCreateNoticeResponse = (btAdminCreateNoticeResponseSuccess)
+
+export const getBtAdminCreateNoticeUrl = () => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices`
+}
+
+export const btAdminCreateNotice = async (btAdminCreateNoticeBody: BtAdminCreateNoticeBody, options?: RequestInit): Promise<btAdminCreateNoticeResponse> => {
+  
+  return customFetch<btAdminCreateNoticeResponse>(getBtAdminCreateNoticeUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminCreateNoticeBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 공고 상세 조회
+ */
+export type btAdminNoticeResponse200 = {
+  data: BtAdminNotice
+  status: 200
+}
+    
+export type btAdminNoticeResponseSuccess = (btAdminNoticeResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminNoticeResponse = (btAdminNoticeResponseSuccess)
+
+export const getBtAdminNoticeUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}`
+}
+
+export const btAdminNotice = async (id: number, options?: RequestInit): Promise<btAdminNoticeResponse> => {
+  
+  return customFetch<btAdminNoticeResponse>(getBtAdminNoticeUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 공고 초안 수정
+ */
+export type btAdminEditNoticeResponse200 = {
+  data: BtAdminNotice
+  status: 200
+}
+    
+export type btAdminEditNoticeResponseSuccess = (btAdminEditNoticeResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminEditNoticeResponse = (btAdminEditNoticeResponseSuccess)
+
+export const getBtAdminEditNoticeUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}`
+}
+
+export const btAdminEditNotice = async (id: number,
+    btAdminEditNoticeBody: BtAdminEditNoticeBody, options?: RequestInit): Promise<btAdminEditNoticeResponse> => {
+  
+  return customFetch<btAdminEditNoticeResponse>(getBtAdminEditNoticeUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminEditNoticeBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 선착순 랜덤 자동 배분
+ */
+export type btAdminAutoResponse200 = {
+  data: BtAdminAllocationRun
+  status: 200
+}
+    
+export type btAdminAutoResponseSuccess = (btAdminAutoResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminAutoResponse = (btAdminAutoResponseSuccess)
+
+export const getBtAdminAutoUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/allocation-runs`
+}
+
+export const btAdminAuto = async (id: number,
+    btAdminAutoBody: BtAdminAutoBody, options?: RequestInit): Promise<btAdminAutoResponse> => {
+  
+  return customFetch<btAdminAutoResponse>(getBtAdminAutoUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminAutoBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 배분 목록 조회
+ */
+export type btAdminAllocationsResponse200 = {
+  data: BtAdminAllocation[]
+  status: 200
+}
+    
+export type btAdminAllocationsResponseSuccess = (btAdminAllocationsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminAllocationsResponse = (btAdminAllocationsResponseSuccess)
+
+export const getBtAdminAllocationsUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/allocations`
+}
+
+export const btAdminAllocations = async (id: number, options?: RequestInit): Promise<btAdminAllocationsResponse> => {
+  
+  return customFetch<btAdminAllocationsResponse>(getBtAdminAllocationsUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 회차 전체 배분 확정
+ */
+export type btAdminConfirmResponse200 = {
+  data: BtAdminNotice
+  status: 200
+}
+    
+export type btAdminConfirmResponseSuccess = (btAdminConfirmResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminConfirmResponse = (btAdminConfirmResponseSuccess)
+
+export const getBtAdminConfirmUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/allocations/confirm`
+}
+
+export const btAdminConfirm = async (id: number,
+    btAdminConfirmBody: BtAdminConfirmBody, options?: RequestInit): Promise<btAdminConfirmResponse> => {
+  
+  return customFetch<btAdminConfirmResponse>(getBtAdminConfirmUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminConfirmBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 수동 배분·미발송 추가 배분
+ */
+export type btAdminManualResponse200 = {
+  data: BtAdminAllocation[]
+  status: 200
+}
+    
+export type btAdminManualResponseSuccess = (btAdminManualResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminManualResponse = (btAdminManualResponseSuccess)
+
+export const getBtAdminManualUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/allocations/manual`
+}
+
+export const btAdminManual = async (id: number,
+    btAdminManualBody: BtAdminManualBody, options?: RequestInit): Promise<btAdminManualResponse> => {
+  
+  return customFetch<btAdminManualResponse>(getBtAdminManualUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminManualBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 신청자 목록 조회
+ */
+export type btAdminApplicationsResponse200 = {
+  data: BtAdminApplication[]
+  status: 200
+}
+    
+export type btAdminApplicationsResponseSuccess = (btAdminApplicationsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminApplicationsResponse = (btAdminApplicationsResponseSuccess)
+
+export const getBtAdminApplicationsUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/applications`
+}
+
+export const btAdminApplications = async (id: number, options?: RequestInit): Promise<btAdminApplicationsResponse> => {
+  
+  return customFetch<btAdminApplicationsResponse>(getBtAdminApplicationsUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 관리 이력 조회
+ */
+export type btAdminAuditsResponse200 = {
+  data: BtAdminAuditEvent[]
+  status: 200
+}
+    
+export type btAdminAuditsResponseSuccess = (btAdminAuditsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminAuditsResponse = (btAdminAuditsResponseSuccess)
+
+export const getBtAdminAuditsUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/audit-events`
+}
+
+export const btAdminAudits = async (id: number, options?: RequestInit): Promise<btAdminAuditsResponse> => {
+  
+  return customFetch<btAdminAuditsResponse>(getBtAdminAuditsUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 첫 발송 전 회차 취소
+ */
+export type btAdminCancelNoticeResponse200 = {
+  data: BtAdminNotice
+  status: 200
+}
+    
+export type btAdminCancelNoticeResponseSuccess = (btAdminCancelNoticeResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminCancelNoticeResponse = (btAdminCancelNoticeResponseSuccess)
+
+export const getBtAdminCancelNoticeUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/cancel`
+}
+
+export const btAdminCancelNotice = async (id: number,
+    btAdminCancelNoticeBody: BtAdminCancelNoticeBody, options?: RequestInit): Promise<btAdminCancelNoticeResponse> => {
+  
+  return customFetch<btAdminCancelNoticeResponse>(getBtAdminCancelNoticeUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminCancelNoticeBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 결과 추출 스냅샷 생성
+ */
+export type btAdminExportResponse200 = {
+  data: BtAdminExportJob
+  status: 200
+}
+    
+export type btAdminExportResponseSuccess = (btAdminExportResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminExportResponse = (btAdminExportResponseSuccess)
+
+export const getBtAdminExportUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/exports`
+}
+
+export const btAdminExport = async (id: number,
+    btAdminExportBody: BtAdminExportBody, options?: RequestInit): Promise<btAdminExportResponse> => {
+  
+  return customFetch<btAdminExportResponse>(getBtAdminExportUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminExportBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 마감 연장
+ */
+export type btAdminExtendResponse200 = {
+  data: BtAdminNotice
+  status: 200
+}
+    
+export type btAdminExtendResponseSuccess = (btAdminExtendResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminExtendResponse = (btAdminExtendResponseSuccess)
+
+export const getBtAdminExtendUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/extend-deadline`
+}
+
+export const btAdminExtend = async (id: number,
+    btAdminExtendBody: BtAdminExtendBody, options?: RequestInit): Promise<btAdminExtendResponse> => {
+  
+  return customFetch<btAdminExtendResponse>(getBtAdminExtendUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminExtendBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 회차 결과 재비공개
+ */
+export type btAdminHideResponse200 = {
+  data: BtAdminNotice
+  status: 200
+}
+    
+export type btAdminHideResponseSuccess = (btAdminHideResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminHideResponse = (btAdminHideResponseSuccess)
+
+export const getBtAdminHideUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/hide-results`
+}
+
+export const btAdminHide = async (id: number,
+    btAdminHideBody: BtAdminHideBody, options?: RequestInit): Promise<btAdminHideResponse> => {
+  
+  return customFetch<btAdminHideResponse>(getBtAdminHideUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminHideBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 공고 게시
+ */
+export type btAdminPublishNoticeResponse200 = {
+  data: BtAdminNotice
+  status: 200
+}
+    
+export type btAdminPublishNoticeResponseSuccess = (btAdminPublishNoticeResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminPublishNoticeResponse = (btAdminPublishNoticeResponseSuccess)
+
+export const getBtAdminPublishNoticeUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/publish`
+}
+
+export const btAdminPublishNotice = async (id: number,
+    btAdminPublishNoticeBody: BtAdminPublishNoticeBody, options?: RequestInit): Promise<btAdminPublishNoticeResponse> => {
+  
+  return customFetch<btAdminPublishNoticeResponse>(getBtAdminPublishNoticeUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminPublishNoticeBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 블라인드 결과 건수·의무 집계
+ */
+export type btAdminSummaryResponse200 = {
+  data: Summary
+  status: 200
+}
+    
+export type btAdminSummaryResponseSuccess = (btAdminSummaryResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminSummaryResponse = (btAdminSummaryResponseSuccess)
+
+export const getBtAdminSummaryUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/result-summary`
+}
+
+export const btAdminSummary = async (id: number, options?: RequestInit): Promise<btAdminSummaryResponse> => {
+  
+  return customFetch<btAdminSummaryResponse>(getBtAdminSummaryUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 마감 후 결과·보틀 공개
+ */
+export type btAdminRevealResponse200 = {
+  data: BtAdminNotice
+  status: 200
+}
+    
+export type btAdminRevealResponseSuccess = (btAdminRevealResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminRevealResponse = (btAdminRevealResponseSuccess)
+
+export const getBtAdminRevealUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/reveal`
+}
+
+export const btAdminReveal = async (id: number,
+    btAdminRevealBody: BtAdminRevealBody, options?: RequestInit): Promise<btAdminRevealResponse> => {
+  
+  return customFetch<btAdminRevealResponse>(getBtAdminRevealUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminRevealBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 회차별 실제 제출·수동 완료·면제·배송 상태
+ */
+export type btAdminReviewStatusResponse200 = {
+  data: ReviewStatus[]
+  status: 200
+}
+    
+export type btAdminReviewStatusResponseSuccess = (btAdminReviewStatusResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminReviewStatusResponse = (btAdminReviewStatusResponseSuccess)
+
+export const getBtAdminReviewStatusUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/review-status`
+}
+
+export const btAdminReviewStatus = async (id: number, options?: RequestInit): Promise<btAdminReviewStatusResponse> => {
+  
+  return customFetch<btAdminReviewStatusResponse>(getBtAdminReviewStatusUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 회차 리뷰 목록 조회
+ */
+export type btAdminReviewsResponse200 = {
+  data: BtAdminReview[]
+  status: 200
+}
+    
+export type btAdminReviewsResponseSuccess = (btAdminReviewsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminReviewsResponse = (btAdminReviewsResponseSuccess)
+
+export const getBtAdminReviewsUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/reviews`
+}
+
+export const btAdminReviews = async (id: number, options?: RequestInit): Promise<btAdminReviewsResponse> => {
+  
+  return customFetch<btAdminReviewsResponse>(getBtAdminReviewsUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 공고 샘플 목록 조회
+ */
+export type btAdminNoticeSamplesResponse200 = {
+  data: BtAdminNoticeSample[]
+  status: 200
+}
+    
+export type btAdminNoticeSamplesResponseSuccess = (btAdminNoticeSamplesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminNoticeSamplesResponse = (btAdminNoticeSamplesResponseSuccess)
+
+export const getBtAdminNoticeSamplesUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/samples`
+}
+
+export const btAdminNoticeSamples = async (id: number, options?: RequestInit): Promise<btAdminNoticeSamplesResponse> => {
+  
+  return customFetch<btAdminNoticeSamplesResponse>(getBtAdminNoticeSamplesUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 공고 샘플 연결
+ */
+export type btAdminAddSampleResponse200 = {
+  data: BtAdminNoticeSample
+  status: 200
+}
+    
+export type btAdminAddSampleResponseSuccess = (btAdminAddSampleResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminAddSampleResponse = (btAdminAddSampleResponseSuccess)
+
+export const getBtAdminAddSampleUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/samples`
+}
+
+export const btAdminAddSample = async (id: number,
+    btAdminAddSampleBody: BtAdminAddSampleBody, options?: RequestInit): Promise<btAdminAddSampleResponse> => {
+  
+  return customFetch<btAdminAddSampleResponse>(getBtAdminAddSampleUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminAddSampleBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 배분 이력 없는 공고 샘플 연결 해제
+ */
+export type btAdminUnlinkSampleResponse200 = {
+  data: void
+  status: 200
+}
+    
+export type btAdminUnlinkSampleResponseSuccess = (btAdminUnlinkSampleResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminUnlinkSampleResponse = (btAdminUnlinkSampleResponseSuccess)
+
+export const getBtAdminUnlinkSampleUrl = (id: number,
+    sampleId: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/samples/${sampleId}`
+}
+
+export const btAdminUnlinkSample = async (id: number,
+    sampleId: number,
+    btAdminUnlinkSampleBody: BtAdminUnlinkSampleBody, options?: RequestInit): Promise<btAdminUnlinkSampleResponse> => {
+  
+  return customFetch<btAdminUnlinkSampleResponse>(getBtAdminUnlinkSampleUrl(id,sampleId),
+  {      
+    ...options,
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminUnlinkSampleBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 공고 수량·코드 수정
+ */
+export type btAdminEditNoticeSampleResponse200 = {
+  data: BtAdminNoticeSample
+  status: 200
+}
+    
+export type btAdminEditNoticeSampleResponseSuccess = (btAdminEditNoticeSampleResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminEditNoticeSampleResponse = (btAdminEditNoticeSampleResponseSuccess)
+
+export const getBtAdminEditNoticeSampleUrl = (id: number,
+    sampleId: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/notices/${id}/samples/${sampleId}`
+}
+
+export const btAdminEditNoticeSample = async (id: number,
+    sampleId: number,
+    btAdminEditNoticeSampleBody: BtAdminEditNoticeSampleBody, options?: RequestInit): Promise<btAdminEditNoticeSampleResponse> => {
+  
+  return customFetch<btAdminEditNoticeSampleResponse>(getBtAdminEditNoticeSampleUrl(id,sampleId),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminEditNoticeSampleBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 샘플별 JSON 리뷰 검색·비교
+ */
+export type btAdminSampleReviewsResponse200 = {
+  data: ReviewEntry[]
+  status: 200
+}
+    
+export type btAdminSampleReviewsResponseSuccess = (btAdminSampleReviewsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminSampleReviewsResponse = (btAdminSampleReviewsResponseSuccess)
+
+export const getBtAdminSampleReviewsUrl = (id: number,
+    sampleId: number,
+    params?: BtAdminSampleReviewsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/2.0/admin/blind-tastings/notices/${id}/samples/${sampleId}/reviews?${stringifiedParams}` : `/api/2.0/admin/blind-tastings/notices/${id}/samples/${sampleId}/reviews`
+}
+
+export const btAdminSampleReviews = async (id: number,
+    sampleId: number,
+    params?: BtAdminSampleReviewsParams, options?: RequestInit): Promise<btAdminSampleReviewsResponse> => {
+  
+  return customFetch<btAdminSampleReviewsResponse>(getBtAdminSampleReviewsUrl(id,sampleId,params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 참여 제한 조회 (관리자)
+ */
+export type btAdminRestrictionsResponse200 = {
+  data: BtAdminRestriction[]
+  status: 200
+}
+    
+export type btAdminRestrictionsResponseSuccess = (btAdminRestrictionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminRestrictionsResponse = (btAdminRestrictionsResponseSuccess)
+
+export const getBtAdminRestrictionsUrl = (params?: BtAdminRestrictionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/2.0/admin/blind-tastings/restrictions?${stringifiedParams}` : `/api/2.0/admin/blind-tastings/restrictions`
+}
+
+export const btAdminRestrictions = async (params?: BtAdminRestrictionsParams, options?: RequestInit): Promise<btAdminRestrictionsResponse> => {
+  
+  return customFetch<btAdminRestrictionsResponse>(getBtAdminRestrictionsUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 참여 제한 부과
+ */
+export type btAdminRestrictResponse200 = {
+  data: BtAdminRestriction
+  status: 200
+}
+    
+export type btAdminRestrictResponseSuccess = (btAdminRestrictResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminRestrictResponse = (btAdminRestrictResponseSuccess)
+
+export const getBtAdminRestrictUrl = () => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/restrictions`
+}
+
+export const btAdminRestrict = async (btAdminRestrictBody: BtAdminRestrictBody, options?: RequestInit): Promise<btAdminRestrictResponse> => {
+  
+  return customFetch<btAdminRestrictResponse>(getBtAdminRestrictUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminRestrictBody,)
+  }
+);}
+
+
+
+/**
+ * 경과 시간을 환급하지 않고 남은 기간과 뒤 제한을 재계산합니다.
+ * @summary 참여 제한 기간·사유 수정
+ */
+export type btAdminRestrictionEditResponse200 = {
+  data: BtAdminRestriction
+  status: 200
+}
+    
+export type btAdminRestrictionEditResponseSuccess = (btAdminRestrictionEditResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminRestrictionEditResponse = (btAdminRestrictionEditResponseSuccess)
+
+export const getBtAdminRestrictionEditUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/restrictions/${id}`
+}
+
+export const btAdminRestrictionEdit = async (id: number,
+    btAdminRestrictionEditBody: BtAdminRestrictionEditBody, options?: RequestInit): Promise<btAdminRestrictionEditResponse> => {
+  
+  return customFetch<btAdminRestrictionEditResponse>(getBtAdminRestrictionEditUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminRestrictionEditBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 참여 제한 잔여 해제
+ */
+export type btAdminRevokeRestrictionResponse200 = {
+  data: BtAdminRestriction
+  status: 200
+}
+    
+export type btAdminRevokeRestrictionResponseSuccess = (btAdminRevokeRestrictionResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminRevokeRestrictionResponse = (btAdminRevokeRestrictionResponseSuccess)
+
+export const getBtAdminRevokeRestrictionUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/restrictions/${id}/revoke`
+}
+
+export const btAdminRevokeRestriction = async (id: number,
+    btAdminRevokeRestrictionBody: BtAdminRevokeRestrictionBody, options?: RequestInit): Promise<btAdminRevokeRestrictionResponse> => {
+  
+  return customFetch<btAdminRevokeRestrictionResponse>(getBtAdminRevokeRestrictionUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminRevokeRestrictionBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 리뷰 정리 메모·태그 변경
+ */
+export type btAdminAnnotateResponse200 = {
+  data: BtAdminReview
+  status: 200
+}
+    
+export type btAdminAnnotateResponseSuccess = (btAdminAnnotateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminAnnotateResponse = (btAdminAnnotateResponseSuccess)
+
+export const getBtAdminAnnotateUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/reviews/${id}/annotation`
+}
+
+export const btAdminAnnotate = async (id: number,
+    btAdminAnnotateBody: BtAdminAnnotateBody, options?: RequestInit): Promise<btAdminAnnotateResponse> => {
+  
+  return customFetch<btAdminAnnotateResponse>(getBtAdminAnnotateUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminAnnotateBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 리뷰 공개 상태 변경
+ */
+export type btAdminModerateResponse200 = {
+  data: BtAdminReview
+  status: 200
+}
+    
+export type btAdminModerateResponseSuccess = (btAdminModerateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminModerateResponse = (btAdminModerateResponseSuccess)
+
+export const getBtAdminModerateUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/reviews/${id}/visibility`
+}
+
+export const btAdminModerate = async (id: number,
+    btAdminModerateBody: BtAdminModerateBody, options?: RequestInit): Promise<btAdminModerateResponse> => {
+  
+  return customFetch<btAdminModerateResponse>(getBtAdminModerateUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminModerateBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 샘플 목록 조회
+ */
+export type btAdminSamplesResponse200 = {
+  data: BtAdminSample[]
+  status: 200
+}
+    
+export type btAdminSamplesResponseSuccess = (btAdminSamplesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminSamplesResponse = (btAdminSamplesResponseSuccess)
+
+export const getBtAdminSamplesUrl = () => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/samples`
+}
+
+export const btAdminSamples = async ( options?: RequestInit): Promise<btAdminSamplesResponse> => {
+  
+  return customFetch<btAdminSamplesResponse>(getBtAdminSamplesUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 샘플 등록
+ */
+export type btAdminCreateSampleResponse200 = {
+  data: BtAdminSample
+  status: 200
+}
+    
+export type btAdminCreateSampleResponseSuccess = (btAdminCreateSampleResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminCreateSampleResponse = (btAdminCreateSampleResponseSuccess)
+
+export const getBtAdminCreateSampleUrl = () => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/samples`
+}
+
+export const btAdminCreateSample = async (btAdminCreateSampleBody: BtAdminCreateSampleBody, options?: RequestInit): Promise<btAdminCreateSampleResponse> => {
+  
+  return customFetch<btAdminCreateSampleResponse>(getBtAdminCreateSampleUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminCreateSampleBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 샘플 수정
+ */
+export type btAdminEditSampleResponse200 = {
+  data: BtAdminSample
+  status: 200
+}
+    
+export type btAdminEditSampleResponseSuccess = (btAdminEditSampleResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminEditSampleResponse = (btAdminEditSampleResponseSuccess)
+
+export const getBtAdminEditSampleUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/samples/${id}`
+}
+
+export const btAdminEditSample = async (id: number,
+    btAdminEditSampleBody: BtAdminEditSampleBody, options?: RequestInit): Promise<btAdminEditSampleResponse> => {
+  
+  return customFetch<btAdminEditSampleResponse>(getBtAdminEditSampleUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminEditSampleBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 최초·재배송 준비
+ */
+export type btAdminPrepareResponse200 = {
+  data: BtAdminShipment
+  status: 200
+}
+    
+export type btAdminPrepareResponseSuccess = (btAdminPrepareResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminPrepareResponse = (btAdminPrepareResponseSuccess)
+
+export const getBtAdminPrepareUrl = () => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/shipments`
+}
+
+export const btAdminPrepare = async (btAdminPrepareBody: BtAdminPrepareBody, options?: RequestInit): Promise<btAdminPrepareResponse> => {
+  
+  return customFetch<btAdminPrepareResponse>(getBtAdminPrepareUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminPrepareBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 배송 발송 처리
+ */
+export type btAdminDispatchResponse200 = {
+  data: BtAdminShipment
+  status: 200
+}
+    
+export type btAdminDispatchResponseSuccess = (btAdminDispatchResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminDispatchResponse = (btAdminDispatchResponseSuccess)
+
+export const getBtAdminDispatchUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/shipments/${id}/dispatch`
+}
+
+export const btAdminDispatch = async (id: number,
+    btAdminDispatchBody: BtAdminDispatchBody, options?: RequestInit): Promise<btAdminDispatchResponse> => {
+  
+  return customFetch<btAdminDispatchResponse>(getBtAdminDispatchUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminDispatchBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 배송 완료 수동 처리
+ */
+export type btAdminDeliveredResponse200 = {
+  data: BtAdminShipment
+  status: 200
+}
+    
+export type btAdminDeliveredResponseSuccess = (btAdminDeliveredResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminDeliveredResponse = (btAdminDeliveredResponseSuccess)
+
+export const getBtAdminDeliveredUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/shipments/${id}/mark-delivered`
+}
+
+export const btAdminDelivered = async (id: number,
+    btAdminDeliveredBody: BtAdminDeliveredBody, options?: RequestInit): Promise<btAdminDeliveredResponse> => {
+  
+  return customFetch<btAdminDeliveredResponse>(getBtAdminDeliveredUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminDeliveredBody,)
+  }
+);}
+
+
+
+/**
+ * 현재 CJ 연동을 재사용합니다. 다른 택배사는 관리자 수동 완료를 사용합니다.
+ * @summary 블라인드 택배사 배송 상태 갱신
+ */
+export type btAdminTrackingRefreshResponse200 = {
+  data: BtAdminShipment
+  status: 200
+}
+    
+export type btAdminTrackingRefreshResponseSuccess = (btAdminTrackingRefreshResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminTrackingRefreshResponse = (btAdminTrackingRefreshResponseSuccess)
+
+export const getBtAdminTrackingRefreshUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/blind-tastings/shipments/${id}/refresh-tracking`
+}
+
+export const btAdminTrackingRefresh = async (id: number, options?: RequestInit): Promise<btAdminTrackingRefreshResponse> => {
+  
+  return customFetch<btAdminTrackingRefreshResponse>(getBtAdminTrackingRefreshUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+/**
  * 관리자 삭제 기록 또는 전체 작성 이력을 조회합니다. 닉네임/제목 검색과 작성자/삭제 관리자별 추적을 지원합니다. 삭제 기록은 삭제 최신순, 작성 이력은 작성 최신순입니다.
  * @summary 게시판 관리기록 조회 2.0
  */
@@ -15750,6 +19066,80 @@ export const getApiV2AdminBottlesBottleidReservations = async (bottleId: number,
     method: 'GET'
     
     
+  }
+);}
+
+
+
+/**
+ * @summary 판매 보틀 간편 가져오기
+ */
+export type btAdminImportBottleResponse200 = {
+  data: BtAdminReviewBottle
+  status: 200
+}
+    
+export type btAdminImportBottleResponseSuccess = (btAdminImportBottleResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminImportBottleResponse = (btAdminImportBottleResponseSuccess)
+
+export const getBtAdminImportBottleUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/bottles/${id}/review-bottle`
+}
+
+export const btAdminImportBottle = async (id: number, options?: RequestInit): Promise<btAdminImportBottleResponse> => {
+  
+  return customFetch<btAdminImportBottleResponse>(getBtAdminImportBottleUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 기존 리뷰 보틀 연결
+ */
+export type btAdminLinkBottleResponse200 = {
+  data: BtAdminReviewBottle
+  status: 200
+}
+    
+export type btAdminLinkBottleResponseSuccess = (btAdminLinkBottleResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminLinkBottleResponse = (btAdminLinkBottleResponseSuccess)
+
+export const getBtAdminLinkBottleUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/bottles/${id}/review-bottle-link`
+}
+
+export const btAdminLinkBottle = async (id: number,
+    btAdminLinkBottleBody: BtAdminLinkBottleBody, options?: RequestInit): Promise<btAdminLinkBottleResponse> => {
+  
+  return customFetch<btAdminLinkBottleResponse>(getBtAdminLinkBottleUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminLinkBottleBody,)
   }
 );}
 
@@ -16702,6 +20092,283 @@ export const getApiV2AdminPenaltiesUsersUserId = async (userId: number, options?
     method: 'GET'
     
     
+  }
+);}
+
+
+
+/**
+ * @summary 리뷰 보틀 검색 (관리자)
+ */
+export type btAdminCatalogResponse200 = {
+  data: BtAdminReviewBottle[]
+  status: 200
+}
+    
+export type btAdminCatalogResponseSuccess = (btAdminCatalogResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminCatalogResponse = (btAdminCatalogResponseSuccess)
+
+export const getBtAdminCatalogUrl = (params?: BtAdminCatalogParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/2.0/admin/review-bottles?${stringifiedParams}` : `/api/2.0/admin/review-bottles`
+}
+
+export const btAdminCatalog = async (params?: BtAdminCatalogParams, options?: RequestInit): Promise<btAdminCatalogResponse> => {
+  
+  return customFetch<btAdminCatalogResponse>(getBtAdminCatalogUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 리뷰 보틀 비공개 등록
+ */
+export type btAdminCreateBottleResponse200 = {
+  data: BtAdminReviewBottle
+  status: 200
+}
+    
+export type btAdminCreateBottleResponseSuccess = (btAdminCreateBottleResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminCreateBottleResponse = (btAdminCreateBottleResponseSuccess)
+
+export const getBtAdminCreateBottleUrl = () => {
+
+
+  
+
+  return `/api/2.0/admin/review-bottles`
+}
+
+export const btAdminCreateBottle = async (btAdminCreateBottleBody: BtAdminCreateBottleBody, options?: RequestInit): Promise<btAdminCreateBottleResponse> => {
+  
+  return customFetch<btAdminCreateBottleResponse>(getBtAdminCreateBottleUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminCreateBottleBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 리뷰 보틀 상세 조회
+ */
+export type btAdminBottleResponse200 = {
+  data: BtAdminReviewBottle
+  status: 200
+}
+    
+export type btAdminBottleResponseSuccess = (btAdminBottleResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminBottleResponse = (btAdminBottleResponseSuccess)
+
+export const getBtAdminBottleUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/review-bottles/${id}`
+}
+
+export const btAdminBottle = async (id: number, options?: RequestInit): Promise<btAdminBottleResponse> => {
+  
+  return customFetch<btAdminBottleResponse>(getBtAdminBottleUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 리뷰 보틀 정보 수정
+ */
+export type btAdminEditBottleResponse200 = {
+  data: BtAdminReviewBottle
+  status: 200
+}
+    
+export type btAdminEditBottleResponseSuccess = (btAdminEditBottleResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminEditBottleResponse = (btAdminEditBottleResponseSuccess)
+
+export const getBtAdminEditBottleUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/review-bottles/${id}`
+}
+
+export const btAdminEditBottle = async (id: number,
+    btAdminEditBottleBody: BtAdminEditBottleBody, options?: RequestInit): Promise<btAdminEditBottleResponse> => {
+  
+  return customFetch<btAdminEditBottleResponse>(getBtAdminEditBottleUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminEditBottleBody,)
+  }
+);}
+
+
+
+/**
+ * @summary 리뷰 보틀 관리자 이미지 조회
+ */
+export type btAdminBottleImageResponse200 = {
+  data: string
+  status: 200
+}
+    
+export type btAdminBottleImageResponseSuccess = (btAdminBottleImageResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminBottleImageResponse = (btAdminBottleImageResponseSuccess)
+
+export const getBtAdminBottleImageUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/review-bottles/${id}/image`
+}
+
+export const btAdminBottleImage = async (id: number, options?: RequestInit): Promise<btAdminBottleImageResponse> => {
+  
+  return customFetch<btAdminBottleImageResponse>(getBtAdminBottleImageUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * @summary 리뷰 보틀 비공개 이미지 등록
+ */
+export type btAdminBottleImageUploadResponse200 = {
+  data: BtAdminReviewBottle
+  status: 200
+}
+    
+export type btAdminBottleImageUploadResponseSuccess = (btAdminBottleImageUploadResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminBottleImageUploadResponse = (btAdminBottleImageUploadResponseSuccess)
+
+export const getBtAdminBottleImageUploadUrl = (id: number,
+    params: BtAdminBottleImageUploadParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/2.0/admin/review-bottles/${id}/image?${stringifiedParams}` : `/api/2.0/admin/review-bottles/${id}/image`
+}
+
+export const btAdminBottleImageUpload = async (id: number,
+    btAdminBottleImageUploadBody: BtAdminBottleImageUploadBody,
+    params: BtAdminBottleImageUploadParams, options?: RequestInit): Promise<btAdminBottleImageUploadResponse> => {
+    const formData = new FormData();
+formData.append(`file`, btAdminBottleImageUploadBody.file);
+
+  return customFetch<btAdminBottleImageUploadResponse>(getBtAdminBottleImageUploadUrl(id,params),
+  {      
+    ...options,
+    method: 'POST'
+    ,
+    body: 
+      formData,
+  }
+);}
+
+
+
+/**
+ * @summary 리뷰 보틀 공개
+ */
+export type btAdminPublishBottleResponse200 = {
+  data: BtAdminReviewBottle
+  status: 200
+}
+    
+export type btAdminPublishBottleResponseSuccess = (btAdminPublishBottleResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btAdminPublishBottleResponse = (btAdminPublishBottleResponseSuccess)
+
+export const getBtAdminPublishBottleUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/admin/review-bottles/${id}/publish`
+}
+
+export const btAdminPublishBottle = async (id: number,
+    btAdminPublishBottleBody: BtAdminPublishBottleBody, options?: RequestInit): Promise<btAdminPublishBottleResponse> => {
+  
+  return customFetch<btAdminPublishBottleResponse>(getBtAdminPublishBottleUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btAdminPublishBottleBody,)
   }
 );}
 
@@ -18871,6 +22538,534 @@ export const getApiV2AdminUsersUseridReservationStatistics = async (userId: numb
 
 
 /**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary 샘플 배송 사고 접수
+ */
+export type btMemberIncidentResponse200 = {
+  data: BtMyIncident
+  status: 200
+}
+    
+export type btMemberIncidentResponseSuccess = (btMemberIncidentResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberIncidentResponse = (btMemberIncidentResponseSuccess)
+
+export const getBtMemberIncidentUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/blind-tastings/allocations/${id}/incidents`
+}
+
+export const btMemberIncident = async (id: number,
+    btMemberIncidentBody: BtMemberIncidentBody, options?: RequestInit): Promise<btMemberIncidentResponse> => {
+  
+  return customFetch<btMemberIncidentResponse>(getBtMemberIncidentUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btMemberIncidentBody,)
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary 내 JSON 초안·제출본 조회
+ */
+export type btMemberOwnReviewResponse200 = {
+  data: BtMyJsonReview
+  status: 200
+}
+    
+export type btMemberOwnReviewResponseSuccess = (btMemberOwnReviewResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberOwnReviewResponse = (btMemberOwnReviewResponseSuccess)
+
+export const getBtMemberOwnReviewUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/blind-tastings/allocations/${id}/review-draft`
+}
+
+export const btMemberOwnReview = async (id: number, options?: RequestInit): Promise<btMemberOwnReviewResponse> => {
+  
+  return customFetch<btMemberOwnReviewResponse>(getBtMemberOwnReviewUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary JSON 초안 저장
+ */
+export type btMemberSaveReviewResponse200 = {
+  data: BtMyJsonReview
+  status: 200
+}
+    
+export type btMemberSaveReviewResponseSuccess = (btMemberSaveReviewResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberSaveReviewResponse = (btMemberSaveReviewResponseSuccess)
+
+export const getBtMemberSaveReviewUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/blind-tastings/allocations/${id}/review-draft`
+}
+
+export const btMemberSaveReview = async (id: number,
+    btMemberSaveReviewBody: BtMemberSaveReviewBody, options?: RequestInit): Promise<btMemberSaveReviewResponse> => {
+  
+  return customFetch<btMemberSaveReviewResponse>(getBtMemberSaveReviewUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btMemberSaveReviewBody,)
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary JSON 리뷰 최종 제출
+ */
+export type btMemberSubmitReviewResponse200 = {
+  data: BtMyJsonReview
+  status: 200
+}
+    
+export type btMemberSubmitReviewResponseSuccess = (btMemberSubmitReviewResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberSubmitReviewResponse = (btMemberSubmitReviewResponseSuccess)
+
+export const getBtMemberSubmitReviewUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/blind-tastings/allocations/${id}/review-submit`
+}
+
+export const btMemberSubmitReview = async (id: number,
+    btMemberSubmitReviewBody: BtMemberSubmitReviewBody, options?: RequestInit): Promise<btMemberSubmitReviewResponse> => {
+  
+  return customFetch<btMemberSubmitReviewResponse>(getBtMemberSubmitReviewUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btMemberSubmitReviewBody,)
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary 모집 중 신청 취소
+ */
+export type btMemberCancelResponse200 = {
+  data: BtMyApplication
+  status: 200
+}
+    
+export type btMemberCancelResponseSuccess = (btMemberCancelResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberCancelResponse = (btMemberCancelResponseSuccess)
+
+export const getBtMemberCancelUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/blind-tastings/applications/${id}/cancel`
+}
+
+export const btMemberCancel = async (id: number,
+    btMemberCancelBody: BtMemberCancelBody, options?: RequestInit): Promise<btMemberCancelResponse> => {
+  
+  return customFetch<btMemberCancelResponse>(getBtMemberCancelUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btMemberCancelBody,)
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary 내 신청 목록 조회
+ */
+export type btMemberApplicationsResponse200 = {
+  data: BtMyApplication[]
+  status: 200
+}
+    
+export type btMemberApplicationsResponseSuccess = (btMemberApplicationsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberApplicationsResponse = (btMemberApplicationsResponseSuccess)
+
+export const getBtMemberApplicationsUrl = () => {
+
+
+  
+
+  return `/api/2.0/blind-tastings/me/applications`
+}
+
+export const btMemberApplications = async ( options?: RequestInit): Promise<btMemberApplicationsResponse> => {
+  
+  return customFetch<btMemberApplicationsResponse>(getBtMemberApplicationsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary 내 확정 배분 조회
+ */
+export type btMemberAllocationsResponse200 = {
+  data: BtMyAllocation[]
+  status: 200
+}
+    
+export type btMemberAllocationsResponseSuccess = (btMemberAllocationsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberAllocationsResponse = (btMemberAllocationsResponseSuccess)
+
+export const getBtMemberAllocationsUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/blind-tastings/me/applications/${id}/allocations`
+}
+
+export const btMemberAllocations = async (id: number, options?: RequestInit): Promise<btMemberAllocationsResponse> => {
+  
+  return customFetch<btMemberAllocationsResponse>(getBtMemberAllocationsUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary 내 배송 조회
+ */
+export type btMemberShipmentsResponse200 = {
+  data: BtMyShipment[]
+  status: 200
+}
+    
+export type btMemberShipmentsResponseSuccess = (btMemberShipmentsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberShipmentsResponse = (btMemberShipmentsResponseSuccess)
+
+export const getBtMemberShipmentsUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/blind-tastings/me/applications/${id}/shipments`
+}
+
+export const btMemberShipments = async (id: number, options?: RequestInit): Promise<btMemberShipmentsResponse> => {
+  
+  return customFetch<btMemberShipmentsResponse>(getBtMemberShipmentsUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary 내 참여 제한 조회
+ */
+export type btMemberRestrictionsResponse200 = {
+  data: BtMyRestriction[]
+  status: 200
+}
+    
+export type btMemberRestrictionsResponseSuccess = (btMemberRestrictionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberRestrictionsResponse = (btMemberRestrictionsResponseSuccess)
+
+export const getBtMemberRestrictionsUrl = () => {
+
+
+  
+
+  return `/api/2.0/blind-tastings/me/restrictions`
+}
+
+export const btMemberRestrictions = async ( options?: RequestInit): Promise<btMemberRestrictionsResponse> => {
+  
+  return customFetch<btMemberRestrictionsResponse>(getBtMemberRestrictionsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary 모집 공고 목록 조회
+ */
+export type btMemberNoticesResponse200 = {
+  data: BtMemberNotice[]
+  status: 200
+}
+    
+export type btMemberNoticesResponseSuccess = (btMemberNoticesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberNoticesResponse = (btMemberNoticesResponseSuccess)
+
+export const getBtMemberNoticesUrl = () => {
+
+
+  
+
+  return `/api/2.0/blind-tastings/notices`
+}
+
+export const btMemberNotices = async ( options?: RequestInit): Promise<btMemberNoticesResponse> => {
+  
+  return customFetch<btMemberNoticesResponse>(getBtMemberNoticesUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary 공고 상세 조회
+ */
+export type btMemberNoticeResponse200 = {
+  data: BtMemberNotice
+  status: 200
+}
+    
+export type btMemberNoticeResponseSuccess = (btMemberNoticeResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberNoticeResponse = (btMemberNoticeResponseSuccess)
+
+export const getBtMemberNoticeUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/blind-tastings/notices/${id}`
+}
+
+export const btMemberNotice = async (id: number, options?: RequestInit): Promise<btMemberNoticeResponse> => {
+  
+  return customFetch<btMemberNoticeResponse>(getBtMemberNoticeUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary 회차 신청
+ */
+export type btMemberApplyResponse200 = {
+  data: BtMyApplication
+  status: 200
+}
+    
+export type btMemberApplyResponseSuccess = (btMemberApplyResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberApplyResponse = (btMemberApplyResponseSuccess)
+
+export const getBtMemberApplyUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/blind-tastings/notices/${id}/applications`
+}
+
+export const btMemberApply = async (id: number,
+    btMemberApplyBody: BtMemberApplyBody, options?: RequestInit): Promise<btMemberApplyResponse> => {
+  
+  return customFetch<btMemberApplyResponse>(getBtMemberApplyUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      btMemberApplyBody,)
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary 공개 회차 결과 조회
+ */
+export type btMemberResultsResponse200 = {
+  data: BtPublishedJsonReview[]
+  status: 200
+}
+    
+export type btMemberResultsResponseSuccess = (btMemberResultsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberResultsResponse = (btMemberResultsResponseSuccess)
+
+export const getBtMemberResultsUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/blind-tastings/notices/${id}/results`
+}
+
+export const btMemberResults = async (id: number, options?: RequestInit): Promise<btMemberResultsResponse> => {
+  
+  return customFetch<btMemberResultsResponse>(getBtMemberResultsUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 공개 전에는 404이며 리뷰가 없어도 공개된 제품 연결은 확인할 수 있습니다.
+ * @summary 공개된 회차의 샘플 정체 조회
+ */
+export type btMemberRevealedSamplesResponse200 = {
+  data: BtRevealedSample[]
+  status: 200
+}
+    
+export type btMemberRevealedSamplesResponseSuccess = (btMemberRevealedSamplesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberRevealedSamplesResponse = (btMemberRevealedSamplesResponseSuccess)
+
+export const getBtMemberRevealedSamplesUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/blind-tastings/notices/${id}/revealed-samples`
+}
+
+export const btMemberRevealedSamples = async (id: number, options?: RequestInit): Promise<btMemberRevealedSamplesResponse> => {
+  
+  return customFetch<btMemberRevealedSamplesResponse>(getBtMemberRevealedSamplesUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
  * MyBatis 기반으로 사용자에게 노출 가능한 보틀을 필터링하고 지정한 아카이브 정렬 기준으로 조회합니다.
  * @summary 아카이브 보틀 목록 조회 2.0
  */
@@ -19457,6 +23652,198 @@ export const patchApiV2OrdersOrderidReceipt = async (orderId: number, options?: 
   {      
     ...options,
     method: 'PATCH'
+    
+    
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 비공개 보틀은 목록·건수에서 제외합니다.
+ * @summary 공개 리뷰 보틀 검색
+ */
+export type btMemberCatalogResponse200 = {
+  data: Catalog
+  status: 200
+}
+    
+export type btMemberCatalogResponseSuccess = (btMemberCatalogResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberCatalogResponse = (btMemberCatalogResponseSuccess)
+
+export const getBtMemberCatalogUrl = (params?: BtMemberCatalogParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/2.0/review-bottles?${stringifiedParams}` : `/api/2.0/review-bottles`
+}
+
+export const btMemberCatalog = async (params?: BtMemberCatalogParams, options?: RequestInit): Promise<btMemberCatalogResponse> => {
+  
+  return customFetch<btMemberCatalogResponse>(getBtMemberCatalogUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary 공개 리뷰 보틀 상세 조회
+ */
+export type btMemberBottleResponse200 = {
+  data: BtPublicReviewBottle
+  status: 200
+}
+    
+export type btMemberBottleResponseSuccess = (btMemberBottleResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberBottleResponse = (btMemberBottleResponseSuccess)
+
+export const getBtMemberBottleUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/review-bottles/${id}`
+}
+
+export const btMemberBottle = async (id: number, options?: RequestInit): Promise<btMemberBottleResponse> => {
+  
+  return customFetch<btMemberBottleResponse>(getBtMemberBottleUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * 비공개 보틀은 404. 원본 저장소 URL은 노출하지 않습니다.
+ * @summary 로그인 회원용 공개 리뷰 보틀 이미지
+ */
+export type btMemberBottleImageResponse200 = {
+  data: string
+  status: 200
+}
+    
+export type btMemberBottleImageResponseSuccess = (btMemberBottleImageResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberBottleImageResponse = (btMemberBottleImageResponseSuccess)
+
+export const getBtMemberBottleImageUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/review-bottles/${id}/image`
+}
+
+export const btMemberBottleImage = async (id: number, options?: RequestInit): Promise<btMemberBottleImageResponse> => {
+  
+  return customFetch<btMemberBottleImageResponse>(getBtMemberBottleImageUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary 보틀별 공개 리뷰 조회
+ */
+export type btMemberBottleReviewsResponse200 = {
+  data: BtPublishedJsonReview[]
+  status: 200
+}
+    
+export type btMemberBottleReviewsResponseSuccess = (btMemberBottleReviewsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberBottleReviewsResponse = (btMemberBottleReviewsResponseSuccess)
+
+export const getBtMemberBottleReviewsUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/review-bottles/${id}/reviews`
+}
+
+export const btMemberBottleReviews = async (id: number, options?: RequestInit): Promise<btMemberBottleReviewsResponse> => {
+  
+  return customFetch<btMemberBottleReviewsResponse>(getBtMemberBottleReviewsUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+/**
+ * 로그인 필수. 본인 소유권과 공개 상태를 서버에서 검사합니다.
+ * @summary 공개 리뷰 상세 조회
+ */
+export type btMemberReviewResponse200 = {
+  data: BtPublishedJsonReview
+  status: 200
+}
+    
+export type btMemberReviewResponseSuccess = (btMemberReviewResponse200) & {
+  headers: Headers;
+};
+;
+
+export type btMemberReviewResponse = (btMemberReviewResponseSuccess)
+
+export const getBtMemberReviewUrl = (id: number,) => {
+
+
+  
+
+  return `/api/2.0/reviews/${id}`
+}
+
+export const btMemberReview = async (id: number, options?: RequestInit): Promise<btMemberReviewResponse> => {
+  
+  return customFetch<btMemberReviewResponse>(getBtMemberReviewUrl(id),
+  {      
+    ...options,
+    method: 'GET'
     
     
   }
