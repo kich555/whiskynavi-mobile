@@ -54,7 +54,7 @@ function Carousel({
   const baseWidth = Math.min(240, viewportWidth * 0.62);
   const stageWidth = Math.max(1, viewportWidth - 72);
   const extraHeight = Math.max(0, fontScale - 1) * 100;
-  const stageHeight = (viewportWidth >= 375 ? 440 : 360) + extraHeight;
+  const stageHeight = Math.ceil(baseWidth * 1.25) + 24 + extraHeight;
   const choose = useCallback(
     (next: number) => {
       setIndex(((next % bottles.length) + bottles.length) % bottles.length);
@@ -125,7 +125,6 @@ function Carousel({
             flexDirection: "row",
             flexWrap: "wrap",
             justifyContent: "center",
-            marginTop: 8,
             paddingHorizontal: 24,
           }}
         >
@@ -311,7 +310,7 @@ function CarouselCard({
 }
 const s = StyleSheet.create({
   card: { position: "absolute", borderWidth: 1 },
-  picture: { flex: 1, minHeight: 0, marginBottom: 12 },
+  picture: { flex: 1, minHeight: 0, marginBottom: 10 },
   badge: {
     alignSelf: "flex-start",
     maxWidth: "100%",
@@ -324,7 +323,7 @@ const s = StyleSheet.create({
     backgroundColor: "#ffffff26",
     paddingHorizontal: 10,
     paddingVertical: 4,
-    marginBottom: 16,
+    marginBottom: 8,
   },
   name: {
     fontFamily: "NaviSansMedium",

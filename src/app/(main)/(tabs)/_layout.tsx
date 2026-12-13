@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import { NativeTabs } from "expo-router/native-tabs";
+import { material } from "@/components/native/material";
 import { colors } from "@/components/native/ui";
 export default function Layout() {
   return (
@@ -7,6 +8,8 @@ export default function Layout() {
       backgroundColor={Platform.OS === "ios" ? undefined : colors.background}
       blurEffect="systemMaterialDark"
       disableTransparentOnScrollEdge={Platform.OS === "ios"}
+      indicatorColor={material.selected}
+      rippleColor={colors.line}
       tintColor={colors.accent}
       labelStyle={{ color: colors.muted, selected: { color: colors.accent } }}
     >

@@ -682,6 +682,7 @@ export function BrandScreen() {
   });
   const { width: windowWidth } = useWindowDimensions();
   const [gridWidth, setGridWidth] = useState<number>();
+  const [viewportHeight, setViewportHeight] = useState<number>();
   // Screen has 16px side padding; the grid has 8px padding and a 16px gap.
   const cardSize = Math.max(1, ((gridWidth ?? windowWidth - 32) - 32) / 2);
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -689,23 +690,29 @@ export function BrandScreen() {
   return (
     <Screen
       scrollRef={ref}
+      onViewportLayout={setViewportHeight}
       contentStyle={{ paddingTop: 0 }}
       refresh={() => void query.refetch()}
       refreshing={query.isFetching}
     >
       <View
-        onLayout={({ nativeEvent }) => {
-          if (nativeEvent.layout.width > 0)
-            setGridWidth(nativeEvent.layout.width);
-        }}
         style={{
-          flexDirection: "row",
-          flexWrap: "wrap",
-          gap: 16,
-          padding: 8,
-          marginVertical: 16,
+          minHeight: viewportHeight,
+          justifyContent: "center",
         }}
       >
+        <View
+          onLayout={({ nativeEvent }) => {
+            if (nativeEvent.layout.width > 0)
+              setGridWidth(nativeEvent.layout.width);
+          }}
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: 16,
+            padding: 8,
+          }}
+        >
         {brandAssets.map((item) => (
           <Pressable
             accessibilityRole="button"
@@ -741,6 +748,7 @@ export function BrandScreen() {
             />
           </Pressable>
         ))}
+        </View>
       </View>
       <Message error={query.error} />
       {query.isPending ? <Loading variant="rows" /> : null}
@@ -787,8 +795,8 @@ function BrandSection({
     <View
       style={{
         marginHorizontal: -16,
-        paddingVertical: 64,
-        gap: 24,
+        paddingVertical: 24,
+        gap: 12,
         overflow: "hidden",
       }}
     >
@@ -797,7 +805,7 @@ function BrandSection({
         contentFit="cover"
         style={[StyleSheet.absoluteFill, { opacity: 0.2 }]}
       />
-      <View style={{ paddingHorizontal: 24, gap: 16, alignItems: "center" }}>
+      <View style={{ paddingHorizontal: 24, gap: 8, alignItems: "center" }}>
         <Text
           style={{
             ...styles.title,

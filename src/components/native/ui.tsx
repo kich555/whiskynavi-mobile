@@ -775,6 +775,7 @@ export function Screen({
   refreshing = false,
   contentStyle,
   scrollRef,
+  onViewportLayout,
 }: {
   extendBehindTabBar?: boolean;
   scrollRef?: import("react").Ref<ComponentRef<typeof ScrollView>>;
@@ -785,6 +786,7 @@ export function Screen({
   >;
   refresh?: () => void;
   refreshing?: boolean;
+  onViewportLayout?: (height: number) => void;
 }) {
   const insets = useSafeAreaInsets();
   return (
@@ -800,6 +802,14 @@ export function Screen({
       >
         <ScrollView
           ref={scrollRef}
+          onLayout={
+            onViewportLayout
+              ? ({ nativeEvent }) => {
+                  if (nativeEvent.layout.height > 0)
+                    onViewportLayout(nativeEvent.layout.height);
+                }
+              : undefined
+          }
           keyboardShouldPersistTaps="handled"
           contentInsetAdjustmentBehavior={
             extendBehindTabBar ? "never" : "automatic"
