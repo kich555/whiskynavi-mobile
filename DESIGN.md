@@ -1,212 +1,250 @@
-# WhiskyNavi 모바일 디자인 기준
-
-기존 웹의 모바일 화면을 시각적 기준으로 사용한다. 별도의 금색 테마나 카드 스타일을 만들지 않는다. 화면별 구조와 이미지는 ../whiskynavi/src/app/(main), public의 현재 구현을 확인한다.
-
-- 배경 #1d2429, 히어로 상단 #0f1419, 표면은 흰색 약 5%, 테두리는 흰색 10%를 기준으로 한다. 일반 버튼은 흰색이며, 상품 카드는 전체 영역을 상세 이동 링크로 사용한다.
-- 원본 Pretendard JP Variable에서 변환한 400·500·700 글꼴을 사용한다. 원본 로고·브랜드·소개 이미지를 재사용한다. fonts의 라이선스 메타데이터를 보존한다.
-- 웹의 sm 분기는 375px이다. 아카이브는 2열, 일반상품은 375px 이상에서 2열이다. 아카이브 카드 간격은 12px, 상품 카드 간격은 20px, 화면 좌우는 16px이다.
-- 보틀 카드의 패딩은 375px 이상 16px, 그 미만 10px이다. 이미지 전용 내부 여백은 없애고 기존 정사각 미디어 영역 전체에 contain으로 표시한다. 카드 외곽/본문 패딩과 미디어 영역 크기는 유지한다. 시리즈·증류소·도수는 12px, 보틀명은 14px이다.
-- 홈은 화면 높이에 맞춘 배경 배너, 신상품 2열 목록, 바로가기 2열 구성이다. 브랜드는 4개 원본 로고와 시리즈 선택·중앙 강조형 제품 캐러셀을 유지한다. 소개는 원본 이미지와 문구의 순서를 따른다.
-- RN의 네이티브 탭, 뒤로가기, 필터·시리즈 하단 시트, 스와이프 갤러리는 유지한다. 버튼은 터치 가능한 최소 44~48px 높이를 확보한다. 이 때문에 웹과 일부 높이 차이가 있다.
-
-## 검증
-
-`npm run web:compare`는 인접 웹 프로젝트의 공개 API 주소만 읽어 RN 미리보기를 8082 포트에서 실행한다. 비밀 환경 변수를 복사하지 않는다. 웹은 3100 포트에서 실행한다. 별도 경로는 WHISKYNAVI_WEB_DIR, 비교 API는 VISUAL_API_ORIGIN으로 지정할 수 있다.
-
-`npm run design:compare`는 같은 390×844 크기의 조회 전용 웹/RN 캡처를 artifacts/design-sync에 저장한다. 동적 배너의 슬라이드 시점은 서로 다를 수 있다. 로그인하지 않으며 변경 요청은 차단한다. 이 비교는 실제 iOS·Android 기기 캡처가 아니다.
-
-Playwright의 스크린샷 기준은 e2e/web/__screenshots__에 있다. 아카이브·로그인·소개 화면을 검사한다. 320px·430px에서는 카드 경계와 필터 시트 동작을 검사한다. 전체 E2E는 fixture 외부 요청과 렌더링 오류를 실패로 처리한다. 스크린샷 변경은 실제 비교 후 검토하며 자동 갱신을 CI 통과 수단으로 사용하지 않는다.
-
-## 후속 동기화 기준 — 2026-10-18
-
-- 예약은 현재 진행 중인 예약 → 종료된 예약 순서, 2열 카드, 상태 배지, 가격·수량·마감 정보, 상세 정보 표와 상태 안내를 웹에 맞춘다. 앱에서 픽업 업장은 하단 시트로 고르고, 신청 완료 후에는 내역과 수정·취소를 우선 표시한다.
-- 스토어의 상품 화면은 링크 모음 대신 일반상품 목록을 바로 표시한다. 일반상품·이용권·스마트오더 선택은 화면 내부에서 바뀐다. 실제 웹의 사용자 정의 `sm=375px`를 따르며, 375px 미만이나 큰 시스템 글꼴에서는 1열로 표시한다. 카드 간격은 20px이다. 상품 이미지는 카드 가로폭을 채우는 영역에 8px만 띄우고, 정보 영역은 12px 패딩을 사용한다. 상품명은 14/20px, 가격은 18/24px이며 긴 이름은 필요한 만큼 줄바꿈한다. 판매 상태는 12px 배지로 분리한다. 상품 상세는 이미지 → 정보 패널 → 옵션/수량/주문 → 설명 순서다.
-- 커뮤니티·소식도 같은 화면 내부의 탭 상태다. 언더라인은 220ms 동안 translate/scale로 이동하고 모션 줄이기에서는 즉시 옮긴다. 글꼴 로딩 후 탭 너비가 달라져도 위치를 다시 계산한다. 커뮤니티 게시글 분류는 제목 옆의 작은 중립 배지, 공지사항은 파란 강조 배지다. 소식 목록의 분류는 긴 이름도 제목을 압박하지 않도록 제목 위 별도 행에 표시한다. 한 줄 제목 행은 약 76px이며 긴 제목과 큰 글꼴은 필요한 만큼 늘어난다.
-- 게시글 본문은 별도 표면, 댓글은 구분선과 개수, 작성란은 별도 패널로 나눈다. 답글 작성란은 명시적으로 열 때 표시한다.
-- 에디터 본문은 문단 사이에 임의의 컨테이너 gap을 더하지 않는다. `<p></p>`, `<p><br></p>`, `<p>&nbsp;</p>`는 본문 한 줄 높이(기본 22px)다. 문단 내부 `<br>`는 하나의 Text 안에서 줄을 바꾼다. 사용자가 넣은 연속 빈 문단은 각각 보존한다.
-- 주요 서버 목록은 무한 스크롤이다. 검색/필터/채널별 캐시, ID 중복 제거, 마지막 페이지 종료, 기존 행 보존 및 추가 로딩 재시도, 첫 페이지부터 새로고침, 스크린리더용 더 보기 버튼을 제공한다. 댓글/최근 종료 예약 등 페이지 API가 없는 데이터에 임의의 페이지 요청을 만들지 않는다.
-
-상품 상세 버튼과 판매 배지의 색은 기존 앱의 대비 기준을 유지한다. 웹의 밝은 주황/초록과 RGB 값이 완전히 같지는 않다. 앱의 하단 탭과 48px 터치 영역 때문에 화면 높이도 다르다.
-
-`ui-ux-pro-max`의 FlatList/가상화 및 UI 스레드 애니메이션 항목을 적용했다. 목록 밀도/whitespace 검색은 데이터베이스 일치 항목이 없어 일반 모바일 설계 기준과 실제 캡처를 근거로 조정했다. 커뮤니티 참고: [Discourse의 모바일·대화 구조](https://www.discourse.org/features). 구현 근거: [RN FlatList](https://reactnative.dev/docs/flatlist), [RN 변환](https://reactnative.dev/docs/0.86/transforms), [TanStack 무한 쿼리](https://tanstack.com/query/v5/docs/framework/react/guides/infinite-queries).
-
-
-## 쇼핑·마이페이지 비율 개선 — 2026-10-18
-
-`ui-ux-pro-max`의 터치 간격, 글자 재배치, Pressable·hitSlop 검색과 RN 스타일 규칙을 적용했다. 기존 차콜 팔레트와 Pretendard 계열 글꼴을 유지한다. 상품 카드 전체가 상세 이동 영역이며 반복되는 큰 상세 버튼을 제거했다. 이미지가 카드 폭의 94% 이상을 차지하는 영역에 놓이고, 재고·상세 화살표는 보조 정보로 표시한다. 재고가 있어도 판매 기간/상태가 열리지 않으면 판매 대기·종료를 구분한다.
-
-상품 상세는 이미지 → 상품명/판매 상태 → 가격/재고/한도 → 옵션/수량 → 구매 버튼 → 본문 순서다. 장바구니는 보조 버튼, 바로 주문은 주 버튼이며 모두 아이콘+라벨과 최소 48px 터치 높이를 가진다. 375px 이상·기본 글꼴에서는 두 버튼을 8px 간격으로 나란히 놓고, 좁은 화면이나 큰 시스템 글꼴에서는 세로로 전환한다. 기존 옵션 필수·재고·한도·비동기 중복 실행 방지를 유지한다.
-
-마이페이지 첫 화면은 프로필과 실제 멤버십 표시 → 주문/예약/이용권 바로가기 → 계정 관리 → 고객 지원 순서다. 계정 관리와 도움말은 아이콘·라벨·보조 설명·화살표가 있는 그룹 행이다. 수정 폼은 내 정보에서 열며, 첫 화면에 모든 폼이나 중복 탭을 나열하지 않는다. 기존 tab=profile/orders/reservations/membership/business/faq 진입과 무한 스크롤 내역을 유지한다. 실제 API가 제공하지 않은 주문 개수나 멤버십 혜택을 만들어 표시하지 않는다.
-
-
-## 전역 스켈레톤과 마이페이지 하위 화면 — 2026-10-19
-
-[로딩·하위 화면 계약](docs/mobile-loading.md)을 따른다. 처음 조회할 때 화면 구조를 예약하고, 배경 갱신과 다음 페이지 요청은 기존 내용을 유지한다. 스켈레톤은 차콜 표면의 낮은 대비 도형이며 모션 줄이기에서 정지한다.
-
-주문·예약·문의는 상태 배지와 핵심 정보를 읽기 쉬운 전체 카드 링크로 구성한다. 주문 상세는 주문/결제/배송/관리 패널, 멤버십은 가입 상태와 혜택 패널, 정보 수정은 업무별 폼 패널을 사용한다. 하위 화면의 중복 가로 메뉴를 제거하고 마이페이지 복귀와 제목을 우선 표시한다.
-
-## 홈 배너 조작 — 2026-10-24
-
-ROOT 배너의 이전/다음·재생/일시정지·숫자 카운터를 제거한다. 네이티브 수평 페이징 스크롤과 배너 수만큼의 작은 원형 DOT만 표시한다. DOT의 시각 크기는 선택 7px/기본 5px이며 터치 영역은 32×44px이다. 단일 배너와 배너 없음에는 DOT을 표시하지 않는다.
-
-자동 전환은 5초 간격이며 끝에서 처음으로 돌아간다. 사용자가 스와이프 또는 DOT을 선택하면 스크롤이 정착한 뒤 전체 5초를 다시 센다. 같은 DOT을 눌러도 타이머를 초기화한다. 앱 비활성/다른 화면/손가락 조작 중에는 타이머를 멈춘다. 모션 줄이기 및 네이티브 스크린리더 사용 시 자동 전환은 하지 않고 수동 탐색을 제공한다. 기존 배너 내용·자세히 보기·실패 재시도는 유지한다.
-
-## 아카이브 상세 이미지 — 2026-10-24
-
-상세 하단의 중복 ‘목록으로 돌아가기’ 링크는 제거하고 기존 상단 내비게이션을 사용한다. 갤러리 이미지를 누르면 전체 화면의 어두운 오버레이에서 원본 비율을 유지해 크게 표시한다. 이미지 크기는 화면과 safe area 안에 맞추며 잘라내지 않는다. 이미지 바깥 배경·닫기 버튼·시스템 뒤로가기/Escape로 닫고 원래 상세 페이지와 스크롤 위치로 돌아온다. 이미지 자체를 누르면 닫히지 않는다. 실제 이미지가 없는 placeholder에는 확대 동작을 추가하지 않는다.
-
-## 드롭다운 드래그 닫기 — 2026-10-24
-
-공통 Sheet의 손잡이와 고정 제목/완료 헤더를 아래로 끌면 전체 패널이 손가락을 따라 내려온다. 목록/폼이 있는 스크롤 본문과 고정 footer는 드래그 인식 영역에 포함하지 않는다. 아래 방향 8px 이후 인식하며 수평/위 방향 제스처는 닫기로 처리하지 않는다. 80px 이상 내려놓거나 일정 거리 이상 빠르게 아래로 던지면 닫히고, 그보다 짧은 드래그나 취소는 제자리로 복귀한다. 새로 열면 위치는 초기화된다.
-
-설치된 Gesture Handler 3의 `usePanGesture`와 Reanimated를 사용한다. 드래그 중에는 UI runtime에서 transform만 갱신하고 닫기가 결정된 뒤에만 RN runtime으로 전달한다. Android Modal 안에도 GestureHandlerRootView를 둔다. 시스템 모션 줄이기를 따르며 기존 완료·배경 닫기·접근성 escape·포커스 복귀 계약을 유지한다. 브라우저 검증은 포인터/터치 드래그, 복귀/재열기, 본문 분리, 정렬/메뉴 선택과 포커스 복귀 5개 테스트가 통과했다. 실제 기기 손가락 감도는 실기기 확인이 필요하다.
-
-### 드래그/딤 동기화 수정
-
-Modal 자체의 slide 애니메이션은 사용하지 않는다. 패널은 기존 translateY 하나로 이동하고, 고정된 전체 화면 딤은 같은 값에서 투명도를 계산한다. 드래그·복귀·닫기 중 패널과 딤이 동시에 변하며, 패널 종료 후 별도의 모달 애니메이션은 실행하지 않는다. 초기 진입도 같은 오프셋을 사용한다. 완료/배경 닫기/시스템 닫기는 동일한 종료 경로를 사용한다. 드래그 중 딤이 변하지 않던 문제를 재현한 회귀 검증을 추가했다.
-
-검증: 딤/패널 동시 변화, 짧은 드래그 복귀, 터치 닫기, 완료 닫기/재열기, 정렬/메뉴 선택, 키보드 포커스 회귀 총 6개 통과. 네이티브 실기기 관찰을 대신하지 않는다.
-
-## 마이페이지 기본 뒤로가기 — 2026-10-24
-
-주문·예약 내역, 정보 수정, 멤버십, 사업자 등록, FAQ를 독립된 Stack 라우트로 분리한다. 마이페이지 메뉴는 push로 이동하므로 iOS 가장자리 스와이프와 Android 시스템 뒤로가기가 직전 화면으로 돌아간다. 기존 이용권 주문·문의·상세 라우트도 같은 Stack을 사용한다. 네이티브 기본 헤더와 전환을 유지하고 중복된 본문 뒤로가기 버튼은 웹에만 표시한다. 주문/예약 상세의 목록 링크는 dismissTo로 기존 목록에 복귀한다. 기존 tab 링크는 overview를 아래에 유지한 채 새 경로로 이동한다.
-
-검증: 마이페이지 8개 하위 화면의 브라우저 뒤로/앞으로, 주문 상세→목록→마이페이지, legacy tab 진입 후 복귀 10개 통과. 전체 브라우저 실행은 257개 중 256개 통과했으며, 필터 캡처 1건은 시트 진입 완료 전 자동 스크롤하던 테스트 동기화 문제였다. 딤 opacity=1을 기다리도록 수정 후 해당 캡처와 이동 회귀 11/11 통과, 기준 이미지는 변경하지 않았다. 단위 160개, 타입검사, 린트, iOS/Android/web 배포 번들 검사 통과. 기존 Maestro 계정 flow에 8개 화면 진입→iOS 가장자리 swipe/Android back→overview 복귀를 추가했고 YAML 형식 검사를 통과했다. 로컬에 simctl/adb가 없어 실제 네이티브 flow 실행은 미검증이다.
-
-### 하위 화면 하단 정리
-
-마이페이지 하위 화면에 공통으로 붙던 ‘내 이용권 주문’ 링크와 로그아웃 버튼을 제거한다. 이용권 진입과 로그아웃은 마이페이지 overview에서 제공한다.
-
-## 아카이브 상세 이미지 순환 — 2026-10-24
-
-상세 갤러리의 이전/다음 버튼과 숫자 카운터는 좌우 스와이프와 작은 원형 DOT으로 대체한다. 기본 수평 페이징을 사용하고 마지막→첫 이미지, 첫→마지막 이미지 양방향으로 연결한다. 양쪽 경계에 동일 이미지를 한 장씩 배치하고 정착 후 원본 위치로 애니메이션 없이 복귀해 긴 역방향 이동을 피한다. DOT은 이미지 선택과 스크린리더/키보드 대체 조작을 제공하고 현재 이미지만 접근성 트리에 노출한다. 화면 폭 변경 시 현재 이미지를 유지하고 이미지 목록 자체가 바뀌면 첫 이미지로 초기화한다. 이미지 없음에는 placeholder, 한 장에는 확대만 제공하며 DOT은 표시하지 않는다. 원본 비율 유지와 현재 이미지 확대/배경 닫기를 유지한다. 예약 화면의 기존 갤러리는 변경하지 않는다.
-
-검증: 브라우저 터치 이벤트로 양방향 경계 반복 이동, DOT 선택, 폭 변경 후 위치 유지, 선택 이미지 확대/닫기, 0·1·2장 상태와 기존 확대 회귀 총 5개 통과. 타입검사·린트·포맷·iOS/Android/web 번들 및 배포 fixture 제외 검사 통과. 네이티브 실기기에서의 빠른 flick·방향 반전·세로 스크롤과의 감도 검수는 미실행이다.
-
-DOT은 이미지 하단 안쪽에 겹쳐 배치한다. 중심 간격은 16px로 줄이고 24px 높이의 반투명 다크 캡슐로 밝은 이미지에서도 구분한다. 조작 높이는 44px로 유지한다.
-
-## 하단·상단 내비게이션 — 2026-10-25
-
-하단은 홈 / 아카이브 / 스토어 / 커뮤니티 / 마이의 5개로 구성한다. 아카이브 상단은 브랜드(기본) / 아카이브, 스토어는 예약(기본) / 상품, 커뮤니티는 소식(기본) / 커뮤니티 / 스토리다. 기존 차콜 배경·Navi Sans·화이트 선택 표시를 유지하고 상단 메뉴는 최소 52px 조작 높이와 3px 선택 언더라인을 사용한다. 하단과 상단의 같은 라벨은 접근성 탭 목록의 영역 이름으로 구분한다.
-
-브랜드·아카이브·예약·상품·게시판은 실제 중첩 탭으로 배치해 하단 바를 유지한다. 방문한 탭은 상태를 보존하며 비활성 화면은 화면과 접근성 트리에서 분리한다. 예약 로그인 시트는 예약 화면에 실제 포커스가 있을 때만 표시한다. 기존 URL을 유지하고 일반상품·이용권·스마트오더의 목록 주소는 스토어 상품의 해당 종류로 연결한다. 상품 종류는 channel 검색 파라미터를 갱신하며 페이지를 새로 열지 않는다.
-
-공지 탭은 전체 공지 전용 API를 사용한다. 게시판 목록의 GLOBAL 공지는 전체 공지 상세, BOARD 공지는 해당 게시판 상세로 연결하고 기존 게시판 공지 필터를 유지한다. 공지의 로딩·오류 재시도·빈 결과·페이지네이션과 상세 복귀를 제공한다.
-
-### 상단 메뉴 정돈과 스토리 배치
-
-스토리 목록은 커뮤니티의 세 번째 상단 탭이며 상세는 기존 Stack에 유지한다. 소식이 기본 진입 화면이고 각 탭의 검색·스크롤 상태를 보존한다. 상단 메뉴는 왼쪽에 모아 동일한 12px 내부 여백과 최소 64px 너비로 구성한다. 글꼴은 Navi Sans Bold 16px로 고정해 선택 시 폭이 변하지 않으며 화이트/뮤트 색상과 3px 밑줄로 선택을 구분한다. 글자 확대 시 줄바꿈·축소 대신 수평 스크롤을 허용한다. 누름 표면과 키보드 포커스 표시를 제공한다.
-
-## 홈 대표 YouTube 영상 — 2026-10-25
-
-기존 youtube_embed_url의 영상을 16:9 썸네일과 중앙 64px 재생 버튼으로 표시한다. 차콜·Navi Sans·16px 좌우 여백과 12px 미디어 모서리를 유지한다. 사용자가 눌렀을 때 같은 자리에서 공식 YouTube 플레이어를 연다. 플레이어는 최소 200px 높이를 확보하고, 닫기·다른 탭 이동·앱 비활성 시 언마운트해 재생을 종료한다. 최초 화면에서는 WebView/iframe을 로드하지 않는다. 썸네일 실패에도 재생 버튼을 유지하고 플레이어 로드 실패/15초 초과에는 재시도를 제공한다. 임베드 제한 영상은 YouTube에서 보기로 연결할 수 있다.
-
-## 브랜드 바로가기 로고 정렬 — 2026-10-25
-
-브랜드 카드의 정사각형 비율과 2열 구성을 유지한다. 그리드 onLayout의 실측 너비에서 안쪽 여백과 간격을 빼 카드의 명시적인 너비·높이를 계산한다. 로고 역시 카드 너비의 68%·높이의 65%를 수치로 지정하고 contain·center 및 부모 중앙 정렬을 사용한다. 카드 aspectRatio와 이미지의 퍼센트 크기·좌표에 의존하지 않는다. 로고 원본을 자르거나 편집하지 않는다.
-
-## 홈 배너 무한 스와이프 — 2026-10-25
-
-수동 스와이프도 마지막→첫 배너와 첫→마지막 배너 양방향으로 연결한다. 양끝의 동일한 연결 배너에 정착하면 원본 위치로 애니메이션 없이 재배치하며 자동 전환도 마지막에서 같은 방향으로 첫 배너에 이어진다. DOT 수와 접근성 트리는 원본 배너만 반영한다. 손가락 조작·이동 중에는 자동 전환하지 않고 정착 후 5초를 다시 센다. 배너 목록이 변경되면 첫 배너에서 시작하며 너비만 변경되면 현재 배너를 유지한다. 0·1장에는 연결 배너와 DOT을 만들지 않는다.
-
-
-## 브랜드 제품 캐러셀 — 2026-10-25
-
-인접 웹의 BrandSection/ProductCarousel/CarouselBottleCard와 실제 393px 모바일 화면을 비교해 일반 보틀 카드 가로 목록을 교체했다. 중앙은 240×300px, 양옆은 0.85/0.7 배율과 2000px 원근·단계별 150px 깊이를 반영한 크기/간격을 사용한다. 중앙 폭은 240px과 화면 폭의 62% 중 작은 값을 사용해 작은 화면에서도 양옆을 함께 보여준다. 차콜 반투명 표면·얇은 테두리·그림자와 중앙보다 어두운 주변 카드를 사용한다. 원본 이미지는 contain으로 표시하고 시리즈 배지·제품명만 남긴다. 가격·증류소·도수 표는 캐러셀에서 제거한다. 위쪽 브랜드 바로가기의 확정된 로고 크기는 변경하지 않는다.
-
-양옆 카드를 누르면 중앙으로 선택하며 좌우 스와이프는 첫/마지막 제품을 연결한다. 중앙 이미지는 확대하고 시리즈/제품명은 아카이브 상세로 이동한다. 작은 막대 인디케이터는 현재 항목을 길게 표시하고 44px 조작 높이를 제공한다. 수평 제스처만 인식해 본문 세로 스크롤을 유지한다. 전환은 260ms ease-out이며 진행 중 새 입력도 즉시 반영한다. 시스템 모션 줄이기를 따른다. 시리즈나 제품 구성이 바뀌면 첫 제품으로 초기화한다. 한 제품에는 인디케이터·스와이프가 없으며 빈 목록에는 카드를 만들지 않는다. 상품 조회 오류에는 재시도를 제공한다.
-
-검증: 320/393/430px 브라우저 미리보기에서 양옆 카드 선택·양방향 스와이프와 경계 순환·선택 표시·이미지 확대·상세 진입/복귀 3개 및 기존 로고 크기 회귀 3개 통과. 합성 이미지/상품 fixture를 사용했으며 실제 iPhone·Android 제스처 검증을 대신하지 않는다.
-
-최종 확인: 타입검사·린트·단위/계약 190개, 관련 브라우저 회귀 총 8개, iOS/Android/web 배포 번들 및 fixture 제외 검사 통과. 네이티브 실기기 제스처는 미검증이다.
-
-### 전환 중 이미지 유지
-
-중앙/주변 상태에 따라 이미지와 본문의 부모 트리를 교체하던 분기를 제거했다. 동일한 이미지 뷰와 본문을 유지하고 터치 영역/접근성만 전환한다. 최대 12개 제품의 카드 뷰를 유지해 순환 경계에서도 이미지를 다시 생성하지 않는다. 비노출 카드는 투명도·터치·접근성 트리에서 제외한다. 어두워지는 정도도 카드 이동과 같은 260ms로 전환한다.
-
-기존 구현에서 중앙→주변 전환 시 이미지 DOM이 제거되는 회귀를 먼저 재현했다. 수정 후 320/393/430px에서 출발/도착 이미지 노드 유지, 빠른 연속 선택, 스와이프 양방향 순환·확대·상세 이동 및 기존 로고 회귀 6개 통과. 브라우저 검증이며 네이티브 bitmap 표시와 실제 손가락 감도 검증은 별도다.
-
-
-## 커뮤니티 기본 메뉴 변경 — 2026-10-25
-
-상단 공지 탭을 제거하고 소식을 첫 번째/기본 화면으로 설정한다. 웹 하단 커뮤니티 진입과 네이티브 중첩 탭 anchor 모두 소식으로 연결한다. 소식 / 커뮤니티 / 스토리의 방문 상태 보존을 유지한다. 공지 목록은 독립 Stack 라우트 /notices로 옮겨 기존 공지 링크와 상세 이동을 보존한다.
-
-
-## 소식 분류 배지 배치 — 2026-10-25
-
-소식 목록은 분류 배지 → 전체 폭 제목 → 작성자/날짜·댓글/조회 순서로 표시한다. 제품 정보 업데이트 등 원문 분류명을 줄이거나 숨기지 않는다. 배지는 내용 폭에 맞추되 목록 전체 폭을 넘지 않으며, 분류 길이에 관계없이 제목의 왼쪽 기준선을 통일한다. 작은 차콜 배지·12px 분류·15/21px 제목·기존 구분선을 유지한다. 소식의 공지 필터에도 같은 배치를 적용하고 커뮤니티 목록의 기존 가로 배치와 API 필터 코드는 유지한다.
-
-## 소식·커뮤니티 분류와 공지 분리 — 2026-11-01
-
-소식은 ‘모든 소식’·‘소식 검색’, 커뮤니티는 ‘모든 글’·‘게시글 검색’으로 범위를 표시한다. 각 게시판 API의 postTypes 중 usages에 POST가 있는 분류만 일반 글 필터에 표시한다. 공지사항은 분류 칩에서 제거하고 상단 별도 영역에 고정 공지 최대 3개와 ‘공지 더 보기’를 제공한다. 공지 전체 목록에서는 적용되지 않는 검색·글 분류를 숨기며, 돌아오면 기존 검색·분류를 보존한다. GLOBAL/BOARD 공지 상세 경로와 공지 페이지네이션을 유지한다. 공지 미리보기 조회 실패는 글 목록을 막지 않고 별도 재시도를 제공한다.
-
-## 커뮤니티 피드 — 2026-11-29
-
-사용자가 선택한 두 번째 시안의 작성자 → 제목 → 본문 미리보기 → 분류·댓글·조회 순서를 소식·커뮤니티의 공통 게시판 피드에 적용한다. 기존 차콜 색상·Navi Sans·상하단 내비게이션 안에서 글을 우선하는 화면별 변경이다. 이 절은 앞선 게시판 목록의 배치·공지 미리보기 규칙을 갱신하며, 다른 화면의 시각 기준은 확장하지 않는다.
-
-중복 화면 제목과 그 여백을 `InfiniteList.hideTitle`로 숨긴다. 상단은 첫 고정 공지 한 줄과 ‘전체’ 진입, 가로 스크롤 분류·검색 버튼으로 압축한다. 전체 공지 목록과 GLOBAL/BOARD 상세 경로, 공지 로딩·실패 재시도를 유지한다. 검색은 요청할 때 펼치며 닫으면 입력·적용 검색어를 지우고 전체 글로 돌아간다. 기존 API·분류·캐시·무한 스크롤 계약을 따른다.
-
-행 전체가 상세 링크다. 제목 원문은 필요한 만큼 줄바꿈하고, 작성자 옆에는 날짜를 표시한다. 본문 미리보기는 목록 응답에 `content`가 있을 때만 일반 텍스트로 정리해 두 줄까지 표시한다. 현재 주 목록 응답에 본문이 없으면 해당 영역을 생략한다. 예시 문구나 행별 상세 조회로 채우지 않는다. 분류와 댓글·조회 정보는 좁은 화면과 큰 글자에서 줄바꿈을 허용한다.
-
-이 피드에서 추출한 값은 다음과 같다. 수치는 React Native 논리 단위이며 전역 토큰 변경을 뜻하지 않는다.
-
-| 요소 | 구현 값 |
-| --- | --- |
-| 색상 | 배경 `#1d2429`, 표면 `#252d32`, 본문 `#ffffff`, 보조 `#9ca3af`, 구분선 `#ffffff1a`, 미리보기 `#b6bdc7`, 글쓰기 `#d3e8f5` |
-| 글꼴 | 제목 NaviSansBold 16/23, 작성자 NaviSansMedium 13/20, 미리보기 NaviSans 14/21, 메타 NaviSans 12/18, 분류 NaviSans 11/16 |
-| 행 | 세로 여백 16, 내부 간격 8, 구분선 1, 아바타 28·반경 14 |
-| 도구 | 공지 최소 높이 44·반경 8, 검색 조작 영역 최소 44×44, 분류 최소 48×48·간격 20·선택 밑줄 2 |
-| 글쓰기 | 52×52·반경 16, 오른쪽 16·아래쪽 24, `react-native-screens` safe area 안에 배치, 목록 끝 여유 60 |
-
-검증: 단위 테스트 249개와 320/390/430px 관련 웹 E2E 24개 통과. 린트·타입검사 통과. iOS 기본·큰 글자 배치 캡처는 [.impeccable/review/phone-ios.png](.impeccable/review/phone-ios.png), [.impeccable/review/phone-ios-large-text.png](.impeccable/review/phone-ios-large-text.png)에 있다. 네이티브 터치 조작과 Android 배치는 미검증이다. 별도 스토리의 `aria-selected` 실패 4개는 변경 전 HEAD에서도 재현되었다.
-
-## 공용 히어로 제거 — 2026-11-29
-
-사용자가 선택한 A안에 따라 브랜드·아카이브·스토어 3종(일반상품·이용권·스마트오더)·예약의 공용 `PageHero`와 장식·소개 문구를 제거한다. 예약은 로그인 전후 모두 적용한다. 상단 로고·섹션 탭과 하단 내비게이션을 유지하고, 목록의 필터·상품·예약 정보가 바로 이어지게 한다. 홈 배너와 브랜드 소개 콘텐츠는 유지한다. 이 절은 해당 화면의 공용 히어로 배치에 관한 이전 기준을 갱신한다.
-
-목록의 중복 제목은 기존 `InfiniteList.hideTitle`로 숨긴다. 아카이브 도구 영역은 상단 여백 12, 스토어 헤더는 상하 여백 각각 12, 예약 목록의 실제 섹션 제목은 상단 12·하단 8을 사용한다. 브랜드 로고 그리드는 상하 margin을 16으로 줄인다. 수치는 React Native 논리 단위이며 기존 차콜·Navi Sans 체계를 따른다. 이용권의 `English / 日本語 · PayPal` 링크는 스토어 헤더로 옮겨 유지하고, 스마트오더의 법정 픽업 안내도 유지한다.
-
-검증: 린트·타입검사와 단위 테스트 249개, 브랜드·스토어 웹 E2E 11개 및 아카이브 검색·분류·정렬·예약·스냅샷 관련 8개 통과. 별도 캐러셀 테스트 3개는 탭을 찾지 못하는 같은 실패가 변경 전 HEAD에서도 재현되었다. iOS 배치 캡처와 아카이브 큰 글자 캡처는 [.impeccable/review/hero-removal/](.impeccable/review/hero-removal/)에 보관한다. Android와 네이티브 터치 조작은 미검증이다.
-
-## 상품·예약 빈 상태 패널 — 2026-11-29
-
-사용자가 선택한 A안을 스토어 3종(일반상품·이용권·스마트오더)과 로그인 후 진행 중인 예약 목록에 적용한다. 조회가 성공했고 항목이 없을 때 `InfiniteList.emptyContent`로 공용 `EmptyState` 패널을 표시한다. 로딩은 기존 스켈레톤, 오류는 기존 오류 안내·재시도를 우선한다. 패널 자체에는 로딩 스피너나 별도 행동 버튼을 추가하지 않는다. 다른 목록은 기존 기본 빈 상태 문구를 유지한다.
-
-패널은 투명 배경·1pt `#ffffff26` 테두리·반경 16, 전체 너비·최소 높이 220, 좌우 여백 24·상하 32·상단 margin 8을 사용한다. 큰 글자에서는 내용에 맞춰 높이가 늘어난다. 중앙의 장바구니 또는 달력 아이콘은 36·선 두께 1.5·`#9ca3af`이며 장식으로 처리한다. 아이콘과 문구 사이 간격은 20, 제목과 설명 사이는 8이다. 제목은 NaviSansBold 18/26·화이트, 설명은 NaviSans 14/22·`#b6bdc7`이며 가운데 정렬하고 줄바꿈을 허용한다. 수치는 React Native 논리 단위다.
-
-상품 문구는 ‘상품이 없어요’와 ‘현재 판매 중인 상품이 없습니다.\n다른 상품 분류를 확인해 보세요.’이며 두 설명 문장 사이에 줄을 바꾼다. 예약 문구는 ‘진행 중인 예약이 없어요’와 ‘현재 신청할 수 있는 예약 상품이 없습니다.’다.
-
-검증: 린트·타입검사와 단위 테스트 249개 통과. 임시 브라우저 검사 `artifacts/empty-state-check.mjs`로 320/390/430px 너비, 최소 높이·줄바꿈, 상품 3종, 로딩·오류 분리, 로그인한 예약 빈 목록과 렌더 오류 없음을 확인했다. iOS 상품·예약 및 예약 큰 글자 캡처는 [.impeccable/review/empty-state/](.impeccable/review/empty-state/)에 보관한다. Android와 네이티브 터치 조작은 미검증이다.
-
-## 주문 내역 필터 압축 — 2026-11-29
-
-사용자가 선택한 A안에 따라 주문 종류는 ‘보틀내역 / 일반상품내역 / 이용권 내역’ 가로 스크롤 탭, 상태·과거 주문 조건은 그 아래 한 행의 선택 버튼으로 구성한다. 기존 차콜·Navi Sans를 유지하며 주문 카드는 변경하지 않는다. 기본 글자 크기에서 필터 영역은 320/390/430px 너비 모두 높이 96으로 측정되었다. 100 이내의 기본 밀도를 기준으로 하되 높이를 고정하지 않고 큰 글자의 줄바꿈과 영역 확장을 허용한다.
-
-종류 탭과 선택 버튼은 최소 높이 48이다. 탭은 좌우 여백 12, NaviSansMedium 14/20·보조색을 사용하고 선택 시 NaviSansBold·화이트와 두께 2의 밑줄로 표시한다. 상태·과거 주문 버튼은 같은 폭, 상하·좌우 여백 8과 아이콘 간격 8을 사용한다. 두 버튼 사이 구분선은 1×16이다. 선택지는 공통 `Sheet` 안에 최소 높이 48·NaviSansMedium 16/24인 라디오 행으로 열고, 선택된 항목에 체크와 접근성 checked 상태를 제공한다. 닫으면 호출 버튼으로 포커스를 돌려준다. 수치는 React Native 논리 단위다.
-
-특정 주문 상태를 선택하면 기존 API 규칙대로 수동 등록된 과거 주문을 제외하고 과거 주문 선택 버튼을 비활성화한다. ‘전체 상태’로 돌아오면 해당 버튼을 다시 활성화한다. 주문 종류를 바꾸면 상태는 전체·과거 주문은 포함으로 초기화한다. 이용권에는 상태·과거 주문 도구를 표시하지 않고, 이용권 전용 목록(`ticketOnly`)에는 주문 종류 탭도 표시하지 않는다.
-
-검증: 린트·타입검사와 단위 테스트 249개 통과. 임시 브라우저 검사 `artifacts/order-filter-check.mjs`로 API 조회 조건·조건 종속성·종류 변경 초기화·이용권 규칙·320/390/430px 폭·포커스 복귀·렌더 오류 없음을 확인했다. 기본·큰 글자 iOS 캡처와 웹 선택 시트 캡처는 [.impeccable/review/order-filters/](.impeccable/review/order-filters/)에 보관한다. 시트 동작은 브라우저에서 검증했으며 Android와 네이티브 시트 터치 조작은 미검증이다.
-
-주문 내역도 보틀·일반상품·이용권 및 이용권 전용(`ticketOnly`) 목록에서 위 A안 `EmptyState`를 같은 스타일로 재사용하며, 로딩·오류 우선순위를 유지한다. 기본 문구는 ‘{종류} 주문 내역이 없어요’·‘주문하신 내역은 이곳에서 확인할 수 있어요.’이고, 보틀·일반상품에서 상태나 과거 주문 조건을 적용했을 때는 ‘조건에 맞는 주문이 없어요’·‘주문 상태나 과거 주문 조건을 바꿔보세요.’로 표시한다. 린트·타입검사와 별도 브라우저 검사(320px의 세 종류·최소 높이 220·조건별 문구·이용권 전용 경로)를 통과했으며, iOS 이용권 캡처는 [.impeccable/review/order-empty/ticket-ios.png](.impeccable/review/order-empty/ticket-ios.png)에 보관한다.
-
-## 아코디언 전환 — 2026-11-29
-
-고객 지원 FAQ, 아카이브 필터 옵션, 칼럼 목차, 공용 `Collapsible`, 게시판 답글·검색에 공용 `AnimatedDisclosure`를 적용한다. 열기는 220ms·닫기는 180ms, `Easing.out(Easing.cubic)`으로 UI 스레드에서 실제 높이를 전환하고 화살표는 같은 타이밍으로 0↔180도 회전한다. 시스템 모션 줄이기(`ReduceMotion.System`)를 따른다. 기존 모달·캐러셀의 전환 규칙은 유지한다. 블라인드 테이스팅은 별도 복원 Draft PR로 분리되어 현재 main 구현에 포함하지 않는다.
-
-후속 행도 함께 이동하도록 높이를 조정하며, 안쪽 콘텐츠는 절대 배치로 자연 높이를 측정해 전환 중 본문 배치를 유지한다. 최초 측정 뒤 콘텐츠나 너비가 바뀌면 다시 측정하고, 처음부터 열린 영역에는 진입 애니메이션을 적용하지 않는다. 닫기를 시작하면 터치·접근성 접근을 막고, 완료 후 본문을 언마운트한다. 빠르게 다시 열 때는 이전 닫기 완료가 열린 본문을 제거하지 않도록 현재 상태를 확인한다.
-
-검증: 린트·타입검사와 단위 테스트 249개 통과. 새 브라우저 검사 4개로 열기·닫기의 RAF 중간 높이, 빠른 전환, 크기 변경, 모션 줄이기, 필터 검색 보존과 목차를 확인했으며 기존 검색 API 3개 화면 폭·답글·사고 신고 관련 회귀 7개도 통과했다. FAQ 웹 열린 상태와 iOS 닫힌 상태 캡처는 [.impeccable/review/disclosure/](.impeccable/review/disclosure/)에 보관한다. Android·네이티브 제스처·실제 기기 애니메이션 프레임 성능은 미검증이다.
-
-## 1:1 문의 빈 상태·작성 진입 — 2026-11-29
-
-1:1 문의 목록은 기존 `EmptyState` 패널을 재사용하고 말풍선 아이콘과 ‘아직 문의 내역이 없어요’·‘궁금한 점이 있다면 문의를 남겨주세요.’를 표시한다. 기존 로딩·오류 우선순위를 따른다. ‘문의 작성’은 목록 상단 전체 폭의 링크 버튼으로 유지하며 기존 `/my-page/inquiries/new`로 연결한다. 최소 높이 52·반경 12·좌우 여백 20·상하 14, 연한 `#e8f1f5` 배경과 차콜 텍스트·연필 아이콘, NaviSansBold 16/24로 진입을 강조한다. 기존 차콜·Navi Sans 체계 안의 적용이며 공용 빈 상태 스타일은 유지한다.
-
-검증: 린트·타입검사와 문의 작성·후속 문의 웹 E2E 통과. iOS 배치 캡처는 [.impeccable/review/inquiries/inquiries-ios.png](.impeccable/review/inquiries/inquiries-ios.png)에 보관한다. Android와 네이티브 터치 조작은 미검증이다.
-
-## 글쓰기 버튼의 iOS 글래스 — 2026-11-29
-
-소식·커뮤니티의 `ComposeButton`은 기존 52×52·반경 16과 안전영역 내 위치를 유지한다. 지원되는 iOS에서는 `GlassView`의 regular·dark 스타일과 `#4f718c66` 틴트, 흰색 연필 아이콘을 사용한다. 눌림은 전체 alpha를 유지한 채 0.94배로 표시한다. Android·웹·미지원 iOS 및 시스템 ‘투명도 줄이기’ 설정에서는 기존 `#d3e8f5` 배경과 차콜 아이콘을 유지한다. 글쓰기 경로와 키보드 포커스는 유지한다.
-
-검증: iOS 시뮬레이터의 글래스 렌더링 확인, 린트·타입검사와 320/390/430px 글쓰기 이동 E2E 3개 통과. Android 네이티브 실행은 미검증이다. `.impeccable/review/`의 캡처는 로컬 검증 자료로 관리하며 커밋에 포함하지 않는다.
+---
+name: "WHISKYNAVI Amber Cellar"
+description: "Monochrome Noir × Caramel Amber dark editorial design system and full mobile screen architecture for WHISKYNAVI's independent whisky archive, commerce, and community app."
+---
+
+## Overview
+
+**WHISKYNAVI Amber Cellar** is a collector-grade dark editorial design system built for whisky enthusiasts browsing rare independent bottlings on mobile (Expo SDK 58 / React Native / Expo Router — iOS, Android, Web). It trades cluttered multi-row chrome and boxed-in product cards for pure **Monochrome Noir** neutral graphite surfaces (`#131313` / `#1B1B1B`), warm **Caramel Amber** (`#D98A3C`) accents, and specimen-style bottle cards that let label artwork and key tasting specs (distillery, ABV, release price) breathe.
+
+- **Brand Personality:** Refined, knowledgeable, tactile, and unhurried.
+- **Target Audience:** Whisky collectors, independent-bottling enthusiasts, business pickup partners, and tasting-room regulars browsing on mobile.
+- **Design Style:** Dark Editorial Gallery with Soft Tactile Pill controls — tonal surface layering without heavy borders, generous negative space, and crisp tabular spec typography.
+- **Theme Polarity:** Dark mode by default (`dark:` tokens on `<html class="dark">`).
+
+## Colors
+
+The light palette keeps a warm parchment editorial tone (`#FFF8F4` / `#8E4F00`), while the finalized dark palette pairs **Monochrome Noir** neutral charcoal surfaces (`#131313` / `#1B1B1B`) with **Caramel Amber** (`#D98A3C`) primary and **Champagne Gold** (`#E6C896`) secondary accents.
+
+- **Primary (Dark):** Caramel amber (`#D98A3C`) for active navigation states, selected series pills, and distillery specs, paired with deep espresso (`#1E1002`) `on-primary` text.
+- **Secondary (Dark):** Warm champagne gold (`#E6C896`) for series badges and subtle collector highlights.
+- **Surface Tiers (Dark):** Pure neutral graphite steps outward from `surface` (`#131313`) to `surface-container-low` (`#1B1B1B`), `surface-container` (`#1F1F1F`), `surface-container-high` (`#2A2A2A`), and `surface-container-highest` (`#35353B`), avoiding muddy brown undertones or pure `#000000`.
+- **Semantic Status Mapping:** Commerce sale badges (`판매중` positive / `품절·판매 종료·판매 대기` muted), Reservation statuses (`예약 대기 중` pending / `진행 중` active / `예약신청완료` applied / `종료` closed), Account `StatusPill` (`neutral` / `positive` / `warning` / `danger`), and Smart Order 19+ legal notice.
+
+```yaml
+colors:
+  light:
+    primary: "#8E4F00"
+    on-primary: "#FFFFFF"
+    primary-container: "#D98A3C"
+    on-primary-container: "#502A00"
+    secondary: "#745A29"
+    on-secondary: "#FFFFFF"
+    secondary-container: "#FFDB9D"
+    on-secondary-container: "#795E2C"
+    error: "#BA1A1A"
+    on-error: "#FFFFFF"
+    background: "#FFF8F4"
+    on-background: "#1E1B18"
+    surface: "#FFF8F4"
+    surface-container-lowest: "#FFFFFF"
+    surface-container-low: "#FAF2ED"
+    surface-container: "#F4ECE7"
+    surface-container-high: "#EEE7E1"
+    surface-container-highest: "#E9E1DC"
+    on-surface: "#1E1B18"
+    on-surface-variant: "#534438"
+    outline: "#867466"
+    outline-variant: "#D8C3B2"
+  dark:
+    primary: "#D98A3C"
+    on-primary: "#1E1002"
+    primary-container: "#A86114"
+    on-primary-container: "#FFF7ED"
+    secondary: "#E6C896"
+    on-secondary: "#2B1F09"
+    secondary-container: "#523F1A"
+    on-secondary-container: "#F7DFB8"
+    error: "#FFB4AB"
+    on-error: "#690005"
+    background: "#131313"
+    on-background: "#E2E2E2"
+    surface: "#131313"
+    surface-container-lowest: "#0E0E0E"
+    surface-container-low: "#1B1B1B"
+    surface-container: "#1F1F1F"
+    surface-container-high: "#2A2A2A"
+    surface-container-highest: "#35353B"
+    on-surface: "#E2E2E2"
+    on-surface-variant: "#C6C6C6"
+    outline: "#919191"
+    outline-variant: "#474747"
+```
+
+## Typography
+
+**Playfair Display** anchors the brand wordmark and editorial display headings with classic bottle-label authority. **Noto Sans KR** (bundled in-app as static `NaviSans` 400/500/700 derived from Pretendard JP Variable; preserve `assets/fonts/LICENSE-Pretendard.txt`) handles all Korean UI copy, bottle titles, and navigation labels with clean legibility at small mobile sizes. **Red Hat Mono** renders ABV percentages, vintage years, and tabular prices.
+
+```yaml
+typography:
+  display-lg:
+    fontFamily: "Playfair Display"
+    fontSize: 36px
+    fontWeight: 700
+    lineHeight: 44px
+    letterSpacing: -0.5px
+  display-lg-mobile:
+    fontFamily: "Playfair Display"
+    fontSize: 28px
+    fontWeight: 700
+    lineHeight: 34px
+    letterSpacing: -0.25px
+  headline-lg:
+    fontFamily: "Playfair Display"
+    fontSize: 24px
+    fontWeight: 600
+    lineHeight: 30px
+    letterSpacing: -0.2px
+  headline-md:
+    fontFamily: "Noto Sans KR"
+    fontSize: 18px
+    fontWeight: 700
+    lineHeight: 24px
+    letterSpacing: -0.2px
+  title-md:
+    fontFamily: "Noto Sans KR"
+    fontSize: 15px
+    fontWeight: 600
+    lineHeight: 21px
+    letterSpacing: -0.15px
+  body-md:
+    fontFamily: "Noto Sans KR"
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 21px
+    letterSpacing: 0px
+  body-sm:
+    fontFamily: "Noto Sans KR"
+    fontSize: 12px
+    fontWeight: 400
+    lineHeight: 18px
+    letterSpacing: 0px
+  label-lg:
+    fontFamily: "Noto Sans KR"
+    fontSize: 13px
+    fontWeight: 600
+    lineHeight: 18px
+    letterSpacing: 0px
+  label-sm:
+    fontFamily: "Noto Sans KR"
+    fontSize: 12px
+    fontWeight: 500
+    lineHeight: 16px
+    letterSpacing: 0.2px
+  mono-sm:
+    fontFamily: "Red Hat Mono"
+    fontSize: 12px
+    fontWeight: 500
+    lineHeight: 16px
+    letterSpacing: 0.4px
+  mono-md:
+    fontFamily: "Red Hat Mono"
+    fontSize: 14px
+    fontWeight: 600
+    lineHeight: 18px
+    letterSpacing: 0px
+```
+
+## Layout & Spacing
+
+Mobile-first **Fluid Grid** (`390px` viewport, `maxWidth: 760px` container, `sm = 375px` responsive breakpoint) with `16px` horizontal page margins and a `12px`–`16px` 2-column gallery gutter. The spacing scale is anchored to a `4px` base step so card internals (`8px` / `12px`) stay tighter than section and grid gutters (`16px` / `24px`).
+
+- **Responsive Reflow:** Collapse 2-column grids (Home new arrivals, Archive, Store, Reservations) and side-by-side CTA rows into 1 column when `width < 375px` or system `fontScale > 1.3`.
+- **Touch Targets:** Minimum `44×44pt` on icons/dots, `48pt` on standard controls/chips/inputs, `52pt` on primary buttons and top section tabs, `60pt` on grouped account/FAQ rows.
+
+```yaml
+spacing:
+  xs: 4px
+  sm: 8px
+  md: 12px
+  lg: 16px
+  xl: 24px
+  2xl: 32px
+  section: 40px
+```
+
+## Elevation & Depth
+
+Hierarchy relies on **Tonal Layers** rather than heavy drop shadows or harsh white-bordered boxes. Product cards sit on `surface-container-low` (`#1B1B1B`) against the `surface` (`#131313`) canvas, with zero inner artwork borders. Interactive floating bars (bottom navigation dock, iOS `NativeTabs` / Liquid Glass controls) use `surface-container-high` (`#2A2A2A`) with a subtle `1px` `outline-variant` (`#474747`) hairline at low opacity for clean separation over scrolled cards. Modal `Sheet` panels step down to `surface-container-lowest` (`#0E0E0E`) over a `#00000088` scrim; `ImageLightbox` uses `#000000EF`.
+
+## Shapes
+
+Soft Tactile Pill language with iOS continuous corners (`borderCurve: "continuous"`): `16px` (`rounded-lg`) on product specimen cards and account panels, `12px` (`rounded-md`) on inner artwork thumbnails and search/compact containers, `24px`–`28px` on bottom sheets, and `9999px` (`rounded-full`) on filter chips, segmented switches, and the bottom navigation dock.
+
+```yaml
+rounded:
+  sm: 8px
+  DEFAULT: 12px
+  md: 12px
+  lg: 16px
+  xl: 24px
+  full: 9999px
+```
+
+## Motion & Micro-interaction
+
+Interactions are crisp, tactile, and respect system `ReduceMotion`. Filter chip selection and tab switches respond in `120ms`; bottom `Sheet` drag-to-dismiss (synced panel `translateY` + dim opacity) and `AnimatedDisclosure` accordions open in `220ms`–`240ms` and close in `180ms`; `BrandProductCarousel` shifts in `260ms`; `HomeBanner` auto-advances every `5000ms` (paused on touch, inactive app, reduced motion, or screen reader).
+
+```yaml
+motion:
+  state-change:
+    duration: 120ms
+    delay: 0ms
+    timingFunction: ease-out
+  surface-enter:
+    duration: 240ms
+    delay: 0ms
+    timingFunction: cubic-bezier(0.2, 0, 0, 1)
+```
+
+## Voice & Content Strategy
+
+- **Tone of voice:** Knowledgeable, concise, collector-focused Korean without filler labels.
+- **Content Economy:** Omit redundant prefixes like `권장소매가` or repeated series names inside card titles when a series badge already identifies the release. Present Distillery + ABV in a single scannable mono line, concise bottle title (max 2 lines), and tabular KRW price.
+- **Formatting:** Prices use comma-separated integers with `원` (`495,000원`); ABV uses one decimal place (`53.9%`); distillery names remain in uppercase Latin (`ROYAL BRACKLA`, `BURNSIDE`).
+
+## Components
+
+Component implementations live as individual HTML sticker sheet files in
+`components/`. Each file contains the canonical, styled HTML components with
+`<!-- COMPONENT: name -->` comment markers. Read each file before use.
+
+- **Button** → `@components/button.html` — `button-primary`, `button-icon`, `button-with-icon`
+- **Card** → `@components/card.html` — `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`
+- **Chip** → `@components/chip.html` — `chip-action`, `chip-input`, `chip-with-icon`
+- **Searchbar** → `@components/searchbar.html` — `searchbar-standard`, `searchbar-with-suggestions`
+
+### Full App Shared Primitives (React Native Mapping)
+- **Navigation Chrome:** `BrandHeader` (`src/components/native/brand.tsx`: logo + cart + full-screen menu drawer), 5-tab bottom dock (`NativeTabs` on iOS/Android, floating pill dock on Web), `SectionTabs` (`src/components/native/section-tabs.tsx`: nested horizontal top tabs with active indicator).
+- **Controls & Forms:** `Action` (primary / secondary / compact), `Field` (label + input + trailing toggle/search + inline error), `FilterChip`, `ChoiceRow` / `Toggle`, `Quantity` stepper, `SeriesPickerButton`, `ComposeButton` FAB (`src/features/board/compose-button.tsx`).
+- **Content Cards & States:** `BottleCard`, `ProductCard` + `SaleBadge`, `ReservationCard` + `StatusBadge` + `ReservationTimer`, `FeedRow` (community/news), `StoryCard` (column), `HistoryCard` + `AccountSection` + `StatusPill`, `EmptyState` (product / reservation / inquiry), `Skeleton` (10 layout-matched variants, [docs/mobile-loading.md](docs/mobile-loading.md)), `LoginNotice`, `Sheet` (Reanimated drag-to-dismiss), `AnimatedDisclosure` (accordion), `ImageLightbox`.
+
+## Navigation & Screen Architecture
+
+### 5 Primary Bottom Tabs
+| Bottom Tab | Default Route | Top Section Tabs | Core Purpose |
+| --- | --- | --- | --- |
+| **홈** | `/` | None (`BrandHeader`) | Full-bleed hero banner, `NEW ARRIVALS` (8 latest bottles), 2×2 shortcuts, featured YouTube video, brand footer |
+| **아카이브** | `/brand` | `브랜드` (`/brand`) · `아카이브` (`/archive`) | 4 house brand showcases & 3D series carousel; full bottle archive with search, filters, and sort |
+| **스토어** | `/reservation` | `예약` (`/reservation`) · `상품` (`/shop`) | Bottle reservation notices & applications; General / Ticket / Smart Order commerce channels |
+| **커뮤니티** | `/board/news` | `소식` (`/board/news`) · `커뮤니티` (`/board/community`) · `칼럼` (`/stories`) | Whisky news & member community feed with pinned notice strip + FAB; long-form editorial columns |
+| **마이** | `/my-page` | None (`BrandHeader`) | Profile & real membership summary, 3 history shortcuts, account management, customer support |
+
+### Screen-by-Screen Blueprints (Current Product Scope)
+1. **홈 (`/`):** `BrandHeader` → Full-viewport infinite-loop `HomeBanner` (dot indicators only, extends behind bottom tab bar) → `NEW ARRIVALS` 2-col bottle grid + `전체 제품 보기` CTA → 2×2 quick links (`OUR BRANDS`, `ARCHIVE`, `RESERVATION`, `COMMUNITY`) → Lazy `16:9` `HomeVideo` (YouTube) → Brand footer (`회사소개`, `커뮤니티`, `이용약관`).
+2. **브랜드 (`/brand`):** No decorative page hero. First viewport 2×2 brand logo grid (`위스키내비`, `더 위스키테일즈`, `트레일앤테일`, `투게더 인 스피릿`, tap scrolls to section) → 4 full-bleed brand sections (background art + brand title/subtitle/description + `SeriesPickerButton` → `Sheet` + 3D perspective `BrandProductCarousel` + archive link).
+3. **아카이브 (`/archive` → `/archive/[bottleId]`):** No decorative page hero. Searchbar + horizontal series chips + 3-button tool row (`필터` full-screen `Sheet` with 6 accordions [회사·브랜드·시리즈·몰트 타입·증류소·캐스크] + ABV/vintage range · `정렬 기준` `Sheet` · `내림차순/오름차순`) + 2-col infinite bottle grid → Detail screen (`ArchiveImageCarousel` dot pager + `ImageLightbox` + bottle title + spec key-value table + `RichContent` tasting notes).
+4. **예약 (`/reservation` → `/reservation/[noticeId]`):** Auth-gated (`LoginNotice` when signed out). `현재 진행 중인 예약` 2-col grid (or `EmptyState`) + `종료된 예약` 2-col grid → Detail screen (`Gallery` + `StatusBadge` + bottle/grade schedule table + live `ReservationTimer` + business/pickup location `Sheet` & quantity form or edit/cancel existing application + `RichContent` notice).
+5. **스토어 (`/shop`, `/general-items/*`, `/ticket-products/*`, `/smart-order/*`, `/foreign/ticket-product/*`):** No decorative page hero. Channel switch (`일반상품` · `이용권` · `스마트오더`), Ticket `English / 日本語 · PayPal` link, Smart Order legal 19+ notice, item count, `장바구니 보기` / `비회원 주문 조회`, 2-col `ProductCard` grid (or `EmptyState`) → Product detail (square image + title/`SaleBadge` + price/stock/limit/validity + option `Sheet` + `Quantity` + `장바구니 담기` / `바로 주문하기` or `픽업 주문하기` + `RichContent` + shipping/ticket policy) → Cart, Checkout, Toss/PayPal payment flow, Foreign EN/JA ticket flow.
+6. **소식 · 커뮤니티 · 공지 (`/board/{news|community}`, `/notices/*`):** Compact header without redundant title: single-line pinned notice strip (`Pin` + title + `전체 >`) + horizontal category tabs + expandable title search (`AnimatedDisclosure`) + `FeedRow` infinite list (avatar/author/date → title → optional 2-line preview only when API returns `content` → category badge + comments/views) + `ComposeButton` FAB → Post/Notice detail (body card + threaded comments + reply disclosure + composer) & Post editor (title + category + text/image upload up to 5).
+7. **칼럼 (`/stories` → `/stories/[slug]`):** Header + searchbar + horizontal category pills + result count/reset + vertical `StoryCard` list (`1.8:1` cover + title + 2-line excerpt + category/read time) → Long-form article reader (`StoryMarkup`, collapsible TOC, saved scroll position, share, pinch-zoom image viewer).
+8. **마이페이지 (`/my-page` + 8 Stack sub-routes):** Overview (profile card with actual NAVI/TALES membership tags → 3 shortcuts [`주문 내역`, `예약 내역`, `이용권 주문`] → `계정 관리` [`내 정보 수정`, `나의 멤버십`, `사업자 등록`] → `고객 지원` [`자주 묻는 질문`, `1:1 문의`] → `로그아웃`). Orders uses compact `OrderFilters` (`보틀내역 / 일반상품내역 / 이용권 내역` tabs + 1-row `주문 상태 | 과거 주문` `Sheet` selectors) + `HistoryCard` / `EmptyState` → Order detail (order/payment/bank-transfer/delivery/entitlements/management panels). Inquiries shows full-width `문의 작성` CTA + `EmptyState` / `HistoryCard` → inquiry thread & composer.
+9. **인증 · 회사소개 · 약관 (`/sign-in`, `/sign-up`, `/find-password`, `/about`, `/terms`):** Sign-in (vertical logo + email/password with show/hide + sign-up/reset links), NICE identity verification modal, About (full-screen hero + `DISCOVER`/`TASTE`/`NAVIGATE` banners + `WHAT WE DO` 4 service cards), Terms with revision history.
+
+## Product & Platform Guardrails
+
+- **Real API Data Only:** Never invent fake order counts, loyalty points, membership tiers, or mock body previews not provided by backend endpoints.
+- **Brand Assets:** Preserve original brand logos, 4 house brand emblems/backgrounds, and bottle photography in `assets/brand/` (`contain`, never distorted or cropped).
+- **Platform Accessibility:** Honor `ReduceMotion`, `ReduceTransparency` (opaque fallbacks for iOS `GlassView`; never set `opacity < 1` on a parent of `GlassView`), `fontScale > 1.3` single-column reflow, and native iOS edge-swipe / Android back navigation.
+- **Codebase Token Migration Note:** Current AS-IS tokens live in `src/components/native/ui.tsx` (`colors`, `styles`) and `src/components/native/material.tsx` (`material`, `GlassBackdrop`) — ignore `src/constants/theme.ts` (unused Expo template boilerplate). When implementing the Amber Cellar redesign in React Native, update `ui.tsx` and `material.tsx` as the single token source.
+- **Verification:** `npm run web:compare` (web `3100` ↔ RN `8082`), `npm run design:compare` (`390×844` diff report `artifacts/design-sync/index.html`), Playwright `320/390/430px` visual & functional regression (`e2e/web/__screenshots__`), and [docs/mobile-loading.md](docs/mobile-loading.md).
