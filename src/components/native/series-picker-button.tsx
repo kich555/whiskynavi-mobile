@@ -13,6 +13,7 @@ import {
   isLiquidGlassAvailable,
 } from "expo-glass-effect";
 import { ChevronDown } from "lucide-react-native";
+import { amberCellar } from "@/constants/amber-cellar";
 import { colors } from "./ui";
 
 /** A compact series selector; native glass stays confined to this control. */
@@ -61,11 +62,13 @@ export function SeriesPickerButton({
           backgroundColor: glass
             ? "transparent"
             : pressed
-              ? "#111719cc"
+              ? amberCellar.colors.surfaceHigh
               : Platform.OS === "ios"
-                ? "#111719"
-                : "#11171999",
-          borderColor: focused ? "#bdd2df" : "#ffffff24",
+                ? amberCellar.colors.surfaceContainer
+                : "#201f1fe6",
+          borderColor: focused
+            ? amberCellar.colors.primary
+            : amberCellar.colors.subtleBorder,
         },
       ]}
     >
@@ -74,7 +77,7 @@ export function SeriesPickerButton({
           pointerEvents="none"
           glassEffectStyle="clear"
           colorScheme="dark"
-          tintColor="#090d1040"
+          tintColor="#1c1b1b55"
           isInteractive
           style={[StyleSheet.absoluteFill, s.glass]}
         />
@@ -85,7 +88,7 @@ export function SeriesPickerButton({
         </View>
         <ChevronDown
           size={16}
-          color={colors.text}
+          color={amberCellar.colors.secondary}
           style={{ transform: [{ rotate: expanded ? "180deg" : "0deg" }] }}
         />
       </View>
@@ -97,12 +100,13 @@ const s = StyleSheet.create({
     alignSelf: "center",
     maxWidth: "100%",
     minHeight: 44,
-    borderRadius: 22,
+    borderRadius: amberCellar.radii.pill,
+    borderCurve: "continuous",
     borderWidth: 1,
     overflow: "hidden",
     marginTop: 8,
   },
-  glass: { borderRadius: 22 },
+  glass: { borderRadius: amberCellar.radii.pill },
   content: {
     flexDirection: "row",
     alignItems: "center",

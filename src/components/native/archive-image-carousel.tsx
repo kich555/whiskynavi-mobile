@@ -13,7 +13,8 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
-import { Photo, colors } from "./ui";
+import { amberCellar } from "@/constants/amber-cellar";
+import { Photo } from "./ui";
 
 export function ArchiveImageCarousel({
   images,
@@ -85,9 +86,20 @@ function ImagePager({
     <View
       testID="archive-image-carousel"
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      style={{
+        backgroundColor: amberCellar.colors.surfaceContainer,
+        borderRadius: amberCellar.radii.lg,
+        borderCurve: "continuous",
+        borderWidth: 1,
+        borderColor: "#53443844",
+        overflow: "hidden",
+      }}
     >
       {count === 0 ? (
-        <Photo label={label} />
+        <Photo
+          label={label}
+          backgroundColor={amberCellar.colors.surfaceContainer}
+        />
       ) : width > 0 ? (
         <ScrollView
           ref={scroll}
@@ -136,9 +148,8 @@ function ImagePager({
                 }
                 style={{
                   width,
-                  padding: 16,
-                  borderWidth: 1,
-                  borderColor: colors.line,
+                  padding: 20,
+                  paddingBottom: looping ? 44 : 20,
                 }}
               >
                 <Pressable
@@ -161,10 +172,10 @@ function ImagePager({
         <View
           style={{
             position: "absolute",
-            bottom: 8,
+            bottom: 6,
             alignSelf: "center",
             maxWidth: "90%",
-            paddingHorizontal: 8,
+            paddingHorizontal: 10,
             flexDirection: "row",
             flexWrap: "wrap",
             justifyContent: "center",
@@ -175,12 +186,14 @@ function ImagePager({
             pointerEvents="none"
             style={{
               position: "absolute",
-              top: 10,
-              bottom: 10,
+              top: 11,
+              bottom: 11,
               left: 0,
               right: 0,
-              borderRadius: 20,
-              backgroundColor: "#00000066",
+              borderRadius: amberCellar.radii.pill,
+              backgroundColor: "#131313cc",
+              borderWidth: 1,
+              borderColor: "#53443855",
             }}
           />
           {images.map((uri, i) => (
@@ -200,19 +213,23 @@ function ImagePager({
                 });
               }}
               style={{
-                width: 16,
+                minWidth: i === index ? 24 : 16,
                 height: 44,
                 alignItems: "center",
                 justifyContent: "center",
+                paddingHorizontal: 3,
               }}
             >
               <View
                 style={{
-                  width: i === index ? 7 : 5,
-                  height: i === index ? 7 : 5,
-                  borderRadius: 4,
-                  backgroundColor: colors.text,
-                  opacity: i === index ? 1 : 0.45,
+                  width: i === index ? 16 : 5,
+                  height: 5,
+                  borderRadius: amberCellar.radii.pill,
+                  backgroundColor:
+                    i === index
+                      ? amberCellar.colors.primaryContainer
+                      : amberCellar.colors.onSurfaceVariant,
+                  opacity: i === index ? 1 : 0.4,
                 }}
               />
             </Pressable>

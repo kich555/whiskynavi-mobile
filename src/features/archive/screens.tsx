@@ -10,23 +10,23 @@ import { BrandProductCarousel } from "@/components/native/brand-product-carousel
 import { HomeBanner } from "@/components/native/home-banner";
 import type { ComponentRef } from "react";
 import { useInfiniteFeed } from "@/lib/infinite-feed";
+import { LinearGradient } from "expo-linear-gradient";
 import {
+  ArrowDownUp,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   ChevronRight,
   Search,
+  SlidersHorizontal,
 } from "lucide-react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Image } from "expo-image";
+import { BottleCard, ChevronDown } from "@/components/native/brand";
 import {
-  BottleCard,
-  ChevronDown,
-  bottleFrame,
-} from "@/components/native/brand";
-import {
+  Platform,
   TextInput,
   View,
   Text,
@@ -44,10 +44,11 @@ import {
   getApiV2BottlesParameters,
   type GetApiV2BottlesParams,
 } from "@/apis/generated/api";
-import { amberCellar } from "@/constants/amber-cellar";
+import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import {
-  colors,
+  Badge,
   ChoiceRow,
+  EditorialEyebrow,
   FilterChip,
   Action,
   Field,
@@ -59,6 +60,7 @@ import {
   InfiniteList,
   Screen,
   Sheet,
+  SurfaceCard,
   TonalPillButton,
   go,
   money,
@@ -362,6 +364,7 @@ function ArchiveContent({
   params: { keyword?: string; brand?: string; series?: string };
 }) {
   const [draft, setDraft] = useState(params.keyword ?? "");
+  const [searchFocused, setSearchFocused] = useState(false);
   const [filters, setFilters] = useState<GetApiV2BottlesParams>({
     keyword: params.keyword,
     brand: params.brand ? [params.brand] : undefined,
@@ -388,6 +391,17 @@ function ArchiveContent({
   const update = (next: Partial<GetApiV2BottlesParams>) => {
     setFilters({ ...filters, ...next });
   };
+  const activeFilterCount =
+    (filters.company?.length ?? 0) +
+    (filters.brand?.length ?? 0) +
+    (filters.series?.length ?? 0) +
+    (filters.maltType?.length ?? 0) +
+    (filters.distillery?.length ?? 0) +
+    (filters.caskType?.length ?? 0) +
+    (filters.abvFrom != null ? 1 : 0) +
+    (filters.abvTo != null ? 1 : 0) +
+    (filters.vintageFrom != null ? 1 : 0) +
+    (filters.vintageTo != null ? 1 : 0);
   return (
     <InfiniteList
       skeleton={<Loading variant="cards" columns={fontScale > 1.3 ? 1 : 2} />}
@@ -401,63 +415,85 @@ function ArchiveContent({
             style={{
               flexDirection: "row",
               alignItems: "center",
-              height: 48,
+              minHeight: 50,
+              borderRadius: amberCellar.radii.lg,
+              borderCurve: "continuous",
               borderWidth: 1,
-              borderColor: colors.line,
-              backgroundColor: colors.surface,
+              borderColor: searchFocused
+                ? amberCellar.colors.primaryContainer
+                : amberCellar.colors.hairline,
+              backgroundColor: searchFocused
+                ? amberCellar.colors.surfaceContainer
+                : amberCellar.colors.surfaceLow,
+              boxShadow: searchFocused ? "0 0 0 2px #d98a3c33" : "none",
             }}
           >
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="검색"
               onPress={() => update({ keyword: draft.trim() })}
-              style={{
+              style={({ pressed }) => ({
                 width: 48,
                 height: 48,
                 alignItems: "center",
                 justifyContent: "center",
-              }}
+                opacity: pressed ? 0.7 : 1,
+              })}
             >
-              <Search size={16} color={colors.muted} />
+              <Search
+                size={18}
+                color={
+                  searchFocused
+                    ? amberCellar.colors.primary
+                    : amberCellar.colors.outline
+                }
+              />
             </Pressable>
             <TextInput
               accessibilityLabel="위스키 검색"
               placeholder="보틀명, 증류소로 검색하세요"
-              placeholderTextColor={colors.muted}
-              style={{
-                flex: 1,
-                height: 48,
-                color: colors.text,
-                fontFamily: "NaviSans",
-                fontSize: 14,
-                paddingRight: 12,
-              }}
+              placeholderTextColor={amberCellar.colors.outline}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
+              style={[
+                {
+                  flex: 1,
+                  minHeight: 48,
+                  color: amberCellar.colors.onSurface,
+                  fontFamily: "NaviSansMedium",
+                  fontSize: 14,
+                  paddingRight: 14,
+                },
+                Platform.OS === "web" ? { outlineWidth: 0 } : null,
+              ]}
               value={draft}
               onChangeText={setDraft}
               onSubmitEditing={() => update({ keyword: draft.trim() })}
               returnKeyType="search"
             />
           </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8 }}
-          >
-            {(parameters.data?.data.series ?? []).map((value) => (
-              <FilterChip
-                key={value}
-                label={value}
-                selected={filters.series?.includes(value) ?? false}
-                onPress={() =>
-                  update({
-                    series: filters.series?.includes(value)
-                      ? filters.series.filter((v) => v !== value)
-                      : [...(filters.series ?? []), value],
-                  })
-                }
-              />
-            ))}
-          </ScrollView>
+          {(parameters.data?.data.series ?? []).length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+            >
+              {(parameters.data?.data.series ?? []).map((value) => (
+                <FilterChip
+                  key={value}
+                  label={value}
+                  selected={filters.series?.includes(value) ?? false}
+                  onPress={() =>
+                    update({
+                      series: filters.series?.includes(value)
+                        ? filters.series.filter((v) => v !== value)
+                        : [...(filters.series ?? []), value],
+                    })
+                  }
+                />
+              ))}
+            </ScrollView>
+          ) : null}
           <Sheet
             visible={expanded}
             fullScreen
@@ -469,9 +505,10 @@ function ArchiveContent({
                   alignItems: "center",
                   gap: 12,
                   paddingHorizontal: 16,
-                  paddingVertical: 8,
+                  paddingVertical: 10,
+                  backgroundColor: amberCellar.colors.surface,
                   borderBottomWidth: 1,
-                  borderBottomColor: colors.line,
+                  borderBottomColor: "#53443844",
                 }}
               >
                 <Pressable
@@ -484,17 +521,46 @@ function ArchiveContent({
                     alignItems: "center",
                     justifyContent: "center",
                     borderRadius: 22,
-                    backgroundColor: pressed ? "#ffffff14" : "transparent",
+                    backgroundColor: pressed
+                      ? amberCellar.colors.surfaceHigh
+                      : "transparent",
                   })}
                 >
-                  <ArrowLeft size={24} color={colors.text} />
+                  <ArrowLeft size={22} color={amberCellar.colors.onSurface} />
                 </Pressable>
-                <Text
-                  accessibilityRole="header"
-                  style={[styles.heading, { flex: 1 }]}
-                >
-                  아카이브 필터
-                </Text>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <EditorialEyebrow>ARCHIVE FILTER</EditorialEyebrow>
+                  <Text
+                    accessibilityRole="header"
+                    style={[styles.heading, { fontSize: 17, lineHeight: 22 }]}
+                  >
+                    아카이브 필터
+                  </Text>
+                </View>
+                {activeFilterCount > 0 ? (
+                  <View
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 4,
+                      borderRadius: amberCellar.radii.pill,
+                      backgroundColor: "#e0c29124",
+                      borderWidth: 1,
+                      borderColor: "#e0c29155",
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: amberCellar.fonts.mono,
+                        fontSize: 11,
+                        fontWeight: "700",
+                        color: amberCellar.colors.secondary,
+                        ...tabularNums,
+                      }}
+                    >
+                      {activeFilterCount}개 적용
+                    </Text>
+                  </View>
+                ) : null}
               </View>
             )}
             footer={
@@ -517,7 +583,7 @@ function ArchiveContent({
             title="아카이브 필터"
             onDismiss={() => setExpanded(false)}
           >
-            <View style={{ gap: 14 }}>
+            <View style={{ gap: 12 }}>
               <Message error={parameters.error} />
               {parameters.isLoading ? (
                 <Loading variant="rows" count={3} label="필터 불러오는 중" />
@@ -562,8 +628,22 @@ function ArchiveContent({
                   }
                 />
               ))}
-              {(["abvFrom", "abvTo", "vintageFrom", "vintageTo"] as const).map(
-                (key) => (
+              <SurfaceCard style={{ padding: 16, gap: 14 }}>
+                <View style={{ gap: 2 }}>
+                  <EditorialEyebrow>RANGE</EditorialEyebrow>
+                  <Text
+                    style={{
+                      fontFamily: "NaviSansBold",
+                      fontSize: 15,
+                      color: amberCellar.colors.onSurface,
+                    }}
+                  >
+                    도수 · 빈티지 범위
+                  </Text>
+                </View>
+                {(
+                  ["abvFrom", "abvTo", "vintageFrom", "vintageTo"] as const
+                ).map((key) => (
                   <Field
                     key={key}
                     label={
@@ -580,8 +660,8 @@ function ArchiveContent({
                       update({ [key]: value ? Number(value) : undefined })
                     }
                   />
-                ),
-              )}
+                ))}
+              </SurfaceCard>
             </View>
           </Sheet>
           <Sheet
@@ -602,7 +682,7 @@ function ArchiveContent({
               <Action
                 key={value}
                 title={label}
-                secondary
+                secondary={value !== (filters.sort ?? "BOTTLED_DATE")}
                 onPress={() => {
                   update({ sort: value });
                   setSortOpen(false);
@@ -614,8 +694,13 @@ function ArchiveContent({
             style={{ flexDirection: "row", gap: 8, justifyContent: "flex-end" }}
           >
             {[
-              { title: "필터", press: () => setExpanded(true) },
               {
+                key: "filter",
+                title: "필터",
+                press: () => setExpanded(true),
+              },
+              {
+                key: "sort",
                 title: {
                   REGISTERED: "등록순",
                   NAME: "이름순",
@@ -627,52 +712,143 @@ function ArchiveContent({
                 press: () => setSortOpen(true),
               },
               {
+                key: "direction",
                 title: filters.direction === "ASC" ? "오름차순" : "내림차순",
                 press: () =>
                   update({
                     direction: filters.direction === "ASC" ? "DESC" : "ASC",
                   }),
               },
-            ].map((item) => (
-              <Pressable
-                key={item.title}
-                ref={
-                  item.title === "필터"
-                    ? filterRef
-                    : item.title === "오름차순" || item.title === "내림차순"
-                      ? undefined
-                      : sortRef
-                }
-                accessibilityState={{
-                  expanded:
-                    item.title === "필터"
+            ].map((item) => {
+              const isFilter = item.key === "filter";
+              const isDirection = item.key === "direction";
+              const filterActive = isFilter && activeFilterCount > 0;
+              return (
+                <Pressable
+                  key={item.key}
+                  ref={isFilter ? filterRef : isDirection ? undefined : sortRef}
+                  accessibilityLabel={
+                    filterActive ? `필터 (${activeFilterCount})` : item.title
+                  }
+                  accessibilityState={{
+                    expanded: isFilter
                       ? expanded
-                      : item.title === "오름차순" || item.title === "내림차순"
+                      : isDirection
                         ? undefined
                         : sortOpen,
-                }}
-                accessibilityRole="button"
-                onPress={item.press}
-                style={{
-                  flex: 1,
-                  minHeight: 48,
-                  borderWidth: 1,
-                  borderColor: colors.line,
-                  borderRadius: 16,
-                  backgroundColor: "#ffffff08",
-                  borderTopColor: "#ffffff33",
-                  paddingHorizontal: 12,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                }}
-              >
-                <Text style={{ ...styles.text, fontSize: 12 }}>
-                  {item.title}
-                </Text>
-                <ChevronDown size={14} color={colors.muted} />
-              </Pressable>
-            ))}
+                  }}
+                  accessibilityRole="button"
+                  onPress={item.press}
+                  style={({ pressed }) => ({
+                    flex: 1,
+                    minHeight: 44,
+                    borderWidth: 1,
+                    borderColor: filterActive
+                      ? "#d98a3c80"
+                      : amberCellar.colors.subtleBorder,
+                    borderRadius: amberCellar.radii.pill,
+                    borderCurve: "continuous",
+                    backgroundColor: pressed
+                      ? amberCellar.colors.surfaceHigh
+                      : amberCellar.colors.surfaceContainer,
+                    paddingHorizontal: 12,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 4,
+                    opacity: pressed ? 0.85 : 1,
+                  })}
+                >
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 5,
+                      flexShrink: 1,
+                    }}
+                  >
+                    {isFilter ? (
+                      <View
+                        accessibilityElementsHidden
+                        importantForAccessibility="no-hide-descendants"
+                        aria-hidden
+                      >
+                        <SlidersHorizontal
+                          size={13}
+                          color={
+                            filterActive
+                              ? amberCellar.colors.primary
+                              : amberCellar.colors.onSurfaceVariant
+                          }
+                        />
+                      </View>
+                    ) : null}
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        fontFamily: filterActive
+                          ? "NaviSansBold"
+                          : "NaviSansMedium",
+                        fontSize: 12,
+                        lineHeight: 18,
+                        color: filterActive
+                          ? amberCellar.colors.primary
+                          : amberCellar.colors.onSurface,
+                        flexShrink: 1,
+                      }}
+                    >
+                      {item.title}
+                    </Text>
+                    {filterActive ? (
+                      <View
+                        accessibilityElementsHidden
+                        importantForAccessibility="no-hide-descendants"
+                        aria-hidden
+                        style={{
+                          minWidth: 18,
+                          height: 18,
+                          paddingHorizontal: 5,
+                          borderRadius: amberCellar.radii.pill,
+                          backgroundColor: amberCellar.colors.primaryContainer,
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontFamily: amberCellar.fonts.mono,
+                            fontSize: 10,
+                            lineHeight: 14,
+                            fontWeight: "700",
+                            color: amberCellar.colors.onPrimaryContainer,
+                            ...tabularNums,
+                          }}
+                        >
+                          {activeFilterCount}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <View
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    aria-hidden
+                  >
+                    {isDirection ? (
+                      <ArrowDownUp
+                        size={13}
+                        color={amberCellar.colors.outline}
+                      />
+                    ) : (
+                      <ChevronDown
+                        size={14}
+                        color={amberCellar.colors.outline}
+                      />
+                    )}
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
       }
@@ -683,6 +859,7 @@ function ArchiveContent({
 export function BottleScreen() {
   const [expandedImage, setExpandedImage] = useState<string>();
   const { bottleId } = useLocalSearchParams<{ bottleId: string }>();
+  const { fontScale } = useWindowDimensions();
   const id = Number(bottleId);
   const valid =
     /^\d+$/.test(bottleId ?? "") && Number.isSafeInteger(id) && id > 0;
@@ -692,6 +869,44 @@ export function BottleScreen() {
     enabled: valid,
   });
   const bottle = query.data?.data;
+  const specMetrics = bottle
+    ? [
+        { label: "증류소", value: bottle.distillery || "-", mono: false },
+        {
+          label: "도수(ABV)",
+          value: bottle.abv == null ? "-" : `${bottle.abv}%`,
+          mono: true,
+        },
+        {
+          label: "증류일",
+          value: bottle.distillationDate || "-",
+          mono: true,
+        },
+        { label: "병입일", value: bottle.bottledDate || "-", mono: true },
+        { label: "캐스크", value: bottle.caskType || "-", mono: false },
+        {
+          label: "용량",
+          value: bottle.capacity == null ? "-" : `${bottle.capacity}ml`,
+          mono: true,
+        },
+      ]
+    : [];
+  const isSingleColumn = fontScale > 1.3;
+  const specRows = isSingleColumn
+    ? specMetrics.map((metric) => [metric])
+    : Array.from({ length: Math.ceil(specMetrics.length / 2) }, (_, idx) =>
+        specMetrics.slice(idx * 2, idx * 2 + 2),
+      );
+  const hasB2bPricing =
+    bottle != null &&
+    (bottle.supplyPrice != null || bottle.consumerPrice != null);
+  const extraRows = bottle
+    ? ([
+        ["브랜드", bottle.brand],
+        ["몰트 타입", bottle.maltType],
+        ["캐스크 No.", bottle.caskNumber],
+      ] as const)
+    : [];
   return (
     <Screen>
       <Message
@@ -699,70 +914,211 @@ export function BottleScreen() {
       />
       {query.isLoading ? <Loading variant="detail" /> : null}
       {bottle ? (
-        <View
-          style={{
-            ...bottleFrame,
-            backgroundColor: colors.surface,
-            padding: 16,
-            gap: 24,
-          }}
-        >
+        <View style={{ gap: 18 }}>
           <ArchiveImageCarousel
             images={[bottle.imgUrl, ...(bottle.imageUrls ?? [])]}
             label={bottle.name ?? "위스키"}
             onImagePress={setExpandedImage}
           />
-          <Text style={{ ...styles.heading, fontSize: 20 }}>{bottle.name}</Text>
-          <View style={{ gap: 12 }}>
-            {[
-              ["브랜드", bottle.brand],
-              ["증류소", bottle.distillery],
-              ["몰트 타입", bottle.maltType],
-              ["도수", bottle.abv == null ? undefined : `${bottle.abv}%`],
-              ["캐스크", bottle.caskType],
-              ["캐스크 No.", bottle.caskNumber],
-              [
-                "용량",
-                bottle.capacity == null ? undefined : `${bottle.capacity}ml`,
-              ],
-              ["증류일", bottle.distillationDate],
-              ["병입일", bottle.bottledDate],
-              ...(bottle.supplyPrice == null
-                ? []
-                : [["공급가", money(bottle.supplyPrice)]]),
-              ...(bottle.consumerPrice == null
-                ? []
-                : [["권장소매가", money(bottle.consumerPrice)]]),
-            ].map(([label, value]) => (
+          <View style={{ gap: 10, paddingHorizontal: 2 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 8,
+              }}
+            >
+              {bottle.series ? (
+                <Badge label={bottle.series} tone="secondary" />
+              ) : null}
+              {bottle.brand ? (
+                <EditorialEyebrow color={amberCellar.colors.primary}>
+                  {bottle.brand}
+                </EditorialEyebrow>
+              ) : null}
+            </View>
+            <Text
+              accessibilityRole="header"
+              style={{
+                fontFamily: "NaviSansBold",
+                fontSize: 22,
+                lineHeight: 30,
+                color: amberCellar.colors.onSurface,
+              }}
+            >
+              {bottle.name}
+            </Text>
+          </View>
+          <View style={{ gap: 10 }}>
+            {specRows.map((row, rowIndex) => (
+              <View
+                key={row[0]?.label ?? rowIndex}
+                style={{ flexDirection: "row", gap: 10 }}
+              >
+                {row.map((metric) => (
+                  <SurfaceCard
+                    key={metric.label}
+                    style={{
+                      flex: 1,
+                      paddingHorizontal: 14,
+                      paddingVertical: 13,
+                      gap: 5,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: "NaviSansMedium",
+                        fontSize: 11,
+                        lineHeight: 15,
+                        color: amberCellar.colors.outline,
+                      }}
+                    >
+                      {metric.label}
+                    </Text>
+                    <Text
+                      selectable
+                      style={{
+                        fontFamily: metric.mono
+                          ? amberCellar.fonts.mono
+                          : "NaviSansBold",
+                        fontSize: 14,
+                        lineHeight: 20,
+                        fontWeight: "600",
+                        color: amberCellar.colors.onSurface,
+                        ...tabularNums,
+                      }}
+                    >
+                      {metric.value}
+                    </Text>
+                  </SurfaceCard>
+                ))}
+              </View>
+            ))}
+          </View>
+          {hasB2bPricing ? (
+            <SurfaceCard style={{ padding: 16, gap: 12 }}>
+              <EditorialEyebrow>PRICING</EditorialEyebrow>
+              <View style={{ gap: 10 }}>
+                {bottle.supplyPrice != null ? (
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: "NaviSansMedium",
+                        fontSize: 13,
+                        color: amberCellar.colors.onSurfaceVariant,
+                      }}
+                    >
+                      공급가
+                    </Text>
+                    <Text
+                      selectable
+                      style={{
+                        fontFamily: amberCellar.fonts.mono,
+                        fontSize: 15,
+                        fontWeight: "700",
+                        color: amberCellar.colors.primary,
+                        ...tabularNums,
+                      }}
+                    >
+                      {money(bottle.supplyPrice)}
+                    </Text>
+                  </View>
+                ) : null}
+                {bottle.consumerPrice != null ? (
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                      paddingTop: bottle.supplyPrice != null ? 10 : 0,
+                      borderTopWidth: bottle.supplyPrice != null ? 1 : 0,
+                      borderTopColor: "#53443838",
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: "NaviSansMedium",
+                        fontSize: 13,
+                        color: amberCellar.colors.onSurfaceVariant,
+                      }}
+                    >
+                      권장소매가
+                    </Text>
+                    <Text
+                      selectable
+                      style={{
+                        fontFamily: amberCellar.fonts.mono,
+                        fontSize: 15,
+                        fontWeight: "700",
+                        color: amberCellar.colors.onSurface,
+                        ...tabularNums,
+                      }}
+                    >
+                      {money(bottle.consumerPrice)}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            </SurfaceCard>
+          ) : null}
+          <SurfaceCard style={{ padding: 18, gap: 12 }}>
+            <View style={{ gap: 4 }}>
+              <EditorialEyebrow>TASTING NOTES</EditorialEyebrow>
+              <Heading>테이스팅 노트</Heading>
+            </View>
+            <RichContent html={bottle.description} />
+          </SurfaceCard>
+          <SurfaceCard style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
+            {extraRows.map(([label, value], rowIndex) => (
               <View
                 key={label}
                 style={{
                   flexDirection: "row",
                   justifyContent: "space-between",
+                  alignItems: "center",
                   gap: 12,
-                  paddingBottom: 8,
-                  borderBottomWidth: 1,
-                  borderColor: colors.line,
+                  paddingVertical: 12,
+                  borderTopWidth: rowIndex > 0 ? 1 : 0,
+                  borderTopColor: "#53443838",
                 }}
               >
-                <Text style={[styles.muted, { lineHeight: 14 }]}>{label}</Text>
                 <Text
-                  style={[
-                    styles.text,
-                    { flex: 1, textAlign: "right", lineHeight: 14 },
-                  ]}
+                  style={{
+                    fontFamily: "NaviSansMedium",
+                    fontSize: 13,
+                    color: amberCellar.colors.outline,
+                  }}
+                >
+                  {label}
+                </Text>
+                <Text
+                  selectable
+                  style={{
+                    flex: 1,
+                    textAlign: "right",
+                    fontFamily:
+                      label === "캐스크 No."
+                        ? amberCellar.fonts.mono
+                        : "NaviSansMedium",
+                    fontSize: 13.5,
+                    color: amberCellar.colors.onSurface,
+                    ...tabularNums,
+                  }}
                 >
                   {value || "-"}
                 </Text>
               </View>
             ))}
-          </View>
-          <Heading>테이스팅 노트</Heading>
-          <View
-            style={{ borderWidth: 1, borderColor: colors.line, padding: 16 }}
-          >
-            <RichContent html={bottle.description} />
-          </View>
+          </SurfaceCard>
         </View>
       ) : null}
       {expandedImage ? (
@@ -779,6 +1135,7 @@ export function BottleScreen() {
 const brandAssets = [
   {
     name: "위스키내비",
+    en: "WHISKYNAVI",
     match: "위스키내비",
     icon: require("../../../assets/brand/brands/icon-whisky-navi.png"),
     background: require("../../../assets/brand/brands/bg-whiskynavi.png"),
@@ -788,6 +1145,7 @@ const brandAssets = [
   },
   {
     name: "더 위스키테일즈",
+    en: "THE WHISKY TAILS",
     match: "위스키테일즈",
     icon: require("../../../assets/brand/brands/icon-the-whisky-tails.png"),
     background: require("../../../assets/brand/brands/bg-the-whisky-tails.png"),
@@ -797,6 +1155,7 @@ const brandAssets = [
   },
   {
     name: "트레일앤테일",
+    en: "TRAIL & TALE",
     match: "트레일",
     icon: require("../../../assets/brand/brands/icon-trail-and-tail.png"),
     background: require("../../../assets/brand/brands/bg-trail-and-tail.png"),
@@ -806,6 +1165,7 @@ const brandAssets = [
   },
   {
     name: "투게더 인 스피릿",
+    en: "TOGETHER IN SPIRIT",
     match: "투게더",
     icon: require("../../../assets/brand/brands/icon-together-in-spirit.png"),
     background: require("../../../assets/brand/brands/bg-together-in-spirit.png"),
@@ -821,7 +1181,6 @@ export function BrandScreen() {
   });
   const { width: windowWidth } = useWindowDimensions();
   const [gridWidth, setGridWidth] = useState<number>();
-  const [viewportHeight, setViewportHeight] = useState<number>();
   // Screen has 16px side padding; the grid has 8px padding and a 16px gap.
   const cardSize = Math.max(1, ((gridWidth ?? windowWidth - 32) - 32) / 2);
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -829,17 +1188,35 @@ export function BrandScreen() {
   return (
     <Screen
       scrollRef={ref}
-      onViewportLayout={setViewportHeight}
-      contentStyle={{ paddingTop: 0 }}
+      contentStyle={{ paddingTop: 12, gap: 20 }}
       refresh={() => void query.refetch()}
       refreshing={query.isFetching}
     >
-      <View
-        style={{
-          minHeight: viewportHeight,
-          justifyContent: "center",
-        }}
-      >
+      <View style={{ gap: 16 }}>
+        <View style={{ gap: 6, paddingHorizontal: 4 }}>
+          <EditorialEyebrow>HOUSE BRANDS</EditorialEyebrow>
+          <Text
+            style={{
+              fontFamily: "NaviSansBold",
+              fontSize: 22,
+              lineHeight: 30,
+              color: amberCellar.colors.onSurface,
+            }}
+          >
+            위스키내비 하우스 브랜드
+          </Text>
+          <Text
+            style={{
+              fontFamily: "NaviSans",
+              fontSize: 13.5,
+              lineHeight: 20,
+              color: amberCellar.colors.onSurfaceVariant,
+            }}
+          >
+            브랜드 엠블럼을 선택하면 해당 브랜드의 시리즈와 대표 보틀로
+            이동합니다.
+          </Text>
+        </View>
         <View
           onLayout={({ nativeEvent }) => {
             if (nativeEvent.layout.width > 0)
@@ -864,16 +1241,23 @@ export function BrandScreen() {
                   animated: true,
                 })
               }
-              style={{
+              style={({ pressed }) => ({
                 width: cardSize,
                 height: cardSize,
                 flexShrink: 0,
+                borderRadius: amberCellar.radii.lg,
+                borderCurve: "continuous",
                 borderWidth: 1,
-                borderColor: colors.line,
-                backgroundColor: colors.surface,
+                borderColor: pressed
+                  ? "#d98a3c80"
+                  : amberCellar.colors.hairline,
+                backgroundColor: pressed
+                  ? amberCellar.colors.surfaceContainer
+                  : amberCellar.colors.surfaceLow,
                 alignItems: "center",
                 justifyContent: "center",
-              }}
+                opacity: pressed ? 0.88 : 1,
+              })}
             >
               <Image
                 source={item.icon}
@@ -931,32 +1315,79 @@ function BrandSection({
     enabled: Boolean(data?.brand && series?.name),
   });
   return (
-    <View
+    <SurfaceCard
       style={{
         marginHorizontal: -16,
-        paddingVertical: 24,
-        gap: 12,
-        overflow: "hidden",
+        borderRadius: 24,
+        borderColor: "#53443844",
+        paddingVertical: 28,
+        gap: 16,
       }}
     >
       <Image
         source={series?.imgUrl ? { uri: series.imgUrl } : visual.background}
         contentFit="cover"
-        style={[StyleSheet.absoluteFill, { opacity: 0.2 }]}
+        style={[StyleSheet.absoluteFill, { opacity: 0.24 }]}
       />
-      <View style={{ paddingHorizontal: 24, gap: 8, alignItems: "center" }}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={["#131313bf", "#1c1b1bd9", "#131313f2"]}
+        style={StyleSheet.absoluteFill}
+      />
+      <View style={{ paddingHorizontal: 24, gap: 10, alignItems: "center" }}>
+        <View
+          style={{
+            width: 56,
+            height: 56,
+            borderRadius: 16,
+            borderCurve: "continuous",
+            backgroundColor: "#201f1fe6",
+            borderWidth: 1,
+            borderColor: "#53443855",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 8,
+            marginBottom: 2,
+          }}
+        >
+          <Image
+            source={visual.icon}
+            contentFit="contain"
+            style={{ width: "100%", height: "100%" }}
+          />
+        </View>
+        <EditorialEyebrow>{visual.en}</EditorialEyebrow>
         <Text
           style={{
-            ...styles.title,
-            fontSize: 30,
-            fontFamily: "NaviSans",
-            fontWeight: "400",
+            fontFamily: "NaviSansBold",
+            fontSize: 26,
+            lineHeight: 34,
+            color: amberCellar.colors.onSurface,
+            textAlign: "center",
           }}
         >
           {visual.name}
         </Text>
-        <Label muted>{visual.subtitle}</Label>
-        <Text style={[styles.text, { textAlign: "center" }]}>
+        <Text
+          style={{
+            fontFamily: "NaviSansMedium",
+            fontSize: 13,
+            lineHeight: 20,
+            color: amberCellar.colors.secondary,
+            textAlign: "center",
+          }}
+        >
+          {visual.subtitle}
+        </Text>
+        <Text
+          style={[
+            styles.text,
+            {
+              textAlign: "center",
+              color: amberCellar.colors.onSurfaceVariant,
+            },
+          ]}
+        >
           {visual.description}
         </Text>
         {series ? (
@@ -976,7 +1407,7 @@ function BrandSection({
         {data?.series?.map((item) => (
           <Action
             key={item.name}
-            secondary
+            secondary={item.name !== series?.name}
             title={item.name ?? "시리즈"}
             onPress={() => {
               setSelected(item.name ?? undefined);
@@ -1011,15 +1442,25 @@ function BrandSection({
         label={visual.name}
       />
       {data?.brand ? (
-        <View style={{ alignItems: "center" }}>
-          <NavLink
-            href={`/archive?brand=${encodeURIComponent(data.brand)}&series=${encodeURIComponent(series?.name ?? "")}`}
+        <View style={{ alignItems: "center", paddingHorizontal: 24 }}>
+          <View
+            style={{
+              paddingHorizontal: 18,
+              borderRadius: amberCellar.radii.pill,
+              backgroundColor: amberCellar.colors.surfaceContainer,
+              borderWidth: 1,
+              borderColor: "#53443855",
+            }}
           >
-            {series?.name} 제품 보러가기
-          </NavLink>
+            <NavLink
+              href={`/archive?brand=${encodeURIComponent(data.brand)}&series=${encodeURIComponent(series?.name ?? "")}`}
+            >
+              {series?.name} 제품 보러가기
+            </NavLink>
+          </View>
         </View>
       ) : null}
-    </View>
+    </SurfaceCard>
   );
 }
 
@@ -1037,14 +1478,7 @@ function FilterOptions({
   const [open, setOpen] = useState(title === "브랜드");
   const [search, setSearch] = useState("");
   return (
-    <View
-      style={{
-        gap: 0,
-        paddingVertical: 8,
-        borderBottomWidth: 1,
-        borderColor: colors.line,
-      }}
-    >
+    <SurfaceCard style={{ paddingHorizontal: 16, paddingVertical: 6 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${title}${selected.length ? ` (${selected.length})` : ""}`}
@@ -1056,22 +1490,55 @@ function FilterOptions({
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
-          opacity: pressed ? 0.6 : 1,
+          opacity: pressed ? 0.72 : 1,
         })}
       >
-        <Text style={[styles.heading, { fontSize: 16 }]}>{title}</Text>
-        <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-          <Text style={styles.muted}>
-            {selected.length ? `${selected.length}개 선택` : "전체"}
-          </Text>
+        <Text
+          style={{
+            fontFamily: "NaviSansBold",
+            fontSize: 15,
+            lineHeight: 22,
+            color: amberCellar.colors.onSurface,
+          }}
+        >
+          {title}
+        </Text>
+        <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
+          {selected.length > 0 ? (
+            <View
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 3,
+                borderRadius: amberCellar.radii.pill,
+                backgroundColor: "#e0c29124",
+                borderWidth: 1,
+                borderColor: "#e0c29155",
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: amberCellar.fonts.mono,
+                  fontSize: 11,
+                  lineHeight: 15,
+                  fontWeight: "700",
+                  color: amberCellar.colors.secondary,
+                  ...tabularNums,
+                }}
+              >
+                {selected.length}개 선택
+              </Text>
+            </View>
+          ) : (
+            <Text style={[styles.muted, { fontSize: 13 }]}>전체</Text>
+          )}
           <DisclosureIndicator expanded={open}>
-            <ChevronDown color={colors.muted} size={18} />
+            <ChevronDown color={amberCellar.colors.outline} size={18} />
           </DisclosureIndicator>
         </View>
       </Pressable>
       <AnimatedDisclosure
         expanded={open}
-        contentStyle={{ gap: 12, paddingTop: 12 }}
+        contentStyle={{ gap: 12, paddingTop: 10, paddingBottom: 10 }}
       >
         <Field
           label={`${title} 검색`}
@@ -1096,6 +1563,6 @@ function FilterOptions({
             />
           ))}
       </AnimatedDisclosure>
-    </View>
+    </SurfaceCard>
   );
 }

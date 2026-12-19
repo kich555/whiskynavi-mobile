@@ -22,6 +22,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { amberCellar } from "@/constants/amber-cellar";
 import { ImageLightbox } from "./image-lightbox";
 
 export function BrandProductCarousel({
@@ -145,9 +146,13 @@ function Carousel({
             >
               <View
                 style={{
-                  width: index === item ? 24 : 4,
-                  height: 4,
-                  backgroundColor: index === item ? "white" : "#ffffff66",
+                  width: index === item ? 24 : 6,
+                  height: 5,
+                  borderRadius: amberCellar.radii.pill,
+                  backgroundColor:
+                    index === item
+                      ? amberCellar.colors.primaryContainer
+                      : "#a08d7e66",
                 }}
               />
             </Pressable>
@@ -259,10 +264,14 @@ function CarouselCard({
       style={[
         s.card,
         {
-          borderColor: center ? "#ffffff4d" : "#ffffff33",
-          backgroundColor: center ? "#2f3740bf" : "#2a31374d",
-          padding: center ? 20 : Math.abs(position.relative) === 1 ? 16 : 12,
-          boxShadow: "0px 8px 32px #00000066",
+          borderColor: center ? "#d98a3c66" : "#53443844",
+          backgroundColor: center
+            ? amberCellar.colors.surfaceLow
+            : amberCellar.colors.surfaceContainer,
+          padding: center ? 16 : Math.abs(position.relative) === 1 ? 14 : 10,
+          boxShadow: center
+            ? "0px 12px 32px rgba(0, 0, 0, 0.55)"
+            : "0px 6px 20px rgba(0, 0, 0, 0.35)",
         },
         animatedStyle,
       ]}
@@ -309,26 +318,40 @@ function CarouselCard({
   );
 }
 const s = StyleSheet.create({
-  card: { position: "absolute", borderWidth: 1 },
-  picture: { flex: 1, minHeight: 0, marginBottom: 10 },
+  card: {
+    position: "absolute",
+    borderWidth: 1,
+    borderRadius: amberCellar.radii.lg,
+    borderCurve: "continuous",
+    overflow: "hidden",
+  },
+  picture: {
+    flex: 1,
+    minHeight: 0,
+    marginBottom: 10,
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderRadius: 12,
+    borderCurve: "continuous",
+    overflow: "hidden",
+  },
   badge: {
     alignSelf: "flex-start",
     maxWidth: "100%",
     fontFamily: "NaviSansBold",
-    fontSize: 12,
-    lineHeight: 16,
-    color: "#ffffffe6",
-    borderWidth: 1,
-    borderColor: "#ffffff33",
-    backgroundColor: "#ffffff26",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    marginBottom: 8,
+    fontSize: 10.5,
+    lineHeight: 14,
+    color: amberCellar.colors.onSecondary,
+    backgroundColor: "#e0c291eb",
+    borderRadius: amberCellar.radii.pill,
+    overflow: "hidden",
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    marginBottom: 6,
   },
   name: {
-    fontFamily: "NaviSansMedium",
-    fontSize: 14,
-    lineHeight: 20,
-    color: "white",
+    fontFamily: "NaviSansBold",
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: amberCellar.colors.onSurface,
   },
 });
