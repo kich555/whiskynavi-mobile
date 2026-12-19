@@ -1,7 +1,7 @@
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 import { Image } from "expo-image";
 import { useFocusEffect } from "expo-router";
-import { Play, Video, X } from "lucide-react-native";
+import { Play, X } from "lucide-react-native";
 import {
   useCallback,
   useEffect,
@@ -21,6 +21,7 @@ import {
 } from "react-native";
 import { youtubeVideoId } from "@/lib/youtube";
 import { YouTubePlayer } from "./youtube-player";
+import { amberCellar } from "@/constants/amber-cellar";
 import { Action, Heading, Label, colors } from "./ui";
 
 export function HomeVideo({ url }: { url: string }) {
@@ -57,27 +58,36 @@ function VideoCard({ videoId }: { videoId: string }) {
     requestAnimationFrame(() => playRef.current?.focus());
   };
   return (
-    <View style={{ padding: 16, paddingVertical: 24, gap: 16 }}>
+    <View style={{ paddingHorizontal: 16, paddingBottom: 32, gap: 14 }}>
       <View
         style={{
           flexDirection: "row",
-          alignItems: "center",
+          alignItems: "baseline",
           justifyContent: "space-between",
           gap: 12,
         }}
       >
         <Heading>위스키내비 영상</Heading>
-        <Video
-          size={24}
-          color={colors.muted}
+        <Text
+          style={{
+            fontFamily: amberCellar.fonts.display,
+            fontSize: 11,
+            letterSpacing: 1.8,
+            color: amberCellar.colors.outline,
+          }}
           {...decorativeIconAccessibility(Platform.OS)}
-        />
+        >
+          FILM
+        </Text>
       </View>
       <View
         style={{
           overflow: "hidden",
-          borderRadius: 12,
-          backgroundColor: "black",
+          borderRadius: amberCellar.radii.lg,
+          borderCurve: "continuous",
+          borderWidth: 1,
+          borderColor: "#53443840",
+          backgroundColor: amberCellar.colors.surfaceLow,
         }}
       >
         {playing ? (
@@ -170,19 +180,29 @@ function VideoCard({ videoId }: { videoId: string }) {
               </Text>
             )}
             <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                inset: 0,
+                backgroundColor: "#13131359",
+              }}
+            />
+            <View
               style={{
                 width: 64,
                 height: 64,
                 borderRadius: 32,
-                backgroundColor: "#000000b3",
+                backgroundColor: "#2a2a2abf",
+                borderWidth: 1,
+                borderColor: "#d98a3c99",
                 justifyContent: "center",
                 alignItems: "center",
               }}
             >
               <Play
                 size={26}
-                color="white"
-                fill="white"
+                color={amberCellar.colors.primary}
+                fill={amberCellar.colors.primary}
                 style={{ marginLeft: 3 }}
               />
             </View>

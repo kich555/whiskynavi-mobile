@@ -24,7 +24,9 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
-import { Action, Label, Loading, go, styles } from "./ui";
+import { LinearGradient } from "expo-linear-gradient";
+import { amberCellar } from "@/constants/amber-cellar";
+import { Action, EditorialEyebrow, Label, Loading, go, styles } from "./ui";
 
 const INTERVAL = 5000;
 type HomeBannerProps = {
@@ -63,9 +65,11 @@ function BannerPager({ banners, loading, error, retry }: HomeBannerProps) {
   const insets = useSafeAreaInsets();
   const count = banners.length;
   const looping = count > 1;
-  // BrandHeader is 64pt; the hero continues behind the floating tab bar.
-  // Do not cap tall screens or subtract the bottom navigation twice.
-  const bannerHeight = Math.max(1, height - insets.top - 64);
+  // Editorial hero proportion (~54% viewport height, 440–520pt) so NEW ARRIVALS peeks below the fold.
+  const bannerHeight = Math.max(
+    440,
+    Math.min(520, Math.round((height - insets.top - 60) * 0.64)),
+  );
   const current = Math.min(index, Math.max(0, count - 1));
   useFocusEffect(
     useCallback(() => {
@@ -248,10 +252,11 @@ function BannerPager({ banners, loading, error, retry }: HomeBannerProps) {
                 style={{
                   width: width || 1,
                   minHeight: bannerHeight,
-                  paddingVertical: 96,
+                  paddingTop: 56,
+                  paddingBottom: count > 1 ? 64 : 44,
                   paddingHorizontal: 24,
                   alignItems: "center",
-                  justifyContent: "center",
+                  justifyContent: "flex-end",
                 }}
               >
                 <Image
@@ -263,23 +268,35 @@ function BannerPager({ banners, loading, error, retry }: HomeBannerProps) {
                   contentFit="cover"
                   style={StyleSheet.absoluteFill}
                 />
-                <View
-                  style={[
-                    StyleSheet.absoluteFill,
-                    { backgroundColor: "#00000080" },
+                <LinearGradient
+                  pointerEvents="none"
+                  colors={[
+                    "#13131359",
+                    "#131313a3",
+                    amberCellar.colors.surface,
                   ]}
+                  locations={[0, 0.52, 1]}
+                  style={StyleSheet.absoluteFill}
                 />
                 {loading ? (
                   <Loading variant="hero" />
                 ) : (
-                  <View style={{ alignItems: "center", gap: 12 }}>
+                  <View
+                    style={{
+                      alignItems: "center",
+                      gap: 10,
+                      maxWidth: 340,
+                    }}
+                  >
+                    <EditorialEyebrow>INDEPENDENT BOTTLER</EditorialEyebrow>
                     <Text
                       style={{
-                        fontFamily: "NaviSansMedium",
-                        fontSize: 20,
-                        lineHeight: 28,
+                        fontFamily: "NaviSansBold",
+                        fontSize: 24,
+                        lineHeight: 33,
                         textAlign: "center",
-                        color: "white",
+                        color: amberCellar.colors.onSurface,
+                        letterSpacing: -0.3,
                       }}
                     >
                       {banner?.title ?? "위스키를 탐험하는 새로운 방법"}
@@ -288,25 +305,32 @@ function BannerPager({ banners, loading, error, retry }: HomeBannerProps) {
                       <Text
                         style={[
                           styles.text,
-                          { textAlign: "center", color: "#ffffffe6" },
+                          {
+                            fontSize: 13,
+                            lineHeight: 20,
+                            textAlign: "center",
+                            color: amberCellar.colors.onSurfaceVariant,
+                          },
                         ]}
                       >
                         {banner.description}
                       </Text>
                     ) : null}
                     {banner ? (
-                      <Action
-                        title="자세히 보기"
-                        onPress={() => {
-                          if (
-                            banner.link?.startsWith("/") &&
-                            !banner.link.startsWith("//")
-                          )
-                            go(banner.link);
-                          else if (/^https:\/\//.test(banner.link ?? ""))
-                            void Linking.openURL(banner.link!);
-                        }}
-                      />
+                      <View style={{ marginTop: 10 }}>
+                        <Action
+                          title="자세히 보기"
+                          onPress={() => {
+                            if (
+                              banner.link?.startsWith("/") &&
+                              !banner.link.startsWith("//")
+                            )
+                              go(banner.link);
+                            else if (/^https:\/\//.test(banner.link ?? ""))
+                              void Linking.openURL(banner.link!);
+                          }}
+                        />
+                      </View>
                     ) : null}
                   </View>
                 )}
@@ -329,9 +353,10 @@ function BannerPager({ banners, loading, error, retry }: HomeBannerProps) {
         <View
           style={{
             position: "absolute",
-            bottom: Platform.OS === "android" ? 16 : 88 + insets.bottom,
+            bottom: 12,
             alignSelf: "center",
             flexDirection: "row",
+            alignItems: "center",
           }}
         >
           {banners.map((banner, i) => (
@@ -343,7 +368,7 @@ function BannerPager({ banners, loading, error, retry }: HomeBannerProps) {
               aria-pressed={i === current}
               onPress={() => select(i)}
               style={{
-                width: 32,
+                minWidth: 28,
                 height: 44,
                 alignItems: "center",
                 justifyContent: "center",
@@ -351,10 +376,13 @@ function BannerPager({ banners, loading, error, retry }: HomeBannerProps) {
             >
               <View
                 style={{
-                  width: i === current ? 7 : 5,
-                  height: i === current ? 7 : 5,
-                  borderRadius: 4,
-                  backgroundColor: i === current ? "white" : "#ffffff66",
+                  width: i === current ? 20 : 6,
+                  height: 6,
+                  borderRadius: 3,
+                  backgroundColor:
+                    i === current
+                      ? amberCellar.colors.primaryContainer
+                      : "#d8c3b266",
                 }}
               />
             </Pressable>
