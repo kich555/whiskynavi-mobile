@@ -6,6 +6,7 @@ import {
   ShoppingCart,
   Search,
   ChevronDown,
+  ChevronRight,
   ArrowLeft,
 } from "lucide-react-native";
 import { useRef, useState } from "react";
@@ -17,7 +18,14 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
-import { colors, NavLink, Sheet, Photo } from "./ui";
+import {
+  colors,
+  EditorialEyebrow,
+  NavLink,
+  Photo,
+  Sheet,
+  SurfaceCard,
+} from "./ui";
 import type { BottleResponse } from "@/apis/generated/api";
 export const bottleFrame = { borderWidth: 1, borderColor: "#53443840" };
 
@@ -146,23 +154,98 @@ export function BrandHeader() {
         returnFocusRef={menuRef}
         onDismiss={() => setOpen(false)}
       >
-        <View style={{ gap: 4 }}>
+        <View style={{ gap: 20, paddingBottom: 24 }}>
           {[
-            ["/about", "회사소개"],
-            ["/brand", "브랜드"],
-            ["/archive", "아카이브"],
-            ["/stories", "칼럼"],
-            ["/general-items", "일반상품"],
-            ["/ticket-products", "이용권"],
-            ["/smart-order", "스마트오더"],
-            ["/reservation", "예약하기"],
-            ["/board/community", "커뮤니티"],
-            ["/sign-in", "로그인"],
-            ["/terms", "이용약관"],
-          ].map(([href, label]) => (
-            <NavLink key={href} href={href} onPress={() => setOpen(false)}>
-              {label}
-            </NavLink>
+            {
+              eyebrow: "EXPLORE",
+              title: "탐색",
+              items: [
+                ["/brand", "브랜드"],
+                ["/archive", "아카이브"],
+                ["/stories", "칼럼"],
+              ],
+            },
+            {
+              eyebrow: "STORE & RESERVATION",
+              title: "스토어·예약",
+              items: [
+                ["/reservation", "예약하기"],
+                ["/general-items", "일반상품"],
+                ["/ticket-products", "이용권"],
+                ["/smart-order", "스마트오더"],
+              ],
+            },
+            {
+              eyebrow: "COMMUNITY",
+              title: "커뮤니티",
+              items: [["/board/community", "커뮤니티"]],
+            },
+            {
+              eyebrow: "ACCOUNT & INFO",
+              title: "계정·안내",
+              items: [
+                ["/sign-in", "로그인"],
+                ["/about", "회사소개"],
+                ["/terms", "이용약관"],
+              ],
+            },
+          ].map((group) => (
+            <View key={group.title} style={{ gap: 8 }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "baseline",
+                  justifyContent: "space-between",
+                  paddingHorizontal: 4,
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: "NaviSansBold",
+                    fontSize: 13,
+                    lineHeight: 18,
+                    color: amberCellar.colors.onSurfaceVariant,
+                  }}
+                >
+                  {group.title}
+                </Text>
+                <EditorialEyebrow>{group.eyebrow}</EditorialEyebrow>
+              </View>
+              <SurfaceCard>
+                {group.items.map(([href, label], rowIndex) => (
+                  <View
+                    key={href}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      paddingHorizontal: 16,
+                      minHeight: 52,
+                      borderTopWidth: rowIndex > 0 ? 1 : 0,
+                      borderTopColor: "#53443833",
+                    }}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <NavLink href={href} onPress={() => setOpen(false)}>
+                        {label}
+                      </NavLink>
+                    </View>
+                    <View
+                      pointerEvents="none"
+                      accessibilityElementsHidden
+                      importantForAccessibility="no-hide-descendants"
+                      aria-hidden
+                    >
+                      <ChevronRight
+                        size={16}
+                        color={amberCellar.colors.outline}
+                        strokeWidth={1.75}
+                      />
+                    </View>
+                  </View>
+                ))}
+              </SurfaceCard>
+            </View>
           ))}
         </View>
       </Sheet>
