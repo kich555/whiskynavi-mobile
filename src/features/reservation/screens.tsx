@@ -1020,6 +1020,7 @@ function ReservationContent({ related }: { related: boolean }) {
         <View style={{ gap: 8 }}>
           <Text style={reservationStyles.fieldLabel}>픽업 업장 선택</Text>
           <Pressable
+            testID="select-pickup-location"
             accessibilityRole="button"
             accessibilityLabel={
               selectedPickupLocation?.businessName ?? "픽업 업장 선택"

@@ -1,10 +1,13 @@
 appId: ${APP_ID}
 ---
-- openLink: whiskynavi-e2e://sign-in
+- runFlow:
+    file: open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://sign-in
 - tapOn:
     id: field-email
 - inputText: rn@example.test
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: field-password
@@ -12,13 +15,24 @@ appId: ${APP_ID}
 - tapOn:
     id: field-password
 - inputText: mobile-e2e-123
-- hideKeyboard
+- runFlow: hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: action-sign-in
     direction: DOWN
 - tapOn:
     id: action-sign-in
+- repeat:
+    times: 3
+    while:
+      notVisible: 메뉴 열기
+    commands:
+      - tapOn:
+          text: 지금 안 함
+          optional: true
+      - tapOn:
+          text: Not Now
+          optional: true
 - extendedWaitUntil:
     visible: 메뉴 열기
     timeout: 15000

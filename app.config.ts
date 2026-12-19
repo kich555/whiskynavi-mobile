@@ -28,6 +28,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       bundleIdentifier: e2e
         ? "com.whiskynavi.mobile.e2e"
         : "com.whiskynavi.mobile",
+      ...(e2e
+        ? {
+            entitlements: {
+              "keychain-access-groups": [
+                "$(AppIdentifierPrefix)com.whiskynavi.mobile.e2e",
+              ],
+            },
+          }
+        : {}),
       supportsTablet: false,
     },
     android: {

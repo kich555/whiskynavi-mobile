@@ -10,11 +10,17 @@ onFlowComplete:
     visible: WHISKYNAVI
     timeout: 20000
 - assertNotVisible: 로그인이 필요합니다
-- openLink: whiskynavi-e2e://reservation
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://reservation
 - extendedWaitUntil:
     visible: 로그인이 필요합니다
     timeout: 15000
-- openLink: whiskynavi-e2e://shop
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://shop
 - extendedWaitUntil:
     visible: 일반상품
     timeout: 15000

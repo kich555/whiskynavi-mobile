@@ -5,30 +5,82 @@ import {
   readFileSync,
   writeFileSync,
   copyFileSync,
+  cpSync,
   rmSync,
 } from "node:fs";
-import { resolve } from "node:path";
+import { homedir } from "node:os";
+import { delimiter, join, resolve } from "node:path";
 import { digestTree, sourceDigest } from "./e2e-cache.mjs";
 import { nativeReport } from "./native-report.mjs";
-const platform = process.argv[2] ?? "android";
+const args = process.argv.slice(2);
+const platform = args[0] && !args[0].startsWith("-") ? args[0] : "android";
 if (!["android", "ios"].includes(platform))
   throw new Error("Choose android or ios.");
-const buildOnly = process.argv.includes("--build-only");
-if (buildOnly && platform !== "android")
-  throw new Error("Build-only currently supports Android.");
-const buildArch = process.argv
-  .find((arg) => arg.startsWith("--arch="))
-  ?.split("=")[1];
-if (buildOnly && !["x86_64", "arm64-v8a"].includes(buildArch))
-  throw new Error("Build-only requires --arch=x86_64 or --arch=arm64-v8a");
+const buildOnly = args.includes("--build-only");
+const buildArch = args.find((arg) => arg.startsWith("--arch="))?.split("=")[1];
+if (
+  buildOnly &&
+  platform === "android" &&
+  !["x86_64", "arm64-v8a"].includes(buildArch)
+)
+  throw new Error(
+    "Android build-only requires --arch=x86_64 or --arch=arm64-v8a",
+  );
+const flowPatterns = [];
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === "--flow" && args[i + 1]) {
+    flowPatterns.push(...args[++i].split(",").filter(Boolean));
+  } else if (args[i].startsWith("--flow=")) {
+    flowPatterns.push(...args[i].slice("--flow=".length).split(",").filter(Boolean));
+  }
+}
+const allFlows = readdirSync("e2e/maestro")
+  .filter((name) => name.endsWith(".yaml"))
+  .sort()
+  .map((name) => `e2e/maestro/${name}`);
+const flows = flowPatterns.length
+  ? allFlows.filter((flow) =>
+      flowPatterns.some((pattern) => {
+        const normalized = pattern.endsWith(".yaml") ? pattern : `${pattern}.yaml`;
+        return (
+          flow === pattern ||
+          flow === `e2e/maestro/${normalized}` ||
+          flow.includes(pattern)
+        );
+      }),
+    )
+  : allFlows;
+if (!buildOnly && !flows.length)
+  throw new Error(
+    `No Maestro flows matched --flow=${flowPatterns.join(",")}. Available: ${allFlows.join(", ")}`,
+  );
+const maestroBin = join(homedir(), ".maestro", "bin");
 const env = {
   ...process.env,
+  PATH: [maestroBin, process.env.PATH ?? ""].filter(Boolean).join(delimiter),
   APP_VARIANT: "e2e",
   EXPO_PUBLIC_E2E_MODE: "1",
   EXPO_PUBLIC_API_BASE_URL: "http://127.0.0.1:8787",
   CI: "1",
   EXPO_NO_DOTENV: "1",
 };
+const lock = resolve(".e2e-run.lock");
+try {
+  mkdirSync(lock);
+} catch {
+  throw new Error(
+    "Another local E2E run owns .e2e-run.lock. Wait for it to finish. After a crashed process, inspect owner.json before removing the stale lock.",
+  );
+}
+writeFileSync(
+  `${lock}/owner.json`,
+  JSON.stringify({
+    pid: process.pid,
+    platform,
+    startedAt: new Date().toISOString(),
+  }),
+);
+const releaseLock = () => rmSync(lock, { recursive: true, force: true });
 let activeChild;
 async function run(cmd, args, options = {}) {
   activeChild = spawn(cmd, args, {
@@ -48,41 +100,48 @@ async function run(cmd, args, options = {}) {
     );
 }
 function installed(command) {
-  const result = spawnSync(command, ["--version"], { stdio: "ignore" });
+  const result = spawnSync(command, ["--version"], { stdio: "ignore", env });
   return !result.error && result.status === 0;
 }
-if (!buildOnly && !installed("maestro"))
-  throw new Error("Maestro CLI is required. See e2e/README.md.");
-if (platform === "android") {
-  if (!buildOnly && !installed("adb"))
+try {
+  if (!buildOnly && !installed("maestro"))
+    throw new Error("Maestro CLI is required. See e2e/README.md.");
+  if (platform === "android") {
+    if (!buildOnly && !installed("adb"))
+      throw new Error(
+        "Android SDK platform-tools and a running emulator are required.",
+      );
+    if (!buildOnly) await run("adb", ["get-state"]);
+  } else {
+    if (process.platform !== "darwin")
+      throw new Error("iOS simulator tests require macOS with full Xcode.");
+    if (!buildOnly) {
+      const devices = spawnSync(
+        "xcrun",
+        ["simctl", "list", "devices", "booted", "--json"],
+        { encoding: "utf8" },
+      );
+      let available = false;
+      try {
+        available = Object.values(JSON.parse(devices.stdout).devices)
+          .flat()
+          .some((device) => device.state === "Booted" && device.isAvailable);
+      } catch {}
+      if (!available)
+        throw new Error("Boot an available iOS simulator before running E2E.");
+    }
+  }
+  const existing = await fetch("http://127.0.0.1:8787/health", {
+    signal: AbortSignal.timeout(500),
+  }).catch(() => null);
+  if (existing)
     throw new Error(
-      "Android SDK platform-tools and a running emulator are required.",
+      "Port 8787 is already in use. Stop the existing fixture process first.",
     );
-  if (!buildOnly) await run("adb", ["get-state"]);
-} else {
-  if (process.platform !== "darwin")
-    throw new Error("iOS simulator tests require macOS with full Xcode.");
-  const devices = spawnSync(
-    "xcrun",
-    ["simctl", "list", "devices", "booted", "--json"],
-    { encoding: "utf8" },
-  );
-  let available = false;
-  try {
-    available = Object.values(JSON.parse(devices.stdout).devices)
-      .flat()
-      .some((device) => device.state === "Booted" && device.isAvailable);
-  } catch {}
-  if (!available)
-    throw new Error("Boot an available iOS simulator before running E2E.");
+} catch (error) {
+  releaseLock();
+  throw error;
 }
-const existing = await fetch("http://127.0.0.1:8787/health", {
-  signal: AbortSignal.timeout(500),
-}).catch(() => null);
-if (existing)
-  throw new Error(
-    "Port 8787 is already in use. Stop the existing fixture process first.",
-  );
 const server = spawn(process.execPath, ["e2e/fixtures/server.mjs"], {
   stdio: "inherit",
   env,
@@ -182,19 +241,71 @@ try {
       await run("adb", ["install", "-r", apk]);
     }
   } else {
-    await run("npx", ["expo", "prebuild", "--platform", "ios"]);
-    await run("npx", [
-      "expo",
-      "run:ios",
-      "--configuration",
-      "Release",
-      "--no-bundler",
-    ]);
+    mkdirSync("artifacts/native-build", { recursive: true });
+    const appPath = "artifacts/native-build/ios-e2e.app";
+    const stampPath = "artifacts/native-build/ios-stamp.json";
+    const input =
+      sourceDigest() +
+      `ios-sim-${process.arch}` +
+      digestTree("scripts", ["native-e2e.mjs"]);
+    let cached = false;
+    try {
+      const stamp = JSON.parse(readFileSync(stampPath, "utf8"));
+      cached =
+        stamp.input === input &&
+        stamp.output ===
+          digestTree("artifacts/native-build", ["ios-e2e.app"]);
+    } catch {}
+    if (!cached) {
+      await run("npx", ["expo", "prebuild", "--platform", "ios"]);
+      const workspace = readdirSync("ios").find((name) =>
+        name.endsWith(".xcworkspace"),
+      );
+      if (!workspace)
+        throw new Error("iOS workspace not found after expo prebuild.");
+      const scheme = workspace.replace(/\.xcworkspace$/, "");
+      const derived = resolve("artifacts/native-build/ios-derived");
+      const simArch = process.arch === "arm64" ? "arm64" : "x86_64";
+      await run("xcodebuild", [
+        "-workspace",
+        resolve("ios", workspace),
+        "-scheme",
+        scheme,
+        "-configuration",
+        "Release",
+        "-sdk",
+        "iphonesimulator",
+        "-derivedDataPath",
+        derived,
+        `ARCHS=${simArch}`,
+        "ONLY_ACTIVE_ARCH=YES",
+        "CODE_SIGN_IDENTITY=-",
+        "CODE_SIGNING_REQUIRED=NO",
+      ]);
+      const productsDir = join(
+        derived,
+        "Build/Products/Release-iphonesimulator",
+      );
+      const builtApp = readdirSync(productsDir).find((name) =>
+        name.endsWith(".app"),
+      );
+      if (!builtApp)
+        throw new Error("Built iOS simulator .app not found after xcodebuild.");
+      rmSync(appPath, { recursive: true, force: true });
+      cpSync(join(productsDir, builtApp), appPath, { recursive: true });
+      writeFileSync(
+        stampPath,
+        JSON.stringify({
+          input,
+          output: digestTree("artifacts/native-build", ["ios-e2e.app"]),
+        }),
+      );
+    } else console.log("Verified unchanged native iOS E2E .app; reusing build.");
+    if (!buildOnly) {
+      await run("xcrun", ["simctl", "install", "booted", appPath]);
+    }
   }
   mkdirSync("artifacts", { recursive: true });
-  const flows = readdirSync("e2e/maestro")
-    .filter((name) => name.endsWith(".yaml"))
-    .map((name) => `e2e/maestro/${name}`);
   if (!buildOnly) {
     rmSync("artifacts/maestro.xml", { force: true });
     await run("maestro", [
@@ -234,6 +345,8 @@ try {
         startedAt,
         finishedAt: new Date().toISOString(),
         status: success && !interrupted ? "passed" : "failed",
+        partial: flowPatterns.length > 0,
+        selectedFlows: flows,
         sourceFingerprint,
         flowReport,
       },
@@ -247,5 +360,6 @@ try {
   if (platform === "android" && !buildOnly)
     spawnSync("adb", ["reverse", "--remove", "tcp:8787"], { stdio: "ignore" });
   server.kill("SIGTERM");
+  releaseLock();
   if (interrupted) process.exitCode = 1;
 }

@@ -9,7 +9,10 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: WHISKYNAVI
     timeout: 20000
-- openLink: whiskynavi-e2e://shop
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://shop
 - extendedWaitUntil:
     visible: 일반상품
     timeout: 15000

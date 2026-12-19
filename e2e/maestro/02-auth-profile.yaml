@@ -10,7 +10,10 @@ onFlowComplete:
     visible: WHISKYNAVI
     timeout: 20000
 - runFlow: helpers/login.yaml
-- openLink: whiskynavi-e2e://my-page
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://my-page
 - assertVisible: 모바일테스터님
 - assertVisible: rn@example.test
 - takeScreenshot: artifacts/account
