@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { MessageSquare, Ellipsis } from "lucide-react-native";
+import { MessageSquare, Ellipsis, CornerDownRight } from "lucide-react-native";
 import {
   getApiBoardsAnnouncementsAnnouncementid,
   getApiBoardsBoardid,
@@ -25,10 +25,11 @@ import {
 } from "@/apis/generated/api";
 import {
   Action,
+  Badge,
+  EditorialEyebrow,
   Field,
-  colors,
+  FilterChip,
   Heading,
-  Label,
   Loading,
   Message,
   NavLink,
@@ -36,70 +37,39 @@ import {
   RequireAuth,
   Screen,
   Sheet,
+  SurfaceCard,
   confirmAction,
   date,
   styles,
   useTask,
 } from "@/components/native/ui";
+import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import { RichContent } from "@/components/native/rich-content";
 import { Editor } from "@/components/native/editor";
 import { useSession } from "@/lib/providers";
 import { plainText } from "@/lib/content";
 
 export { BoardScreen } from "./board-feed";
+
 function shortDate(value?: string) {
   return value ? value.slice(0, 10).replaceAll("-", ".") : "-";
 }
-const boardStyles = StyleSheet.create({
-  metaText: {
-    fontFamily: "NaviSans",
-    fontSize: 12,
-    lineHeight: 18,
-    color: colors.muted,
-  },
-  comment: {
-    gap: 8,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  original: {
-    padding: 20,
-    gap: 16,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 16,
-  },
-  commentsHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingTop: 28,
-    paddingBottom: 12,
-    borderBottomWidth: 2,
-    borderBottomColor: colors.line,
-  },
-  composer: {
-    backgroundColor: colors.surface,
-    padding: 16,
-    borderRadius: 16,
-    gap: 12,
-    marginTop: 8,
-  },
-});
 
 function Comment({
   comment,
   board,
   postId,
+  postAuthorId,
   userId,
+  depth = 0,
   refresh,
 }: {
   comment: CommentResponse;
   board: string;
   postId: number;
+  postAuthorId?: number;
   userId?: number;
+  depth?: number;
   refresh: () => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -107,13 +77,31 @@ function Comment({
   const [reply, setReply] = useState("");
   const [replyOpen, setReplyOpen] = useState(false);
   const task = useTask();
+  const isPostAuthor =
+    postAuthorId != null && comment.authorId === postAuthorId;
+  const authorName = comment.authorNickname || "작성자";
+  const isReply = depth > 0;
   return (
-    <View style={boardStyles.comment}>
-      <Text style={boardStyles.metaText}>
-        {comment.authorNickname} · {shortDate(comment.createdAt)}
-      </Text>
+    <View style={isReply ? boardStyles.replyCard : boardStyles.commentCard}>
+      <View style={boardStyles.commentHeader}>
+        <View style={boardStyles.commentAuthorRow}>
+          <View style={boardStyles.commentAvatar} accessible={false}>
+            <Text style={boardStyles.commentAvatarInitial}>
+              {Array.from(authorName)[0]}
+            </Text>
+          </View>
+          <Text style={boardStyles.commentAuthor} numberOfLines={1}>
+            {authorName}
+          </Text>
+          {isPostAuthor ? <Badge label="작성자" tone="secondary" /> : null}
+          {comment.authorAdmin ? <Badge label="관리자" tone="primary" /> : null}
+        </View>
+        <Text style={boardStyles.commentDate}>
+          {shortDate(comment.createdAt)}
+        </Text>
+      </View>
       {editing ? (
-        <>
+        <View style={boardStyles.editBlock}>
           <Field
             label="댓글 수정"
             value={text}
@@ -136,100 +124,111 @@ function Comment({
               })
             }
           />
-        </>
+        </View>
       ) : (
-        <Label>{comment.content}</Label>
+        <Text selectable style={boardStyles.commentBody}>
+          {comment.content}
+        </Text>
       )}
-      {userId === comment.authorId ? (
-        <View style={styles.row}>
-          <Action
-            secondary
-            title={editing ? "수정 닫기" : "댓글 수정"}
-            onPress={() => setEditing(!editing)}
-          />
-          <Action
-            secondary
-            title="댓글 삭제"
-            disabled={task.pending}
-            onPress={() =>
-              confirmAction(
-                "댓글 삭제",
-                "댓글을 삭제하시겠습니까?",
-                () =>
-                  void task.run(async () => {
-                    await deleteApiBoardsBoardidPostsPostidCommentsCommentid(
-                      board,
-                      postId,
-                      comment.id!,
-                    );
-                    refresh();
-                  }),
-              )
-            }
-          />
-        </View>
-      ) : null}
-      {comment.replies?.map((item) => (
-        <View
-          key={item.id}
-          style={{
-            paddingLeft: 16,
-            borderLeftWidth: 2,
-            borderLeftColor: colors.line,
-          }}
-        >
-          <Comment
-            comment={item}
-            board={board}
-            postId={postId}
-            userId={userId}
-            refresh={refresh}
-          />
-        </View>
-      ))}
+      <View style={boardStyles.commentFooter}>
+        {userId ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={replyOpen ? "답글 닫기" : "답글 쓰기"}
+            accessibilityState={{ expanded: replyOpen }}
+            aria-expanded={replyOpen}
+            onPress={() => setReplyOpen(!replyOpen)}
+            style={({ pressed }) => [
+              boardStyles.replyToggle,
+              pressed && boardStyles.pressed,
+            ]}
+          >
+            <CornerDownRight size={13} color={amberCellar.colors.secondary} />
+            <Text style={boardStyles.replyToggleText}>
+              {replyOpen ? "답글 닫기" : "답글 쓰기"}
+            </Text>
+          </Pressable>
+        ) : null}
+        {userId === comment.authorId ? (
+          <View style={boardStyles.ownerActions}>
+            <Action
+              secondary
+              size="compact"
+              title={editing ? "수정 닫기" : "댓글 수정"}
+              onPress={() => setEditing(!editing)}
+            />
+            <Action
+              secondary
+              size="compact"
+              title="댓글 삭제"
+              disabled={task.pending}
+              onPress={() =>
+                confirmAction(
+                  "댓글 삭제",
+                  "댓글을 삭제하시겠습니까?",
+                  () =>
+                    void task.run(async () => {
+                      await deleteApiBoardsBoardidPostsPostidCommentsCommentid(
+                        board,
+                        postId,
+                        comment.id!,
+                      );
+                      refresh();
+                    }),
+                )
+              }
+            />
+          </View>
+        ) : null}
+      </View>
       {userId ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={replyOpen ? "답글 닫기" : "답글 쓰기"}
-          accessibilityState={{ expanded: replyOpen }}
-          aria-expanded={replyOpen}
-          onPress={() => setReplyOpen(!replyOpen)}
-          style={{
-            minHeight: 48,
-            justifyContent: "center",
-            alignSelf: "flex-start",
-            minWidth: 48,
-          }}
-        >
-          <Text style={boardStyles.metaText}>
-            {replyOpen ? "답글 닫기" : "답글 쓰기"}
-          </Text>
-        </Pressable>
-      ) : null}
-      {userId ? (
-        <AnimatedDisclosure expanded={replyOpen} contentStyle={{ gap: 8 }}>
-          <Field label="답글" value={reply} onChangeText={setReply} />
-          <Action
-            secondary
-            title="답글 등록"
-            disabled={task.pending || !reply.trim()}
-            onPress={() =>
-              void task.run(async () => {
-                await postApiBoardsBoardidPostsPostidComments(board, postId, {
-                  content: reply,
-                  parentCommentId: comment.id,
-                });
-                setReply("");
-                refresh();
-              })
-            }
-          />
+        <AnimatedDisclosure expanded={replyOpen} contentStyle={{ gap: 10 }}>
+          <View style={boardStyles.replyComposer}>
+            <Field
+              label="답글"
+              placeholder="답글을 입력해 주세요"
+              value={reply}
+              onChangeText={setReply}
+            />
+            <Action
+              secondary
+              title="답글 등록"
+              disabled={task.pending || !reply.trim()}
+              onPress={() =>
+                void task.run(async () => {
+                  await postApiBoardsBoardidPostsPostidComments(board, postId, {
+                    content: reply,
+                    parentCommentId: comment.id,
+                  });
+                  setReply("");
+                  refresh();
+                })
+              }
+            />
+          </View>
         </AnimatedDisclosure>
+      ) : null}
+      {comment.replies && comment.replies.length > 0 ? (
+        <View style={boardStyles.repliesThread}>
+          {comment.replies.map((item) => (
+            <Comment
+              key={item.id}
+              comment={item}
+              board={board}
+              postId={postId}
+              postAuthorId={postAuthorId}
+              userId={userId}
+              depth={depth + 1}
+              refresh={refresh}
+            />
+          ))}
+        </View>
       ) : null}
       <Message error={task.error} />
     </View>
   );
 }
+
 export function PostScreen({
   board,
   announcement = false,
@@ -279,9 +278,26 @@ export function PostScreen({
     void postApiBoardsBoardidPostsPostidViews(board, id).catch(() => {});
   }, [board, id, announcement, valid]);
   const post = query.data;
+  const postAuthorId = post && "authorId" in post ? post.authorId : undefined;
+  const postAuthorName =
+    post && "authorNickname" in post && post.authorNickname
+      ? post.authorNickname
+      : "위스키내비";
+  const postAuthorAdmin =
+    Boolean(announcement) ||
+    Boolean(post && "authorAdmin" in post && post.authorAdmin);
+  const postCategoryLabel = announcement
+    ? "공지사항"
+    : post && "postType" in post && post.postType?.name
+      ? post.postType.name
+      : board === "news"
+        ? "위스키 소식"
+        : "커뮤니티";
+  const commentCount = comments.data?.data.length ?? 0;
   return (
     <InfiniteList
       compact
+      rowGap={10}
       title={announcement ? "공지사항" : "게시글"}
       intro={<View />}
       items={!announcement ? (comments.data?.data ?? []) : []}
@@ -297,7 +313,7 @@ export function PostScreen({
       endText=""
       emptyText={post && !announcement ? "첫 댓글을 남겨보세요." : ""}
       header={
-        <View style={{ gap: 16 }}>
+        <View style={boardStyles.detailHeader}>
           <NavLink
             href={board === "global" ? "/notices" : `/board/${board}`}
             dismissTo
@@ -307,26 +323,11 @@ export function PostScreen({
           {query.isLoading ? <Loading variant="article" /> : null}
           {post ? (
             <View testID="post-original" style={boardStyles.original}>
-              <Text accessibilityRole="header" style={styles.title}>
-                {post.title}
-              </Text>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 8,
-                }}
-              >
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text
-                    style={[styles.muted, { fontSize: 12, lineHeight: 18 }]}
-                  >
-                    {"authorNickname" in post
-                      ? post.authorNickname
-                      : "위스키내비"}{" "}
-                    · {date(post.createdAt)}
-                  </Text>
-                </View>
+              <View style={boardStyles.originalTopRow}>
+                <Badge
+                  label={postCategoryLabel}
+                  tone={announcement ? "primary" : "secondary"}
+                />
                 {!announcement &&
                 me.data?.data.roles?.some((role) =>
                   ["ROLE_ADMIN", "ROLE_SUPER_ADMIN"].includes(role),
@@ -336,17 +337,43 @@ export function PostScreen({
                   </View>
                 ) : null}
               </View>
-              <RichContent html={post.content} />
+              <Text accessibilityRole="header" style={boardStyles.postTitle}>
+                {post.title}
+              </Text>
+              <View style={boardStyles.postMetaBar}>
+                <View style={boardStyles.postAvatar} accessible={false}>
+                  <Text style={boardStyles.postAvatarInitial}>
+                    {Array.from(postAuthorName)[0]}
+                  </Text>
+                </View>
+                <View style={boardStyles.postMetaInfo}>
+                  <View style={boardStyles.postAuthorLine}>
+                    <Text style={boardStyles.postAuthorName}>
+                      {postAuthorName}
+                    </Text>
+                    {postAuthorAdmin ? (
+                      <Badge label="관리자" tone="primary" />
+                    ) : null}
+                  </View>
+                  <Text style={boardStyles.postDate}>
+                    {date(post.createdAt)}
+                  </Text>
+                </View>
+              </View>
+              <View style={boardStyles.postBody}>
+                <RichContent html={post.content} />
+              </View>
               {!announcement &&
               me.data?.data.id &&
-              "authorId" in post &&
-              me.data.data.id === post.authorId ? (
-                <>
+              postAuthorId != null &&
+              me.data.data.id === postAuthorId ? (
+                <View style={boardStyles.postOwnerBar}>
                   <NavLink href={`/board/${board}/posts/${id}/edit`}>
                     게시글 수정
                   </NavLink>
                   <Action
                     secondary
+                    size="compact"
                     title="게시글 삭제"
                     disabled={task.pending}
                     onPress={() =>
@@ -364,14 +391,23 @@ export function PostScreen({
                       )
                     }
                   />
-                </>
+                </View>
               ) : null}
             </View>
           ) : null}
           {!announcement && post ? (
             <View testID="comments-section" style={boardStyles.commentsHeader}>
-              <MessageSquare size={18} color={colors.text} />
-              <Heading>댓글 {comments.data?.data.length ?? 0}</Heading>
+              <MessageSquare
+                size={18}
+                color={amberCellar.colors.primaryContainer}
+              />
+              <Text
+                accessibilityRole="header"
+                style={boardStyles.commentsHeading}
+              >
+                댓글{" "}
+                <Text style={boardStyles.commentsCount}>{commentCount}</Text>
+              </Text>
             </View>
           ) : null}
           <Message error={comments.error} />
@@ -382,6 +418,7 @@ export function PostScreen({
           comment={item}
           board={board}
           postId={id}
+          postAuthorId={postAuthorId}
           userId={me.data?.data.id}
           refresh={refresh}
         />
@@ -394,6 +431,7 @@ export function PostScreen({
                 <>
                   <Field
                     label="댓글 내용"
+                    placeholder="위스키 이야기를 함께 나눠보세요"
                     multiline
                     value={comment}
                     onChangeText={setComment}
@@ -417,7 +455,12 @@ export function PostScreen({
                   />
                 </>
               ) : (
-                <NavLink href="/sign-in">로그인하고 댓글 쓰기</NavLink>
+                <View style={boardStyles.guestPrompt}>
+                  <Text style={boardStyles.guestPromptText}>
+                    로그인하면 댓글과 답글을 남길 수 있어요.
+                  </Text>
+                  <NavLink href="/sign-in">로그인하고 댓글 쓰기</NavLink>
+                </View>
               )}
             </View>
           ) : null}
@@ -449,33 +492,50 @@ function PostForm({ board, post }: { board: string; post?: PostResponse }) {
     );
   return (
     <Screen title={post ? "게시글 수정" : "글쓰기"}>
+      <EditorialEyebrow>{post ? "EDIT POST" : "NEW POST"}</EditorialEyebrow>
       <Message error={me.error ?? info.error ?? task.error} />
       {restricted ? (
-        <Label>
-          현재 글 작성이 제한되었습니다.{" "}
-          {me.data?.data.postCreationRestrictionReason}
-        </Label>
+        <View style={boardStyles.warningBanner}>
+          <Text style={boardStyles.warningText}>
+            현재 글 작성이 제한되었습니다.{" "}
+            {me.data?.data.postCreationRestrictionReason}
+          </Text>
+        </View>
       ) : null}
       {!owner && me.data ? (
-        <Label>본인의 게시글만 수정할 수 있습니다.</Label>
+        <View style={boardStyles.warningBanner}>
+          <Text style={boardStyles.warningText}>
+            본인의 게시글만 수정할 수 있습니다.
+          </Text>
+        </View>
       ) : null}
-      <Field
-        label="제목"
-        value={title}
-        maxLength={200}
-        onChangeText={setTitle}
-      />
-      <View style={styles.row}>
-        {info.data?.data.postTypes?.map((item) => (
-          <Action
-            key={item.code}
-            secondary={item.code !== type}
-            title={item.name ?? item.code ?? "분류"}
-            onPress={() => setType(item.code)}
-          />
-        ))}
-      </View>
-      <Editor initial={post?.content} onChange={setContent} />
+      <SurfaceCard style={boardStyles.formCard}>
+        <Field
+          label="제목"
+          placeholder="제목을 입력해 주세요"
+          value={title}
+          maxLength={200}
+          onChangeText={setTitle}
+        />
+        {info.data?.data.postTypes?.length ? (
+          <View style={boardStyles.categoryBlock}>
+            <Text style={boardStyles.sectionLabel}>카테고리</Text>
+            <View style={styles.row}>
+              {info.data.data.postTypes.map((item) => (
+                <FilterChip
+                  key={item.code}
+                  selected={item.code === type}
+                  label={item.name ?? item.code ?? "분류"}
+                  onPress={() => setType(item.code)}
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
+      </SurfaceCard>
+      <SurfaceCard style={boardStyles.formCard}>
+        <Editor initial={post?.content} onChange={setContent} />
+      </SurfaceCard>
       <Action
         title="저장"
         disabled={
@@ -508,6 +568,7 @@ function PostForm({ board, post }: { board: string; post?: PostResponse }) {
     </Screen>
   );
 }
+
 export function PostEditorScreen({
   board,
   edit = false,
@@ -567,13 +628,16 @@ function AdminActions({ board, post }: { board: string; post: PostResponse }) {
           height: 44,
           alignItems: "center",
           justifyContent: "center",
-          borderRadius: 8,
+          borderRadius: amberCellar.radii.pill,
+          backgroundColor: amberCellar.colors.surfaceContainer,
           borderWidth: 1,
-          borderColor: focused ? colors.text : "transparent",
-          opacity: pressed ? 0.55 : 1,
+          borderColor: focused
+            ? amberCellar.colors.primary
+            : amberCellar.colors.hairline,
+          opacity: pressed ? 0.65 : 1,
         })}
       >
-        <Ellipsis size={22} color={colors.muted} />
+        <Ellipsis size={20} color={amberCellar.colors.onSurfaceVariant} />
       </Pressable>
       <Sheet
         visible={open}
@@ -640,3 +704,271 @@ function AdminActions({ board, post }: { board: string; post: PostResponse }) {
     </>
   );
 }
+
+const boardStyles = StyleSheet.create({
+  detailHeader: {
+    gap: 12,
+    paddingBottom: 6,
+  },
+  original: {
+    padding: 20,
+    gap: 16,
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
+    borderRadius: amberCellar.radii.xl,
+    borderCurve: "continuous",
+  },
+  originalTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  postTitle: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 22,
+    lineHeight: 32,
+    color: amberCellar.colors.onSurface,
+  },
+  postMetaBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#53443840",
+  },
+  postAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  postAvatarInitial: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 13,
+    color: amberCellar.colors.secondary,
+  },
+  postMetaInfo: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  postAuthorLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  postAuthorName: {
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: amberCellar.colors.onSurface,
+  },
+  postDate: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 11,
+    lineHeight: 16,
+    color: amberCellar.colors.outline,
+    ...tabularNums,
+  },
+  postBody: {
+    paddingVertical: 2,
+  },
+  postOwnerBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 12,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: "#53443840",
+  },
+  commentsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 12,
+    paddingTop: 16,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: amberCellar.colors.hairline,
+  },
+  commentsHeading: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 17,
+    lineHeight: 24,
+    color: amberCellar.colors.onSurface,
+  },
+  commentsCount: {
+    fontFamily: amberCellar.fonts.mono,
+    color: amberCellar.colors.primaryContainer,
+    ...tabularNums,
+  },
+  commentCard: {
+    padding: 16,
+    gap: 10,
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderRadius: amberCellar.radii.lg,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: "#53443840",
+  },
+  replyCard: {
+    padding: 14,
+    gap: 8,
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    borderLeftWidth: 2,
+    borderLeftColor: amberCellar.colors.outlineVariant,
+  },
+  repliesThread: {
+    marginTop: 4,
+    paddingLeft: 10,
+    gap: 8,
+  },
+  commentHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  commentAuthorRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  commentAvatar: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: amberCellar.colors.surfaceHigh,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  commentAvatarInitial: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 11,
+    color: amberCellar.colors.secondary,
+  },
+  commentAuthor: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 13,
+    lineHeight: 18,
+    color: amberCellar.colors.onSurface,
+    flexShrink: 1,
+  },
+  commentDate: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 11,
+    lineHeight: 16,
+    color: amberCellar.colors.outline,
+    flexShrink: 0,
+    ...tabularNums,
+  },
+  commentBody: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 14,
+    lineHeight: 22,
+    color: amberCellar.colors.onSurface,
+  },
+  commentFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  replyToggle: {
+    minHeight: 44,
+    minWidth: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    alignSelf: "flex-start",
+  },
+  replyToggleText: {
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 12,
+    lineHeight: 18,
+    color: amberCellar.colors.secondary,
+  },
+  ownerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  editBlock: {
+    gap: 10,
+  },
+  replyComposer: {
+    gap: 10,
+    paddingTop: 6,
+  },
+  composer: {
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
+    padding: 16,
+    borderRadius: amberCellar.radii.xl,
+    borderCurve: "continuous",
+    gap: 12,
+    marginTop: 6,
+  },
+  guestPrompt: {
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: "#53443840",
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    alignItems: "center",
+    gap: 4,
+  },
+  guestPromptText: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 13,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurfaceVariant,
+    textAlign: "center",
+  },
+  formCard: {
+    padding: 18,
+    gap: 16,
+  },
+  categoryBlock: {
+    gap: 10,
+  },
+  sectionLabel: {
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: amberCellar.colors.outline,
+  },
+  warningBanner: {
+    backgroundColor: "#93000a33",
+    borderWidth: 1,
+    borderColor: "#ffb4ab55",
+    borderRadius: amberCellar.radii.md,
+    padding: 14,
+  },
+  warningText: {
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 13,
+    lineHeight: 20,
+    color: amberCellar.colors.error,
+  },
+  pressed: { opacity: 0.7 },
+});
