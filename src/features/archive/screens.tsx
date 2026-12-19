@@ -10,7 +10,13 @@ import { BrandProductCarousel } from "@/components/native/brand-product-carousel
 import { HomeBanner } from "@/components/native/home-banner";
 import type { ComponentRef } from "react";
 import { useInfiniteFeed } from "@/lib/infinite-feed";
-import { ArrowLeft, Search } from "lucide-react-native";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronRight,
+  Search,
+} from "lucide-react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
@@ -38,6 +44,7 @@ import {
   getApiV2BottlesParameters,
   type GetApiV2BottlesParams,
 } from "@/apis/generated/api";
+import { amberCellar } from "@/constants/amber-cellar";
 import {
   colors,
   ChoiceRow,
@@ -52,6 +59,7 @@ import {
   InfiniteList,
   Screen,
   Sheet,
+  TonalPillButton,
   go,
   money,
   styles,
@@ -78,6 +86,20 @@ export function HomeScreen() {
     queryFn: () => getApiKvStore("youtube_embed_url"),
   });
   const { fontScale } = useWindowDimensions();
+  const bottles = bottlesQuery.data?.data.content ?? [];
+  const isSingleColumn = fontScale > 1.3;
+  const bottleRows = isSingleColumn
+    ? bottles.map((bottle) => [bottle])
+    : Array.from({ length: Math.ceil(bottles.length / 2) }, (_, idx) =>
+        bottles.slice(idx * 2, idx * 2 + 2),
+      );
+  const quickLinks = [
+    ["브랜드", "OUR BRANDS", "/brand"],
+    ["아카이브", "ARCHIVE", "/archive"],
+    ["예약하기", "RESERVATION", "/reservation"],
+    ["커뮤니티", "COMMUNITY", "/board/community"],
+  ] as const;
+  const quickRows = [quickLinks.slice(0, 2), quickLinks.slice(2, 4)];
   return (
     <Screen
       extendBehindTabBar
@@ -99,10 +121,64 @@ export function HomeScreen() {
         error={bannersQuery.isError}
         retry={() => void bannersQuery.refetch()}
       />
-      <View style={{ padding: 16, paddingVertical: 24, gap: 16 }}>
-        <Heading>NEW ARRIVALS</Heading>
+      <View
+        style={{
+          paddingHorizontal: 16,
+          paddingTop: 24,
+          paddingBottom: 32,
+          gap: 16,
+        }}
+      >
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "baseline",
+            justifyContent: "space-between",
+          }}
+        >
+          <Text
+            accessibilityRole="header"
+            style={{
+              fontFamily: amberCellar.fonts.display,
+              fontSize: 20,
+              lineHeight: 26,
+              fontWeight: "700",
+              letterSpacing: 0.8,
+              color: amberCellar.colors.onSurface,
+            }}
+          >
+            NEW ARRIVALS
+          </Text>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="아카이브 전체 보기"
+            onPress={() => go("/archive")}
+            style={({ pressed }) => ({
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 2,
+              minHeight: 36,
+              paddingLeft: 8,
+              opacity: pressed ? 0.65 : 1,
+            })}
+          >
+            <Text
+              style={{
+                fontFamily: "NaviSansMedium",
+                fontSize: 12,
+                color: amberCellar.colors.onSurfaceVariant,
+              }}
+            >
+              전체 보기
+            </Text>
+            <ChevronRight
+              size={14}
+              color={amberCellar.colors.onSurfaceVariant}
+            />
+          </Pressable>
+        </View>
         {bottlesQuery.isPending ? (
-          <Loading variant="cards" columns={fontScale > 1.3 ? 1 : 2} />
+          <Loading variant="cards" columns={isSingleColumn ? 1 : 2} />
         ) : null}
         {bottlesQuery.isError ? (
           <View style={{ gap: 12 }}>
@@ -114,53 +190,94 @@ export function HomeScreen() {
             />
           </View>
         ) : null}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-          {bottlesQuery.data?.data.content?.map((bottle) => (
-            <View
-              key={bottle.id}
-              style={{ width: fontScale > 1.3 ? "100%" : "48.3%" }}
-            >
-              <BottleCard bottle={bottle} />
-            </View>
-          ))}
+        {bottleRows.length > 0 ? (
+          <View style={{ gap: 14 }}>
+            {bottleRows.map((row, rowIndex) => (
+              <View
+                key={row[0]?.id ?? rowIndex}
+                style={{ flexDirection: "row", gap: 12 }}
+              >
+                {row.map((bottle) => (
+                  <View key={bottle.id} style={{ flex: 1 }}>
+                    <BottleCard bottle={bottle} />
+                  </View>
+                ))}
+                {!isSingleColumn && row.length === 1 ? (
+                  <View style={{ flex: 1 }} />
+                ) : null}
+              </View>
+            ))}
+          </View>
+        ) : null}
+        <View style={{ marginTop: 4 }}>
+          <TonalPillButton
+            title="전체 제품 보기"
+            onPress={() => go("/archive")}
+            trailing={
+              <ArrowRight size={15} color={amberCellar.colors.onSurface} />
+            }
+          />
         </View>
-        <Action title="전체 제품 보기" onPress={() => go("/archive")} />
       </View>
-      <View
-        style={{
-          padding: 16,
-          paddingVertical: 24,
-          flexDirection: "row",
-          flexWrap: "wrap",
-          gap: 12,
-        }}
-      >
-        {[
-          ["OUR BRANDS", "/brand"],
-          ["ARCHIVE", "/archive"],
-          ["RESERVATION", "/reservation"],
-          ["COMMUNITY", "/board/community"],
-        ].map(([title, path]) => (
-          <Pressable
-            key={path}
-            accessibilityRole="link"
-            onPress={() => go(path)}
-            style={{
-              width: "48.3%",
-              aspectRatio: 1,
-              borderWidth: 1,
-              borderColor: "#ffffff26",
-              borderRadius: 16,
-              backgroundColor: "#ffffff08",
-              padding: 16,
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 24,
-            }}
-          >
-            <Text style={{ ...styles.heading, fontSize: 14 }}>{title}</Text>
-            <Label muted>바로가기</Label>
-          </Pressable>
+      <View style={{ paddingHorizontal: 16, paddingBottom: 32, gap: 12 }}>
+        {quickRows.map((row, rowIndex) => (
+          <View key={rowIndex} style={{ flexDirection: "row", gap: 12 }}>
+            {row.map(([koreanLabel, title, path]) => (
+              <Pressable
+                key={path}
+                accessibilityRole="link"
+                accessibilityLabel={`${koreanLabel} (${title}) 바로가기`}
+                onPress={() => go(path)}
+                style={({ pressed }) => ({
+                  flex: 1,
+                  minHeight: 112,
+                  borderWidth: 1,
+                  borderColor: "#5344384d",
+                  borderRadius: amberCellar.radii.lg,
+                  borderCurve: "continuous",
+                  backgroundColor: pressed
+                    ? amberCellar.colors.surfaceContainer
+                    : amberCellar.colors.surfaceLow,
+                  padding: 16,
+                  justifyContent: "space-between",
+                  opacity: pressed ? 0.9 : 1,
+                })}
+              >
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "flex-start",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontFamily: "NaviSansMedium",
+                      fontSize: 12,
+                      color: amberCellar.colors.secondary,
+                    }}
+                  >
+                    {koreanLabel}
+                  </Text>
+                  <ArrowUpRight
+                    size={17}
+                    color={amberCellar.colors.onSurfaceVariant}
+                  />
+                </View>
+                <Text
+                  style={{
+                    fontFamily: amberCellar.fonts.display,
+                    fontSize: 16,
+                    fontWeight: "700",
+                    letterSpacing: 0.6,
+                    color: amberCellar.colors.onSurface,
+                  }}
+                >
+                  {title}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
         ))}
       </View>
       {youtubeQuery.isLoading ? (
@@ -183,21 +300,43 @@ export function HomeScreen() {
       ) : null}
       <View
         style={{
-          padding: 24,
+          paddingHorizontal: 24,
+          paddingTop: 28,
+          paddingBottom: 32,
+          alignItems: "center",
           gap: 8,
           borderTopWidth: 1,
-          borderColor: colors.line,
+          borderColor: "#53443838",
         }}
       >
         <Image
           source={require("../../../assets/brand/logo.png")}
           contentFit="contain"
-          style={{ width: 150, height: 36 }}
+          style={{ width: 112, height: 24 }}
         />
-        <Label muted>대한민국 최초의 독립병입 브랜드</Label>
-        <View style={styles.row}>
+        <Text
+          style={{
+            fontFamily: "NaviSans",
+            fontSize: 12,
+            lineHeight: 18,
+            color: amberCellar.colors.onSurfaceVariant,
+          }}
+        >
+          대한민국 최초의 독립병입 브랜드
+        </Text>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 10,
+            marginTop: 4,
+          }}
+        >
           <NavLink href="/about">회사소개</NavLink>
+          <Text style={{ color: amberCellar.colors.outline }}>·</Text>
           <NavLink href="/board/community">커뮤니티</NavLink>
+          <Text style={{ color: amberCellar.colors.outline }}>·</Text>
           <NavLink href="/terms">이용약관</NavLink>
         </View>
       </View>
@@ -713,41 +852,41 @@ export function BrandScreen() {
             padding: 8,
           }}
         >
-        {brandAssets.map((item) => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={item.name}
-            testID={`brand-shortcut-${item.match}`}
-            key={item.name}
-            onPress={() =>
-              ref.current?.scrollTo({
-                y: positions.current[item.name] ?? 0,
-                animated: true,
-              })
-            }
-            style={{
-              width: cardSize,
-              height: cardSize,
-              flexShrink: 0,
-              borderWidth: 1,
-              borderColor: colors.line,
-              backgroundColor: colors.surface,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Image
-              source={item.icon}
-              contentFit="contain"
-              contentPosition="center"
+          {brandAssets.map((item) => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={item.name}
+              testID={`brand-shortcut-${item.match}`}
+              key={item.name}
+              onPress={() =>
+                ref.current?.scrollTo({
+                  y: positions.current[item.name] ?? 0,
+                  animated: true,
+                })
+              }
               style={{
-                width: cardSize * 0.68,
-                height: cardSize * 0.65,
+                width: cardSize,
+                height: cardSize,
                 flexShrink: 0,
+                borderWidth: 1,
+                borderColor: colors.line,
+                backgroundColor: colors.surface,
+                alignItems: "center",
+                justifyContent: "center",
               }}
-            />
-          </Pressable>
-        ))}
+            >
+              <Image
+                source={item.icon}
+                contentFit="contain"
+                contentPosition="center"
+                style={{
+                  width: cardSize * 0.68,
+                  height: cardSize * 0.65,
+                  flexShrink: 0,
+                }}
+              />
+            </Pressable>
+          ))}
         </View>
       </View>
       <Message error={query.error} />
