@@ -1,13 +1,31 @@
 import { AccountSection, accountUI } from "@/components/native/account";
+import { amberCellar, tabularNums } from "@/constants/amber-cellar";
+import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 import { useInfiniteFeed } from "@/lib/infinite-feed";
 import { EmptyState } from "@/components/native/empty-state";
 import { statusLabel } from "@/lib/status-label";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { ArrowLeft } from "lucide-react-native";
+import {
+  ArrowLeft,
+  CalendarClock,
+  CheckCircle2,
+  MapPin,
+  Pencil,
+  ShieldCheck,
+  Store,
+  Trash2,
+} from "lucide-react-native";
 import {
   getApiBottlesReservationsNotices,
   getApiBottlesReservationsNoticesRecentEnded,
@@ -27,9 +45,11 @@ import {
 } from "@/apis/generated/api";
 import {
   Action,
+  Badge,
+  EditorialEyebrow,
   Sheet,
+  SurfaceCard,
   SurfaceLink,
-  colors,
   Gallery,
   Photo,
   Heading,
@@ -99,12 +119,13 @@ export function ReservationsScreen() {
       }
       {...query.feed}
       columns={fontScale > 1.3 ? 1 : 2}
-      columnGap={20}
+      columnGap={14}
       header={
-        <View style={{ paddingTop: 12, paddingBottom: 8 }}>
+        <View style={reservationStyles.listHeader}>
+          <EditorialEyebrow>BOTTLE RESERVATIONS</EditorialEyebrow>
           <Text
             accessibilityRole="header"
-            style={[styles.heading, { fontSize: 20 }]}
+            style={[styles.heading, { fontSize: 22, lineHeight: 30 }]}
           >
             현재 진행 중인 예약
           </Text>
@@ -131,19 +152,24 @@ export function ReservationsScreen() {
             />
           ) : null}
           {recent.data?.data.length ? (
-            <>
-              <Heading>종료된 예약</Heading>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 20 }}>
+            <View style={{ gap: 14 }}>
+              <View style={{ gap: 4 }}>
+                <EditorialEyebrow color={amberCellar.colors.outline}>
+                  PAST RELEASES
+                </EditorialEyebrow>
+                <Heading>종료된 예약</Heading>
+              </View>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14 }}>
                 {recent.data.data.map((item) => (
                   <View
                     key={item.id}
-                    style={{ width: fontScale > 1.3 ? "100%" : "47%" }}
+                    style={{ width: fontScale > 1.3 ? "100%" : "47.5%" }}
                   >
                     <ReservationCard notice={item} ended />
                   </View>
                 ))}
               </View>
-            </>
+            </View>
           ) : null}
         </View>
       }
@@ -152,68 +178,298 @@ export function ReservationsScreen() {
   );
 }
 const reservationStyles = StyleSheet.create({
+  listHeader: {
+    paddingTop: 12,
+    paddingBottom: 10,
+    gap: 4,
+  },
   card: {
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: "#53443840",
+    borderRadius: amberCellar.radii.lg,
+    borderCurve: "continuous",
+    overflow: "hidden",
+    backgroundColor: amberCellar.colors.surfaceLow,
+  },
+  endedCard: {
+    backgroundColor: "#171616",
+    borderColor: "#53443830",
+    opacity: 0.85,
+  },
+  thumbnail: {
+    aspectRatio: 1,
     padding: 10,
-    paddingBottom: 8,
-    gap: 8,
+    backgroundColor: amberCellar.colors.surfaceContainer,
+  },
+  endedThumbnail: {
+    backgroundColor: amberCellar.colors.surfaceLow,
+  },
+  cardBody: {
+    padding: 12,
+    gap: 6,
   },
   brand: {
-    fontFamily: "NaviSansMedium",
-    fontSize: 12,
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 11,
     lineHeight: 16,
-    color: colors.muted,
+    color: amberCellar.colors.outline,
   },
   name: {
-    fontFamily: "NaviSansMedium",
+    fontFamily: amberCellar.fonts.bold,
     fontSize: 14,
     lineHeight: 20,
-    color: colors.text,
+    color: amberCellar.colors.onSurface,
+  },
+  bottleName: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 12,
+    lineHeight: 18,
+    color: amberCellar.colors.onSurfaceVariant,
+  },
+  priceText: {
+    fontFamily: amberCellar.fonts.mono,
+    fontWeight: "700",
+    fontSize: 14,
+    lineHeight: 20,
+    color: amberCellar.colors.secondary,
+    ...tabularNums,
+  },
+  qtyText: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 12,
+    lineHeight: 18,
+    color: amberCellar.colors.onSurfaceVariant,
+    ...tabularNums,
+  },
+  scheduleText: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 11,
+    lineHeight: 16,
+    ...tabularNums,
   },
   badge: {
     paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingVertical: 3,
+    borderRadius: amberCellar.radii.pill,
     alignSelf: "flex-start",
   },
   badgeText: {
-    fontFamily: "NaviSansMedium",
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.text,
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 11,
+    lineHeight: 15,
   },
-  detail: {
-    padding: 16,
-    gap: 24,
+  detailWrap: {
+    gap: 16,
+  },
+  heroFrame: {
+    borderRadius: amberCellar.radii.xl,
+    borderCurve: "continuous",
+    overflow: "hidden",
+    backgroundColor: amberCellar.colors.surfaceContainer,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: "#ffffff0d",
+    borderColor: amberCellar.colors.hairline,
+  },
+  detailCard: {
+    padding: 20,
+    gap: 16,
   },
   info: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: 16,
-    paddingBottom: 8,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: colors.line,
+    borderBottomColor: amberCellar.colors.hairline,
   },
-  timer: { padding: 12, borderWidth: 1, gap: 8 },
+  infoLabel: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 13,
+    lineHeight: 19,
+    color: amberCellar.colors.outline,
+  },
+  infoValue: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 14,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurface,
+    textAlign: "right",
+    ...tabularNums,
+  },
+  eligibilityBox: {
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
+    padding: 14,
+    gap: 8,
+  },
+  eligibilityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    flexWrap: "wrap",
+  },
+  eligibilityRole: {
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 13,
+    lineHeight: 19,
+    color: amberCellar.colors.onSurface,
+  },
+  eligibilityDate: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 12,
+    lineHeight: 18,
+    color: amberCellar.colors.secondary,
+    ...tabularNums,
+  },
+  timer: {
+    padding: 16,
+    borderWidth: 1,
+    borderRadius: amberCellar.radii.lg,
+    borderCurve: "continuous",
+    gap: 8,
+  },
+  timerHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  timerCountdown: {
+    fontFamily: amberCellar.fonts.mono,
+    fontWeight: "700",
+    fontSize: 18,
+    lineHeight: 26,
+    color: amberCellar.colors.onSurface,
+    textAlign: "right",
+    ...tabularNums,
+  },
+  formCard: {
+    padding: 20,
+    gap: 14,
+  },
+  pickupAddressBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    padding: 12,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
+  },
+  appliedCard: {
+    padding: 20,
+    gap: 14,
+    borderRadius: amberCellar.radii.lg,
+    borderCurve: "continuous",
+    backgroundColor: "#62d5f012",
+    borderWidth: 1,
+    borderColor: "#62d5f048",
+  },
+  appliedHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    flexWrap: "wrap",
+  },
+  appliedSummaryInset: {
+    padding: 14,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
+    gap: 8,
+  },
+  appliedQtyText: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 15,
+    lineHeight: 22,
+    color: amberCellar.colors.onSurface,
+    ...tabularNums,
+  },
+  cancelButton: {
+    minHeight: 50,
+    borderRadius: amberCellar.radii.pill,
+    borderCurve: "continuous",
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: "#ffb4ab14",
+    borderWidth: 1,
+    borderColor: "#ffb4ab55",
+  },
+  cancelButtonText: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 15,
+    lineHeight: 22,
+    color: amberCellar.colors.error,
+  },
 });
-const statusAppearance = {
-  pending: { label: "예약 대기 중", color: "#ea580c", tint: "#fb923c" },
-  active: { label: "진행 중", color: "#2563eb", tint: "#60a5fa" },
-  applied: { label: "예약신청완료", color: "#16a34a", tint: "#86efac" },
-  closed: { label: "종료", color: "#4b5563", tint: colors.muted },
+const statusAppearance: Record<
+  NoticeStatus,
+  {
+    label: string;
+    pillBg: string;
+    pillInk: string;
+    timerBg: string;
+    timerBorder: string;
+    tint: string;
+  }
+> = {
+  pending: {
+    label: "예약 대기 중",
+    pillBg: amberCellar.colors.secondary,
+    pillInk: amberCellar.colors.onSecondary,
+    timerBg: "#e0c29118",
+    timerBorder: "#e0c29155",
+    tint: amberCellar.colors.secondary,
+  },
+  active: {
+    label: "진행 중",
+    pillBg: amberCellar.colors.primaryContainer,
+    pillInk: amberCellar.colors.onPrimaryContainer,
+    timerBg: "#d98a3c1f",
+    timerBorder: "#d98a3c66",
+    tint: amberCellar.colors.primary,
+  },
+  applied: {
+    label: "예약신청완료",
+    pillBg: "#12363e",
+    pillInk: amberCellar.colors.tertiary,
+    timerBg: "#62d5f018",
+    timerBorder: "#62d5f055",
+    tint: amberCellar.colors.tertiary,
+  },
+  closed: {
+    label: "종료",
+    pillBg: amberCellar.colors.surfaceHigh,
+    pillInk: amberCellar.colors.outline,
+    timerBg: amberCellar.colors.surfaceContainer,
+    timerBorder: amberCellar.colors.hairline,
+    tint: amberCellar.colors.outline,
+  },
 };
 function StatusBadge({ status }: { status: NoticeStatus }) {
   const appearance = statusAppearance[status];
   return (
     <View
-      style={[reservationStyles.badge, { backgroundColor: appearance.color }]}
+      style={[reservationStyles.badge, { backgroundColor: appearance.pillBg }]}
     >
-      <Text style={reservationStyles.badgeText}>{appearance.label}</Text>
+      <Text
+        style={[reservationStyles.badgeText, { color: appearance.pillInk }]}
+      >
+        {appearance.label}
+      </Text>
     </View>
   );
 }
@@ -238,38 +494,77 @@ function ReservationCard({
     <SurfaceLink
       href={`/reservation/${notice.id}`}
       testID={`reservation-card-${notice.id}`}
-      style={reservationStyles.card}
+      style={[
+        reservationStyles.card,
+        ended ? reservationStyles.endedCard : null,
+      ]}
     >
-      <View style={{ aspectRatio: 1, padding: 12 }}>
+      <View
+        style={[
+          reservationStyles.thumbnail,
+          ended ? reservationStyles.endedThumbnail : null,
+        ]}
+      >
         <Photo
           uri={notice.bottleImgUrl}
           label={notice.bottleName ?? "예약 보틀"}
+          backgroundColor="transparent"
         />
       </View>
-      <View style={[styles.row, { gap: 8, justifyContent: "space-between" }]}>
-        <Text style={reservationStyles.brand}>{notice.bottleBrand ?? "-"}</Text>
-        <StatusBadge status={status} />
-      </View>
-      <Text style={reservationStyles.name}>{notice.noticeName ?? "-"}</Text>
-      <Text style={reservationStyles.brand}>{notice.bottleName ?? "-"}</Text>
-      <View style={[styles.row, { gap: 4, justifyContent: "space-between" }]}>
-        {notice.price != null ? (
-          <Text style={reservationStyles.brand}>{money(notice.price)}</Text>
-        ) : null}
-        {!ended && notice.availableQuantity != null ? (
-          <Text style={reservationStyles.brand}>
-            {notice.availableQuantity}병
+      <View style={reservationStyles.cardBody}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 6,
+            flexWrap: "wrap",
+          }}
+        >
+          <Text style={reservationStyles.brand} numberOfLines={1}>
+            {notice.bottleBrand ?? "-"}
           </Text>
-        ) : null}
+          <StatusBadge status={status} />
+        </View>
+        <Text style={reservationStyles.name} numberOfLines={2}>
+          {notice.noticeName ?? "-"}
+        </Text>
+        <Text style={reservationStyles.bottleName} numberOfLines={1}>
+          {notice.bottleName ?? "-"}
+        </Text>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 6,
+            marginTop: 2,
+          }}
+        >
+          {notice.price != null ? (
+            <Text style={reservationStyles.priceText}>
+              {money(notice.price)}
+            </Text>
+          ) : null}
+          {!ended && notice.availableQuantity != null ? (
+            <Text style={reservationStyles.qtyText}>
+              {notice.availableQuantity}병
+            </Text>
+          ) : null}
+        </View>
+        <Text
+          style={[
+            reservationStyles.scheduleText,
+            {
+              color: ended
+                ? amberCellar.colors.outline
+                : amberCellar.colors.primary,
+            },
+          ]}
+        >
+          {ended ? "종료" : "마감"}: {reservationDate(notice.reservationEndAt)}
+        </Text>
       </View>
-      <Text
-        style={[
-          reservationStyles.brand,
-          { color: ended ? colors.muted : "#60a5fa" },
-        ]}
-      >
-        {ended ? "종료" : "마감"}: {reservationDate(notice.reservationEndAt)}
-      </Text>
     </SurfaceLink>
   );
 }
@@ -309,25 +604,35 @@ function ReservationTimer({
       style={[
         reservationStyles.timer,
         {
-          backgroundColor: `${color.color}25`,
-          borderColor: `${color.color}65`,
+          backgroundColor: color.timerBg,
+          borderColor: color.timerBorder,
         },
       ]}
     >
-      <Text
-        style={[styles.text, { color: color.tint, fontFamily: "NaviSansBold" }]}
-      >
-        {status === "active"
-          ? "예약 마감"
-          : status === "pending"
-            ? "예약 시작"
-            : color.label}
-      </Text>
-      <Text style={[reservationStyles.brand, { color: color.tint }]}>
-        {reservationDate(target)}
-      </Text>
+      <View style={reservationStyles.timerHeader}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View {...decorativeIconAccessibility(Platform.OS)}>
+            <CalendarClock size={16} color={color.tint} />
+          </View>
+          <Text
+            style={[
+              styles.text,
+              { color: color.tint, fontFamily: amberCellar.fonts.bold },
+            ]}
+          >
+            {status === "active"
+              ? "예약 마감"
+              : status === "pending"
+                ? "예약 시작"
+                : color.label}
+          </Text>
+        </View>
+        <Text style={[reservationStyles.scheduleText, { color: color.tint }]}>
+          {reservationDate(target)}
+        </Text>
+      </View>
       {(status === "active" || status === "pending") && targetDate ? (
-        <Text style={[styles.heading, { textAlign: "right", fontSize: 18 }]}>
+        <Text style={reservationStyles.timerCountdown}>
           {calculateTimeRemaining(targetDate, now)}
         </Text>
       ) : null}
@@ -450,6 +755,109 @@ function ReservationContent({ related }: { related: boolean }) {
     if (quantity > (data.maxOrderQuantity ?? 100))
       throw new Error("최대 신청 수량을 초과했습니다.");
   };
+  const selectedPickupLocation = locations.data?.find(
+    (location) => location.id === pickup,
+  );
+  const renderApplicationFields = () => (
+    <>
+      {businesses.data?.data.length ? (
+        <View style={{ gap: 10 }}>
+          <Heading>신청 유형</Heading>
+          {businesses.data.data.map((business) => (
+            <Action
+              key={business.businessId}
+              secondary={businessId !== business.businessId}
+              leading={
+                <Store
+                  size={16}
+                  color={
+                    businessId === business.businessId
+                      ? amberCellar.colors.onPrimaryContainer
+                      : amberCellar.colors.secondary
+                  }
+                />
+              }
+              title={`${business.businessName} 사업장으로 신청`}
+              onPress={() => {
+                setBusinessId(business.businessId);
+                setPickup(undefined);
+              }}
+            />
+          ))}
+        </View>
+      ) : null}
+      {!businessId ? (
+        <View style={{ gap: 10 }}>
+          <Heading>픽업 업장</Heading>
+          <Action
+            secondary
+            leading={<MapPin size={16} color={amberCellar.colors.secondary} />}
+            title={selectedPickupLocation?.businessName ?? "픽업 업장 선택"}
+            onPress={() => setPickupOpen(true)}
+          />
+          {selectedPickupLocation ? (
+            <View style={reservationStyles.pickupAddressBox}>
+              <View {...decorativeIconAccessibility(Platform.OS)}>
+                <MapPin size={15} color={amberCellar.colors.outline} />
+              </View>
+              <Text
+                style={{
+                  flex: 1,
+                  fontFamily: amberCellar.fonts.body,
+                  fontSize: 13,
+                  lineHeight: 19,
+                  color: amberCellar.colors.onSurfaceVariant,
+                }}
+              >
+                {selectedPickupLocation.pickupAddress}
+              </Text>
+            </View>
+          ) : null}
+          <Sheet
+            visible={pickupOpen}
+            title="픽업 업장 선택"
+            onDismiss={() => setPickupOpen(false)}
+          >
+            <Message error={locations.error} />
+            {locations.isPending ? <Loading variant="rows" /> : null}
+            {locations.data?.map((location) => (
+              <Action
+                key={location.id}
+                secondary={pickup !== location.id}
+                title={`${location.businessName} · ${location.pickupAddress}`}
+                onPress={() => {
+                  setPickup(location.id);
+                  setPickupOpen(false);
+                }}
+              />
+            ))}
+            {!locations.isPending && !locations.data?.length ? (
+              <Label muted>선택 가능한 픽업 업장이 없습니다.</Label>
+            ) : null}
+          </Sheet>
+        </View>
+      ) : (
+        <View style={reservationStyles.pickupAddressBox}>
+          <Label muted>
+            픽업 업장은 관리자 배정 또는 신청 사업장 기준으로 적용됩니다.
+          </Label>
+        </View>
+      )}
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+          flexWrap: "wrap",
+          paddingTop: 4,
+        }}
+      >
+        <Label muted>신청 수량</Label>
+        <Quantity value={quantity} onChange={setQuantity} max={max} />
+      </View>
+    </>
+  );
   return (
     <Screen refresh={() => void query.refetch()} refreshing={query.isFetching}>
       <Message
@@ -464,13 +872,16 @@ function ReservationContent({ related }: { related: boolean }) {
         <SurfaceLink
           href={related ? "/my-page/reservations" : "/reservation"}
           dismissTo
-          style={[styles.row, { marginTop: 16, gap: 8 }]}
+          style={[styles.row, { marginTop: 4, gap: 8 }]}
         >
-          <ArrowLeft size={18} color={colors.muted} />
+          <ArrowLeft size={18} color={amberCellar.colors.outline} />
           <Text
             style={[
               styles.text,
-              { color: colors.muted, fontFamily: "NaviSansBold" },
+              {
+                color: amberCellar.colors.outline,
+                fontFamily: amberCellar.fonts.bold,
+              },
             ]}
           >
             {related ? "내 예약 목록으로" : "목록으로 돌아가기"}
@@ -480,71 +891,98 @@ function ReservationContent({ related }: { related: boolean }) {
       {notice ? (
         <View
           testID="reservation-detail"
-          style={[reservationStyles.detail, related ? accountUI.panel : null]}
+          style={[
+            reservationStyles.detailWrap,
+            related ? accountUI.panel : null,
+          ]}
         >
-          <View>
+          <View style={reservationStyles.heroFrame}>
             <Gallery
               images={[notice.bottleImgUrl, ...(notice.imageUrls ?? [])]}
               label={notice.bottleName ?? "예약 위스키"}
               empty={
                 <LinearGradient
-                  colors={["#4b4b4b", "#333333"]}
+                  colors={[
+                    amberCellar.colors.surfaceHigh,
+                    amberCellar.colors.surfaceLow,
+                  ]}
                   style={{ aspectRatio: 1 }}
                 />
               }
-              surface={related ? colors.surface : "#303b4b"}
+              surface={amberCellar.colors.surfaceContainer}
               imagePadding={24}
             />
-            <View style={{ position: "absolute", top: 8, right: 8 }}>
+            <View style={{ position: "absolute", top: 12, right: 12 }}>
               <StatusBadge status={existing ? "applied" : status} />
             </View>
           </View>
-          <View style={{ gap: 16 }}>
-            <Text
-              accessibilityRole="header"
-              style={[styles.heading, { fontSize: 20, lineHeight: 28 }]}
-            >
-              {notice.noticeName ?? "예약 상세"}
-            </Text>
-            <Label muted>{notice.bottleName}</Label>
-            <View style={{ gap: 8 }}>
+
+          <SurfaceCard style={reservationStyles.detailCard}>
+            <View style={{ gap: 6 }}>
+              <EditorialEyebrow>RESERVATION RELEASE</EditorialEyebrow>
+              <Text
+                accessibilityRole="header"
+                style={[styles.heading, { fontSize: 22, lineHeight: 30 }]}
+              >
+                {notice.noticeName ?? "예약 상세"}
+              </Text>
+              <Label muted>{notice.bottleName}</Label>
+            </View>
+
+            <View>
               {buildInfoItems(notice, {
                 hideAvailableQuantity: status === "closed",
                 hasBusinessRole: Boolean(businessId),
               }).map((item) => (
                 <View key={item.label} style={reservationStyles.info}>
-                  <Label muted>{item.label}</Label>
-                  <Label>{item.value}</Label>
+                  <Text style={reservationStyles.infoLabel}>{item.label}</Text>
+                  <Text
+                    style={[
+                      reservationStyles.infoValue,
+                      item.label === "소매가" || item.label === "공급가"
+                        ? { color: amberCellar.colors.secondary }
+                        : null,
+                    ]}
+                  >
+                    {item.value}
+                  </Text>
                 </View>
               ))}
-              {notice.gradeConditions?.length ? (
+            </View>
+
+            {notice.gradeConditions?.length ? (
+              <View style={reservationStyles.eligibilityBox}>
                 <View
-                  style={{
-                    gap: 8,
-                    paddingBottom: 8,
-                    borderBottomWidth: 1,
-                    borderBottomColor: colors.line,
-                  }}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
                 >
-                  <Label muted>예약 조건</Label>
-                  {notice.gradeConditions.map((condition, i) => (
-                    <Text
-                      key={i}
-                      style={[reservationStyles.brand, { color: "#d1d5db" }]}
-                    >
-                      {formatReservationRole(condition.requiredRole)} ·{" "}
+                  <View {...decorativeIconAccessibility(Platform.OS)}>
+                    <ShieldCheck
+                      size={15}
+                      color={amberCellar.colors.secondary}
+                    />
+                  </View>
+                  <Text style={reservationStyles.infoLabel}>예약 조건</Text>
+                </View>
+                {notice.gradeConditions.map((condition, i) => (
+                  <View key={i} style={reservationStyles.eligibilityRow}>
+                    <Text style={reservationStyles.eligibilityRole}>
+                      {formatReservationRole(condition.requiredRole)}
+                    </Text>
+                    <Text style={reservationStyles.eligibilityDate}>
                       {reservationDate(condition.applicableFrom)}
                     </Text>
-                  ))}
-                </View>
-              ) : null}
-            </View>
-          </View>
-          <ReservationTimer
-            notice={notice}
-            status={existing ? "applied" : status}
-            now={now}
-          />
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            <ReservationTimer
+              notice={notice}
+              status={existing ? "applied" : status}
+              now={now}
+            />
+          </SurfaceCard>
+
           {related ? (
             <AccountSection title="예약 공고 확인">
               <Label muted>
@@ -562,88 +1000,67 @@ function ReservationContent({ related }: { related: boolean }) {
               <Message
                 error={businesses.error ?? locations.error ?? mine.error}
               />
-              {(!existing || editing) && active ? (
-                <>
-                  {businesses.data?.data.length ? (
-                    <Heading>신청 유형</Heading>
-                  ) : null}
-                  {businesses.data?.data.map((business) => (
-                    <Action
-                      key={business.businessId}
-                      secondary={businessId !== business.businessId}
-                      title={`${business.businessName} 사업장으로 신청`}
-                      onPress={() => {
-                        setBusinessId(business.businessId);
-                        setPickup(undefined);
-                      }}
-                    />
-                  ))}
-                  {!businessId ? (
-                    <>
-                      <Heading>픽업 업장</Heading>
-                      <Action
-                        secondary
-                        title={
-                          locations.data?.find(
-                            (location) => location.id === pickup,
-                          )?.businessName ?? "픽업 업장 선택"
-                        }
-                        onPress={() => setPickupOpen(true)}
-                      />
-                      {pickup ? (
-                        <Label muted>
-                          {
-                            locations.data?.find(
-                              (location) => location.id === pickup,
-                            )?.pickupAddress
-                          }
-                        </Label>
-                      ) : null}
-                      <Sheet
-                        visible={pickupOpen}
-                        title="픽업 업장 선택"
-                        onDismiss={() => setPickupOpen(false)}
-                      >
-                        <Message error={locations.error} />
-                        {locations.isPending ? (
-                          <Loading variant="rows" />
-                        ) : null}
-                        {locations.data?.map((location) => (
-                          <Action
-                            key={location.id}
-                            secondary={pickup !== location.id}
-                            title={`${location.businessName} · ${location.pickupAddress}`}
-                            onPress={() => {
-                              setPickup(location.id);
-                              setPickupOpen(false);
-                            }}
-                          />
-                        ))}
-                        {!locations.isPending && !locations.data?.length ? (
-                          <Label muted>선택 가능한 픽업 업장이 없습니다.</Label>
-                        ) : null}
-                      </Sheet>
-                    </>
-                  ) : (
-                    <Label muted>
-                      픽업 업장은 관리자 배정 또는 신청 사업장 기준으로
-                      적용됩니다.
-                    </Label>
-                  )}
-                  <Quantity value={quantity} onChange={setQuantity} max={max} />
-                </>
-              ) : null}
               {existing ? (
-                <View style={styles.section}>
-                  <Label>
-                    신청 수량 {existing.quantity}병 ·{" "}
-                    {statusLabel(existing.status)}
-                  </Label>
-                  <Label muted>
-                    {existing.pickupBusinessName} · {existing.pickupAddress}
-                  </Label>
+                <View style={reservationStyles.appliedCard}>
+                  <View style={reservationStyles.appliedHeader}>
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 8,
+                      }}
+                    >
+                      <View {...decorativeIconAccessibility(Platform.OS)}>
+                        <CheckCircle2
+                          size={20}
+                          color={amberCellar.colors.tertiary}
+                        />
+                      </View>
+                      <EditorialEyebrow color={amberCellar.colors.tertiary}>
+                        APPLICATION CONFIRMED
+                      </EditorialEyebrow>
+                    </View>
+                    <Badge label="예약신청완료" tone="tertiary" />
+                  </View>
+
+                  <View style={reservationStyles.appliedSummaryInset}>
+                    <Text style={reservationStyles.appliedQtyText}>
+                      신청 수량 {existing.quantity}병 ·{" "}
+                      {statusLabel(existing.status)}
+                    </Text>
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "flex-start",
+                        gap: 6,
+                      }}
+                    >
+                      <View {...decorativeIconAccessibility(Platform.OS)}>
+                        <MapPin size={15} color={amberCellar.colors.outline} />
+                      </View>
+                      <Text
+                        style={{
+                          flex: 1,
+                          fontFamily: amberCellar.fonts.body,
+                          fontSize: 13,
+                          lineHeight: 19,
+                          color: amberCellar.colors.onSurfaceVariant,
+                        }}
+                      >
+                        {existing.pickupBusinessName} · {existing.pickupAddress}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {editing && active ? (
+                    <SurfaceCard style={reservationStyles.formCard}>
+                      <EditorialEyebrow>EDIT APPLICATION</EditorialEyebrow>
+                      {renderApplicationFields()}
+                    </SurfaceCard>
+                  ) : null}
+
                   {editing ? (
-                    <>
+                    <View style={{ gap: 10 }}>
                       <Action
                         title="변경사항 저장"
                         disabled={
@@ -673,10 +1090,16 @@ function ReservationContent({ related }: { related: boolean }) {
                         title="수정 닫기"
                         onPress={() => setEditing(false)}
                       />
-                    </>
+                    </View>
                   ) : (
                     <Action
                       secondary
+                      leading={
+                        <Pencil
+                          size={16}
+                          color={amberCellar.colors.onSurface}
+                        />
+                      }
                       title="예약 정보 수정"
                       disabled={task.pending || !active}
                       onPress={() => {
@@ -686,9 +1109,11 @@ function ReservationContent({ related }: { related: boolean }) {
                       }}
                     />
                   )}
-                  <Action
-                    secondary
-                    title="예약 취소"
+
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="예약 취소"
+                    accessibilityState={{ disabled: task.pending || !active }}
                     disabled={task.pending || !active}
                     onPress={() =>
                       confirmAction(
@@ -710,46 +1135,65 @@ function ReservationContent({ related }: { related: boolean }) {
                           }),
                       )
                     }
-                  />
+                    style={({ pressed }) => [
+                      reservationStyles.cancelButton,
+                      {
+                        opacity:
+                          task.pending || !active ? 0.42 : pressed ? 0.8 : 1,
+                      },
+                    ]}
+                  >
+                    <View {...decorativeIconAccessibility(Platform.OS)}>
+                      <Trash2 size={16} color={amberCellar.colors.error} />
+                    </View>
+                    <Text style={reservationStyles.cancelButtonText}>
+                      예약 취소
+                    </Text>
+                  </Pressable>
                 </View>
               ) : (
-                <Action
-                  title={
-                    active ? "예약 신청" : "현재는 예약 신청 기간이 아닙니다"
-                  }
-                  disabled={task.pending || !active || (!businessId && !pickup)}
-                  onPress={() =>
-                    void task.run(async () => {
-                      await checkWindow();
-                      if (businessId)
-                        await postApiBusinessesBusinessidBottlesReservationsNoticesNoticeidApplications(
-                          businessId,
-                          notice.id!,
-                          { quantity },
-                        );
-                      else
-                        await postApiBottlesReservationsNoticesNoticeidApplications(
-                          notice.id!,
-                          { quantity, userBusinessId: pickup! },
-                        );
-                      await refresh();
-                    })
-                  }
-                />
+                <SurfaceCard style={reservationStyles.formCard}>
+                  <View style={{ gap: 4 }}>
+                    <EditorialEyebrow>PRE-APPLICATION</EditorialEyebrow>
+                    <Heading>예약 신청 정보</Heading>
+                  </View>
+                  {active ? renderApplicationFields() : null}
+                  <Action
+                    title={
+                      active ? "예약 신청" : "현재는 예약 신청 기간이 아닙니다"
+                    }
+                    disabled={
+                      task.pending || !active || (!businessId && !pickup)
+                    }
+                    onPress={() =>
+                      void task.run(async () => {
+                        await checkWindow();
+                        if (businessId)
+                          await postApiBusinessesBusinessidBottlesReservationsNoticesNoticeidApplications(
+                            businessId,
+                            notice.id!,
+                            { quantity },
+                          );
+                        else
+                          await postApiBottlesReservationsNoticesNoticeidApplications(
+                            notice.id!,
+                            { quantity, userBusinessId: pickup! },
+                          );
+                        await refresh();
+                      })
+                    }
+                  />
+                </SurfaceCard>
               )}
             </>
           )}
+
           {notice.description ? (
-            <View
-              style={{
-                borderTopWidth: 1,
-                borderTopColor: colors.line,
-                paddingTop: 16,
-              }}
-            >
+            <SurfaceCard style={reservationStyles.detailCard}>
+              <EditorialEyebrow>RELEASE NOTES</EditorialEyebrow>
               <Heading>상세 안내</Heading>
               <RichContent html={notice.description} />
-            </View>
+            </SurfaceCard>
           ) : null}
         </View>
       ) : null}
