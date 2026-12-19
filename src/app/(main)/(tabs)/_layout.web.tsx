@@ -11,6 +11,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react-native";
+import { amberCellar } from "@/constants/amber-cellar";
 import { colors } from "@/components/native/ui";
 import { GlassBackdrop } from "@/components/native/material";
 import { BrandHeader } from "@/components/native/brand";
@@ -40,23 +41,28 @@ function BottomTab({
         minWidth: 0,
         borderRadius: 32,
         borderWidth: 1,
-        borderColor: isFocused ? "#ffffff66" : "transparent",
-        backgroundColor: isFocused ? "#ffffff16" : "transparent",
-        boxShadow: isFocused
-          ? "inset 0 1px 1px #ffffff55, inset 0 -1px 1px #ffffff20, 0 4px 12px #00000026"
-          : "none",
+        borderColor: isFocused ? "#d98a3c45" : "transparent",
+        backgroundColor: isFocused
+          ? amberCellar.colors.surfaceContainer
+          : "transparent",
       }}
     >
       <Icon
-        size={24}
-        color={isFocused ? colors.text : "#b3b8bb"}
-        strokeWidth={isFocused ? 2.4 : 1.5}
+        size={22}
+        color={
+          isFocused
+            ? amberCellar.colors.primary
+            : amberCellar.colors.onSurfaceVariant
+        }
+        strokeWidth={isFocused ? 2.2 : 1.6}
       />
       <Text
         style={{
-          color: isFocused ? colors.text : "#b3b8bb",
+          color: isFocused
+            ? amberCellar.colors.primary
+            : amberCellar.colors.onSurfaceVariant,
           fontSize: 11,
-          fontFamily: isFocused ? "NaviSansBold" : "NaviSans",
+          fontFamily: isFocused ? "NaviSansBold" : "NaviSansMedium",
         }}
       >
         {label}
@@ -91,8 +97,8 @@ export default function Layout() {
             alignItems: "stretch",
             borderRadius: 40,
             borderWidth: 1,
-            borderColor: "#ffffff30",
-            boxShadow: "0 8px 24px #00000040",
+            borderColor: amberCellar.colors.subtleBorder,
+            boxShadow: "0 10px 28px #00000066",
             overflow: "hidden",
           }}
         >
