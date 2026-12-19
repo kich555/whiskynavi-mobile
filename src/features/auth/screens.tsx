@@ -3,7 +3,25 @@ import { Image } from "expo-image";
 import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import {
+  CheckCircle2,
+  ChevronRight,
+  Info,
+  KeyRound,
+  Lock,
+  MailCheck,
+  PackageSearch,
+  ShieldAlert,
+  ShieldCheck,
+} from "lucide-react-native";
 import {
   postApiAuthLogin,
   postApiAuthCheckEmail,
@@ -16,19 +34,25 @@ import {
   postApiAuthSignup,
   postApiUserNiceidSession,
 } from "@/apis/generated/api";
+import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import {
-  colors,
-  styles,
   Action,
+  Badge,
+  ChoiceRow,
+  EditorialEyebrow,
   Field,
   Label,
   Message,
   NavLink,
   Screen,
   Sheet,
-  Toggle,
+  SurfaceCard,
+  SurfaceLink,
+  colors,
+  styles,
   useTask,
 } from "@/components/native/ui";
+import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 import { safeReturnPath } from "@/lib/callback-policy";
 import { session } from "@/lib/session";
 import { PRIVACY_TEXT } from "@/lib/privacy";
@@ -77,109 +101,165 @@ export function SignInScreen() {
       router.dismissTo(safeReturnPath(callbackUrl) as never);
     });
   };
+  const encodedCallback = encodeURIComponent(safeReturnPath(callbackUrl));
   return (
     <Screen
       contentStyle={{
         flexGrow: 1,
         justifyContent: "center",
-        gap: 24,
-        paddingBottom: 80,
+        gap: 20,
+        paddingVertical: 28,
+        paddingBottom: 64,
       }}
     >
-      <Image
-        source={require("../../../assets/brand/whiskynavi-logo.png")}
-        contentFit="contain"
-        accessibilityLabel="WHISKYNAVI"
-        style={{ width: 80, height: 101, alignSelf: "center" }}
-      />
-      {registered ? (
-        <Label>회원가입이 완료되었습니다. 로그인해 주세요.</Label>
-      ) : null}
-      <Field
-        label="이메일 주소"
-        nativeID="sign-in-email"
-        inputRef={emailInput}
-        error={emailError}
-        onBlur={() => setEmailTouched(true)}
-        returnKeyType="next"
-        onSubmitEditing={() => {
-          setEmailTouched(true);
-          passwordInput.current?.focus();
-        }}
-        placeholder="ex) whiskynavi@whiskynavi.com"
-        keyboardType="email-address"
-        autoComplete="email"
-        value={email}
-        onChangeText={(value) => {
-          setEmail(value);
-          task.clearError();
-        }}
-      />
-      <Field
-        label="비밀번호"
-        nativeID="sign-in-password"
-        inputRef={passwordInput}
-        returnKeyType="go"
-        onSubmitEditing={submit}
-        trailing={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              showPassword ? "비밀번호 숨기기" : "비밀번호 표시"
-            }
-            accessibilityState={{ checked: showPassword }}
-            onPress={() => setShowPassword((value) => !value)}
-            style={({ pressed }) => ({
-              minWidth: 48,
-              minHeight: 48,
-              alignItems: "center",
-              justifyContent: "center",
-              opacity: pressed ? 0.6 : 1,
-            })}
-          >
-            <Text style={[styles.text, { color: colors.muted }]}>
-              {showPassword ? "숨김" : "표시"}
-            </Text>
-          </Pressable>
-        }
-        secureTextEntry={!showPassword}
-        autoComplete="current-password"
-        value={password}
-        onChangeText={(value) => {
-          setPassword(value);
-          task.clearError();
-        }}
-      />
-      <Message error={task.error} />
-      <Action
-        title={task.pending ? "로그인 중…" : "로그인"}
-        disabled={
-          task.pending || !email.trim() || !password || Boolean(emailError)
-        }
-        onPress={submit}
-      />
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-around",
-        }}
-      >
-        <NavLink
-          href={`/sign-up?callbackUrl=${encodeURIComponent(safeReturnPath(callbackUrl))}`}
-        >
-          회원가입
-        </NavLink>
-        <Label>|</Label>
-        <NavLink
-          href={`/find-password?callbackUrl=${encodeURIComponent(safeReturnPath(callbackUrl))}`}
-        >
-          비밀번호 초기화
-        </NavLink>
+      <View style={authStyles.hero}>
+        <Image
+          source={require("../../../assets/brand/logo.png")}
+          contentFit="contain"
+          accessibilityLabel="WHISKYNAVI"
+          style={authStyles.logo}
+        />
+        <EditorialEyebrow>INDEPENDENT BOTTLER & CELLAR</EditorialEyebrow>
+        <Text accessibilityRole="header" style={authStyles.heroTitle}>
+          위스키내비 셀러 로그인
+        </Text>
+        <Text style={authStyles.heroSubtitle}>
+          싱글 캐스크 예약과 멤버십 서비스를 이용하려면 로그인해 주세요.
+        </Text>
       </View>
+
+      {registered ? (
+        <View style={authStyles.tealBanner}>
+          <CheckCircle2
+            size={18}
+            color={amberCellar.colors.tertiary}
+            {...decorativeIconAccessibility(Platform.OS)}
+          />
+          <Text style={authStyles.tealBannerText}>
+            회원가입이 완료되었습니다. 로그인해 주세요.
+          </Text>
+        </View>
+      ) : null}
+
+      <SurfaceCard style={authStyles.formCard}>
+        <Field
+          label="이메일 주소"
+          nativeID="sign-in-email"
+          inputRef={emailInput}
+          error={emailError}
+          onBlur={() => setEmailTouched(true)}
+          returnKeyType="next"
+          onSubmitEditing={() => {
+            setEmailTouched(true);
+            passwordInput.current?.focus();
+          }}
+          placeholder="ex) whiskynavi@whiskynavi.com"
+          keyboardType="email-address"
+          autoComplete="email"
+          value={email}
+          onChangeText={(value) => {
+            setEmail(value);
+            task.clearError();
+          }}
+        />
+        <Field
+          label="비밀번호"
+          nativeID="sign-in-password"
+          inputRef={passwordInput}
+          returnKeyType="go"
+          onSubmitEditing={submit}
+          trailing={
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                showPassword ? "비밀번호 숨기기" : "비밀번호 표시"
+              }
+              accessibilityState={{ checked: showPassword }}
+              onPress={() => setShowPassword((value) => !value)}
+              style={({ pressed }) => ({
+                minWidth: 48,
+                minHeight: 48,
+                paddingHorizontal: 8,
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <Text
+                style={[
+                  styles.text,
+                  {
+                    color: showPassword
+                      ? amberCellar.colors.primary
+                      : amberCellar.colors.outline,
+                    fontFamily: "NaviSansMedium",
+                    fontSize: 13,
+                  },
+                ]}
+              >
+                {showPassword ? "숨김" : "표시"}
+              </Text>
+            </Pressable>
+          }
+          secureTextEntry={!showPassword}
+          autoComplete="current-password"
+          value={password}
+          onChangeText={(value) => {
+            setPassword(value);
+            task.clearError();
+          }}
+        />
+        <Message error={task.error} />
+        <Action
+          title={task.pending ? "로그인 중…" : "로그인"}
+          disabled={
+            task.pending || !email.trim() || !password || Boolean(emailError)
+          }
+          onPress={submit}
+        />
+        <View style={authStyles.inlineLinks}>
+          <NavLink href={`/find-password?callbackUrl=${encodedCallback}`}>
+            비밀번호 초기화
+          </NavLink>
+          <View style={authStyles.linkDivider} />
+          <NavLink href={`/sign-up?callbackUrl=${encodedCallback}`}>
+            회원가입
+          </NavLink>
+        </View>
+      </SurfaceCard>
+
+      <SurfaceLink
+        href="/orders/guest"
+        accessibilityLabel="비회원 주문 조회"
+        style={authStyles.guestHelperCard}
+      >
+        <View
+          style={authStyles.guestIconRing}
+          accessibilityElementsHidden
+          aria-hidden
+        >
+          <PackageSearch
+            size={20}
+            color={amberCellar.colors.secondary}
+            strokeWidth={1.75}
+          />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={authStyles.guestTitle}>비회원 주문 조회</Text>
+          <Text style={authStyles.guestSubtitle}>
+            주문번호와 조회 코드로 배송 현황을 확인할 수 있어요.
+          </Text>
+        </View>
+        <ChevronRight
+          size={18}
+          color={amberCellar.colors.outline}
+          {...decorativeIconAccessibility(Platform.OS)}
+        />
+      </SurfaceLink>
     </Screen>
   );
 }
+
 export function FindPasswordScreen() {
   const { callbackUrl } = useLocalSearchParams<{ callbackUrl?: string }>();
   const [email, setEmail] = useState("");
@@ -187,70 +267,159 @@ export function FindPasswordScreen() {
   const [sentEmail, setSentEmail] = useState("");
   const [done, setDone] = useState(false);
   const task = useTask();
+  const encodedCallback = encodeURIComponent(safeReturnPath(callbackUrl));
+
   return (
-    <Screen title="비밀번호 초기화">
+    <Screen title="비밀번호 초기화" contentStyle={{ gap: 20 }}>
+      <View style={{ gap: 6 }}>
+        <EditorialEyebrow>ACCOUNT RECOVERY</EditorialEyebrow>
+        <Text style={authStyles.leadCopy}>
+          가입하신 이메일로 인증코드를 발송한 뒤 임시 비밀번호를 발급해
+          드립니다.
+        </Text>
+      </View>
+
       {done ? (
-        <>
-          <Label>임시 비밀번호를 이메일로 발송했습니다.</Label>
-          <NavLink
-            href={`/sign-in?callbackUrl=${encodeURIComponent(safeReturnPath(callbackUrl))}`}
+        <SurfaceCard style={authStyles.centeredCard}>
+          <View
+            style={authStyles.tealShieldRing}
+            accessibilityElementsHidden
+            aria-hidden
           >
-            로그인으로 돌아가기
-          </NavLink>
-        </>
+            <ShieldCheck
+              size={30}
+              color={amberCellar.colors.tertiary}
+              strokeWidth={1.75}
+            />
+          </View>
+          <Badge label="발송 완료" tone="tertiary" />
+          <Text style={authStyles.doneHeading}>
+            임시 비밀번호를 이메일로 발송했습니다.
+          </Text>
+          <Text style={authStyles.centeredMuted}>
+            메일함에서 임시 비밀번호를 확인하신 뒤 로그인해 주세요. 로그인 후
+            마이페이지에서 새 비밀번호로 변경하실 수 있습니다.
+          </Text>
+          <SurfaceLink
+            href={`/sign-in?callbackUrl=${encodedCallback}`}
+            accessibilityLabel="로그인으로 돌아가기"
+            style={authStyles.primaryLinkButton}
+          >
+            <Text style={authStyles.primaryLinkButtonText}>
+              로그인으로 돌아가기
+            </Text>
+          </SurfaceLink>
+        </SurfaceCard>
       ) : (
         <>
-          <Field
-            label="이메일 주소"
-            keyboardType="email-address"
-            value={email}
-            onChangeText={(v) => {
-              setEmail(v);
-              setSentEmail("");
-              setCode("");
-            }}
-          />
-          <Action
-            title="인증코드 발송"
-            disabled={task.pending || !email || sentEmail === email}
-            onPress={() =>
-              void task.run(async () => {
-                const target = email.trim();
-                await postApiAuthEmailVerificationResetSend({ email: target });
-                setSentEmail(target);
-              })
-            }
-          />
-          {sentEmail && sentEmail === email ? (
-            <>
-              <Field
-                label="인증코드"
-                value={code}
-                onChangeText={setCode}
-                keyboardType="number-pad"
+          <SurfaceCard style={authStyles.formCard}>
+            <View style={authStyles.cardHeaderRow}>
+              <View
+                style={authStyles.stepIconBox}
+                accessibilityElementsHidden
+                aria-hidden
+              >
+                <KeyRound size={17} color={amberCellar.colors.primary} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={authStyles.stepLabel}>STEP 01 · EMAIL VERIFY</Text>
+                <Text style={authStyles.cardTitle}>이메일 인증 및 초기화</Text>
+              </View>
+              {sentEmail && sentEmail === email ? (
+                <Badge label="코드 발송됨" tone="tertiary" />
+              ) : null}
+            </View>
+
+            <Field
+              label="이메일 주소"
+              keyboardType="email-address"
+              placeholder="가입하신 이메일을 입력하세요"
+              value={email}
+              onChangeText={(v) => {
+                setEmail(v);
+                setSentEmail("");
+                setCode("");
+              }}
+            />
+            <Action
+              secondary={Boolean(sentEmail && sentEmail === email)}
+              title="인증코드 발송"
+              disabled={task.pending || !email || sentEmail === email}
+              onPress={() =>
+                void task.run(async () => {
+                  const target = email.trim();
+                  await postApiAuthEmailVerificationResetSend({
+                    email: target,
+                  });
+                  setSentEmail(target);
+                })
+              }
+            />
+
+            {sentEmail && sentEmail === email ? (
+              <View style={authStyles.verifyInset}>
+                <View style={authStyles.tealBannerCompact}>
+                  <MailCheck
+                    size={16}
+                    color={amberCellar.colors.tertiary}
+                    {...decorativeIconAccessibility(Platform.OS)}
+                  />
+                  <Text style={authStyles.tealBannerText}>
+                    인증코드를 발송했습니다. 메일함을 확인해 주세요.
+                  </Text>
+                </View>
+                <Field
+                  label="인증코드"
+                  value={code}
+                  onChangeText={setCode}
+                  keyboardType="number-pad"
+                  placeholder="인증코드 입력"
+                />
+                <Action
+                  title="확인 및 비밀번호 초기화"
+                  disabled={task.pending || !code}
+                  onPress={() =>
+                    void task.run(async () => {
+                      await postApiAuthEmailVerificationResetVerify({
+                        email: sentEmail,
+                        code,
+                      });
+                      await postApiAuthResetPassword({ email: sentEmail });
+                      setDone(true);
+                    })
+                  }
+                />
+              </View>
+            ) : null}
+
+            <Message error={task.error} />
+          </SurfaceCard>
+
+          <SurfaceCard style={authStyles.noticeCard}>
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+            >
+              <Info
+                size={16}
+                color={amberCellar.colors.secondary}
+                {...decorativeIconAccessibility(Platform.OS)}
               />
-              <Action
-                title="확인 및 비밀번호 초기화"
-                disabled={task.pending || !code}
-                onPress={() =>
-                  void task.run(async () => {
-                    await postApiAuthEmailVerificationResetVerify({
-                      email: sentEmail,
-                      code,
-                    });
-                    await postApiAuthResetPassword({ email: sentEmail });
-                    setDone(true);
-                  })
-                }
-              />
-            </>
-          ) : null}
-          <Message error={task.error} />
+              <Text style={authStyles.noticeTitle}>비밀번호 초기화 안내</Text>
+            </View>
+            <Text style={authStyles.noticeText}>
+              • 인증 메일이 보이지 않으면 스팸 메일함을 함께 확인해 주세요.
+            </Text>
+            <Text style={authStyles.noticeText}>
+              • 임시 비밀번호로 로그인한 뒤 내 정보 관리에서 새 비밀번호로
+              변경하는 것을 권장합니다.
+            </Text>
+          </SurfaceCard>
         </>
       )}
     </Screen>
   );
 }
+
 export function SignUpScreen() {
   const { callbackUrl } = useLocalSearchParams<{ callbackUrl?: string }>();
   const profile = useSyncExternalStore(
@@ -275,6 +444,7 @@ export function SignUpScreen() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const current = useRef({ email: "", username: "" });
   const task = useTask();
+
   const start = () =>
     void task.run(async () => {
       providerFlow.completeNice(null);
@@ -301,174 +471,290 @@ export function SignUpScreen() {
       });
       router.push("/provider");
     });
+
+  const emailVerified = Boolean(verifiedEmail && verifiedEmail === email);
+  const usernameVerified = Boolean(
+    verifiedUsername && verifiedUsername === username,
+  );
+
   return (
-    <Screen title="회원가입">
-      <Label>본인인증 후 이메일과 닉네임을 등록해 주세요.</Label>
-      <Action
-        title={profile ? "본인인증 다시 하기" : "본인인증 시작"}
-        onPress={start}
-        disabled={task.pending}
-      />
+    <Screen title="회원가입" contentStyle={{ gap: 18 }}>
+      <View style={{ gap: 6 }}>
+        <EditorialEyebrow>CELLAR MEMBERSHIP SIGN UP</EditorialEyebrow>
+        <Label muted>본인인증 후 이메일과 닉네임을 등록해 주세요.</Label>
+      </View>
+
+      {/* STEP 01: NICE 본인인증 */}
+      <SurfaceCard
+        style={[
+          authStyles.formCard,
+          profile ? { borderColor: "#62d5f044" } : null,
+        ]}
+      >
+        <View style={authStyles.cardHeaderRow}>
+          <View
+            style={[
+              authStyles.stepIconBox,
+              profile
+                ? { backgroundColor: "#62d5f01a", borderColor: "#62d5f044" }
+                : null,
+            ]}
+            accessibilityElementsHidden
+            aria-hidden
+          >
+            <ShieldCheck
+              size={18}
+              color={
+                profile
+                  ? amberCellar.colors.tertiary
+                  : amberCellar.colors.primary
+              }
+            />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={authStyles.stepLabel}>STEP 01</Text>
+            <Text style={authStyles.cardTitle}>NICE 본인인증</Text>
+          </View>
+          <Badge
+            label={profile ? "인증 완료" : "필수 인증"}
+            tone={profile ? "tertiary" : "primary"}
+          />
+        </View>
+
+        {profile ? (
+          <View style={authStyles.verifiedIdentityBox}>
+            <Text style={authStyles.verifiedIdentityLabel}>
+              인증된 회원 정보
+            </Text>
+            <Text style={authStyles.verifiedIdentityValue}>
+              {profile.name} · {profile.phone} · {profile.birthDate}
+            </Text>
+          </View>
+        ) : (
+          <Text style={authStyles.stepDescription}>
+            주류 예약 및 회원 서비스 이용을 위해 성인 본인인증이 필요합니다.
+          </Text>
+        )}
+
+        <Action
+          secondary={Boolean(profile)}
+          title={profile ? "본인인증 다시 하기" : "본인인증 시작"}
+          onPress={start}
+          disabled={task.pending}
+        />
+      </SurfaceCard>
+
       <Message error={task.error} />
+
       {profile ? (
-        <View style={{ gap: 20 }}>
-          <Label>
-            {profile.name} · {profile.phone} · {profile.birthDate}
-          </Label>
-          <Field
-            label="이메일 주소"
-            value={email}
-            keyboardType="email-address"
-            onChangeText={(v) => {
-              current.current.email = v;
-              setEmail(v);
-              setAvailableEmail("");
-              setVerifiedEmail("");
-            }}
-          />
-          <Action
-            secondary
-            title="이메일 중복 확인 및 인증코드 발송"
-            disabled={task.pending || !email}
-            onPress={() =>
-              void task.run(async () => {
-                const target = email;
-                const { data } = await postApiAuthCheckEmail({ email: target });
-                if (!data.available)
-                  throw new Error("이미 사용 중인 이메일입니다.");
-                await postApiAuthEmailVerificationSend({ email: target });
-                if (current.current.email === target) setAvailableEmail(target);
-              })
-            }
-          />
-          {availableEmail === email && email ? (
-            <>
+        <View style={{ gap: 18 }}>
+          {/* STEP 02: 계정 정보 */}
+          <SurfaceCard style={authStyles.formCard}>
+            <View style={authStyles.cardHeaderRow}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={authStyles.stepLabel}>STEP 02</Text>
+                <Text style={authStyles.cardTitle}>계정 정보</Text>
+              </View>
+              {emailVerified && usernameVerified ? (
+                <Badge label="확인 완료" tone="tertiary" />
+              ) : null}
+            </View>
+
+            <View style={{ gap: 12 }}>
               <Field
-                label="이메일 인증코드"
-                value={code}
-                onChangeText={setCode}
+                label="이메일 주소"
+                value={email}
+                keyboardType="email-address"
+                placeholder="ex) whiskynavi@whiskynavi.com"
+                onChangeText={(v) => {
+                  current.current.email = v;
+                  setEmail(v);
+                  setAvailableEmail("");
+                  setVerifiedEmail("");
+                }}
               />
               <Action
                 secondary
-                title={
-                  verifiedEmail === email ? "이메일 인증 완료" : "인증코드 확인"
-                }
-                disabled={task.pending || !code || verifiedEmail === email}
+                size="compact"
+                title="이메일 중복 확인 및 인증코드 발송"
+                disabled={task.pending || !email}
                 onPress={() =>
                   void task.run(async () => {
                     const target = email;
-                    await postApiAuthEmailVerificationVerify({
+                    const { data } = await postApiAuthCheckEmail({
                       email: target,
-                      code,
                     });
+                    if (!data.available)
+                      throw new Error("이미 사용 중인 이메일입니다.");
+                    await postApiAuthEmailVerificationSend({ email: target });
                     if (current.current.email === target)
-                      setVerifiedEmail(target);
+                      setAvailableEmail(target);
                   })
                 }
               />
-            </>
-          ) : null}
-          <Field
-            label="닉네임 (한글·영문·숫자 2~16자)"
-            value={username}
-            onChangeText={(v) => {
-              current.current.username = v;
-              setUsername(v);
-              setVerifiedUsername("");
-            }}
-          />
-          <Action
-            secondary
-            title={
-              verifiedUsername === username && username
-                ? "닉네임 확인 완료"
-                : "닉네임 중복 확인"
-            }
-            disabled={
-              task.pending || !/^[가-힣A-Za-z0-9]{2,16}$/.test(username)
-            }
-            onPress={() =>
-              void task.run(async () => {
-                const target = username;
-                const { data } = await postApiAuthCheckUsername({
-                  username: target,
-                });
-                if (!data.available)
-                  throw new Error("이미 사용 중인 닉네임입니다.");
-                if (current.current.username === target)
-                  setVerifiedUsername(target);
-              })
-            }
-          />
-          <Field
-            label="비밀번호 (6~100자)"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-          />
-          <Field
-            label="비밀번호 확인"
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-            secureTextEntry
-          />
-          <NavLink href="/terms">이용약관 보기</NavLink>
-          <Toggle
-            label="[필수] 이용약관 동의"
-            value={terms}
-            onChange={setTerms}
-          />
-          <Action
-            secondary
-            title="개인정보 수집·이용 내용 보기"
-            onPress={() => setPrivacyOpen(true)}
-          />
-          <Sheet
-            visible={privacyOpen}
-            title="개인정보 수집·이용"
-            onDismiss={() => setPrivacyOpen(false)}
-          >
-            <Label>{PRIVACY_TEXT}</Label>
-          </Sheet>
-          <Toggle
-            label="[필수] 개인정보 수집 및 이용 동의"
-            value={privacy}
-            onChange={setPrivacy}
-          />
-          <Toggle
-            label="[선택] 이메일·SMS·SNS 광고성 정보 수신 동의"
-            value={marketing}
-            onChange={(value) => {
-              setMarketing(value);
-              setEmailAgree(value);
-              setSmsAgree(value);
-              setSnsAgree(value);
-            }}
-          />
-          <Toggle
-            label="이메일 수신 동의"
-            value={emailAgree}
-            onChange={(value) => {
-              setEmailAgree(value);
-              setMarketing(value && smsAgree && snsAgree);
-            }}
-          />
-          <Toggle
-            label="SMS 수신 동의"
-            value={smsAgree}
-            onChange={(value) => {
-              setSmsAgree(value);
-              setMarketing(value && emailAgree && snsAgree);
-            }}
-          />
-          <Toggle
-            label="SNS 수신 동의"
-            value={snsAgree}
-            onChange={(value) => {
-              setSnsAgree(value);
-              setMarketing(value && emailAgree && smsAgree);
-            }}
-          />
+              {availableEmail === email && email ? (
+                <View style={authStyles.verifyInset}>
+                  <Field
+                    label="이메일 인증코드"
+                    value={code}
+                    onChangeText={setCode}
+                  />
+                  <Action
+                    secondary
+                    size="compact"
+                    title={emailVerified ? "이메일 인증 완료" : "인증코드 확인"}
+                    disabled={task.pending || !code || emailVerified}
+                    onPress={() =>
+                      void task.run(async () => {
+                        const target = email;
+                        await postApiAuthEmailVerificationVerify({
+                          email: target,
+                          code,
+                        });
+                        if (current.current.email === target)
+                          setVerifiedEmail(target);
+                      })
+                    }
+                  />
+                </View>
+              ) : null}
+            </View>
+
+            <View style={authStyles.hairline} />
+
+            <View style={{ gap: 12 }}>
+              <Field
+                label="닉네임 (한글·영문·숫자 2~16자)"
+                value={username}
+                onChangeText={(v) => {
+                  current.current.username = v;
+                  setUsername(v);
+                  setVerifiedUsername("");
+                }}
+              />
+              <Action
+                secondary
+                size="compact"
+                title={
+                  usernameVerified ? "닉네임 확인 완료" : "닉네임 중복 확인"
+                }
+                disabled={
+                  task.pending || !/^[가-힣A-Za-z0-9]{2,16}$/.test(username)
+                }
+                onPress={() =>
+                  void task.run(async () => {
+                    const target = username;
+                    const { data } = await postApiAuthCheckUsername({
+                      username: target,
+                    });
+                    if (!data.available)
+                      throw new Error("이미 사용 중인 닉네임입니다.");
+                    if (current.current.username === target)
+                      setVerifiedUsername(target);
+                  })
+                }
+              />
+            </View>
+
+            <View style={authStyles.hairline} />
+
+            <View style={{ gap: 12 }}>
+              <Field
+                label="비밀번호 (6~100자)"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+              />
+              <Field
+                label="비밀번호 확인"
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                secureTextEntry
+              />
+            </View>
+          </SurfaceCard>
+
+          {/* STEP 03: 약관 동의 */}
+          <SurfaceCard style={authStyles.formCard}>
+            <View style={authStyles.cardHeaderRow}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={authStyles.stepLabel}>STEP 03</Text>
+                <Text style={authStyles.cardTitle}>약관 동의</Text>
+              </View>
+              {terms && privacy ? (
+                <Badge label="필수 동의 완료" tone="tertiary" />
+              ) : null}
+            </View>
+
+            <View style={{ gap: 10 }}>
+              <ChoiceRow
+                label="[필수] 이용약관 동의"
+                checked={terms}
+                onChange={setTerms}
+              />
+              <View style={authStyles.termsRow}>
+                <NavLink href="/terms">이용약관 보기</NavLink>
+              </View>
+              <ChoiceRow
+                label="[필수] 개인정보 수집 및 이용 동의"
+                checked={privacy}
+                onChange={setPrivacy}
+              />
+              <Action
+                secondary
+                size="compact"
+                title="개인정보 수집·이용 내용 보기"
+                onPress={() => setPrivacyOpen(true)}
+              />
+              <Sheet
+                visible={privacyOpen}
+                title="개인정보 수집·이용"
+                onDismiss={() => setPrivacyOpen(false)}
+              >
+                <Label>{PRIVACY_TEXT}</Label>
+              </Sheet>
+            </View>
+
+            <View style={authStyles.hairline} />
+
+            <View style={{ gap: 10 }}>
+              <ChoiceRow
+                label="[선택] 이메일·SMS·SNS 광고성 정보 수신 동의"
+                checked={marketing}
+                onChange={(value) => {
+                  setMarketing(value);
+                  setEmailAgree(value);
+                  setSmsAgree(value);
+                  setSnsAgree(value);
+                }}
+              />
+              <ChoiceRow
+                label="이메일 수신 동의"
+                checked={emailAgree}
+                onChange={(value) => {
+                  setEmailAgree(value);
+                  setMarketing(value && smsAgree && snsAgree);
+                }}
+              />
+              <ChoiceRow
+                label="SMS 수신 동의"
+                checked={smsAgree}
+                onChange={(value) => {
+                  setSmsAgree(value);
+                  setMarketing(value && emailAgree && snsAgree);
+                }}
+              />
+              <ChoiceRow
+                label="SNS 수신 동의"
+                checked={snsAgree}
+                onChange={(value) => {
+                  setSnsAgree(value);
+                  setMarketing(value && emailAgree && snsAgree);
+                }}
+              />
+            </View>
+          </SurfaceCard>
+
           <Action
             title="가입하기"
             disabled={
@@ -515,18 +801,383 @@ export function SignUpScreen() {
             }
           />
         </View>
-      ) : null}
+      ) : (
+        <View style={{ gap: 12 }}>
+          <SurfaceCard style={authStyles.lockedStepCard}>
+            <Lock
+              size={16}
+              color={amberCellar.colors.outline}
+              {...decorativeIconAccessibility(Platform.OS)}
+            />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={authStyles.stepLabel}>STEP 02 · 계정 정보</Text>
+              <Text style={authStyles.lockedStepText}>
+                본인인증 완료 후 이메일·닉네임·비밀번호를 설정합니다.
+              </Text>
+            </View>
+          </SurfaceCard>
+          <SurfaceCard style={authStyles.lockedStepCard}>
+            <Lock
+              size={16}
+              color={amberCellar.colors.outline}
+              {...decorativeIconAccessibility(Platform.OS)}
+            />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={authStyles.stepLabel}>STEP 03 · 약관 동의</Text>
+              <Text style={authStyles.lockedStepText}>
+                서비스 이용약관과 수신 동의 설정 후 가입을 완료합니다.
+              </Text>
+            </View>
+          </SurfaceCard>
+        </View>
+      )}
     </Screen>
   );
 }
+
 export function NiceCallbackScreen() {
   return (
-    <Screen title="본인인증 결과">
-      <Label>
-        진행 중인 인증 화면으로 돌아가 주세요. 외부 링크만으로 본인인증을 완료할
-        수 없습니다.
-      </Label>
-      <NavLink href="/sign-up">회원가입으로 돌아가기</NavLink>
+    <Screen
+      title="본인인증 결과"
+      contentStyle={{ flexGrow: 1, justifyContent: "center", gap: 20 }}
+    >
+      <SurfaceCard style={authStyles.centeredCard}>
+        <View
+          style={authStyles.errorShieldRing}
+          accessibilityElementsHidden
+          aria-hidden
+        >
+          <ShieldAlert
+            size={30}
+            color={amberCellar.colors.error}
+            strokeWidth={1.75}
+          />
+        </View>
+        <EditorialEyebrow color={amberCellar.colors.error}>
+          VERIFICATION NOTICE
+        </EditorialEyebrow>
+        <Text accessibilityRole="header" style={authStyles.doneHeading}>
+          본인인증을 이어서 진행해 주세요
+        </Text>
+        <Text style={authStyles.centeredMuted}>
+          진행 중인 인증 화면으로 돌아가 주세요. 외부 링크만으로 본인인증을
+          완료할 수 없습니다.
+        </Text>
+        <View style={{ width: "100%", gap: 10, marginTop: 4 }}>
+          <SurfaceLink
+            href="/sign-up"
+            accessibilityLabel="회원가입으로 돌아가기"
+            style={authStyles.primaryLinkButton}
+          >
+            <Text style={authStyles.primaryLinkButtonText}>
+              회원가입으로 돌아가기
+            </Text>
+          </SurfaceLink>
+          <SurfaceLink
+            href="/sign-in"
+            accessibilityLabel="로그인으로 이동"
+            style={authStyles.secondaryLinkButton}
+          >
+            <Text style={authStyles.secondaryLinkButtonText}>
+              로그인으로 이동
+            </Text>
+          </SurfaceLink>
+        </View>
+      </SurfaceCard>
     </Screen>
   );
 }
+
+const authStyles = StyleSheet.create({
+  hero: {
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 8,
+  },
+  logo: {
+    width: 184,
+    height: 45,
+    marginBottom: 4,
+  },
+  heroTitle: {
+    fontFamily: "NaviSansBold",
+    fontSize: 22,
+    lineHeight: 30,
+    color: amberCellar.colors.onSurface,
+    textAlign: "center",
+  },
+  heroSubtitle: {
+    fontFamily: "NaviSans",
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurfaceVariant,
+    textAlign: "center",
+  },
+  leadCopy: {
+    fontFamily: "NaviSans",
+    fontSize: 14,
+    lineHeight: 21,
+    color: amberCellar.colors.onSurfaceVariant,
+  },
+  formCard: {
+    padding: 20,
+    gap: 16,
+  },
+  inlineLinks: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 18,
+    paddingTop: 4,
+    borderTopWidth: 1,
+    borderTopColor: "#53443838",
+  },
+  linkDivider: {
+    width: 1,
+    height: 14,
+    backgroundColor: "#53443866",
+  },
+  guestHelperCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 16,
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#53443848",
+    borderRadius: amberCellar.radii.lg,
+    borderCurve: "continuous",
+  },
+  guestIconRing: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceHigh,
+    borderWidth: 1,
+    borderColor: "#e0c29133",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  guestTitle: {
+    fontFamily: "NaviSansBold",
+    fontSize: 14.5,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurface,
+  },
+  guestSubtitle: {
+    fontFamily: "NaviSans",
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: amberCellar.colors.outline,
+  },
+  tealBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 14,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#62d5f044",
+  },
+  tealBannerCompact: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: amberCellar.radii.sm,
+    backgroundColor: "#62d5f014",
+    borderWidth: 1,
+    borderColor: "#62d5f033",
+  },
+  tealBannerText: {
+    flex: 1,
+    fontFamily: "NaviSansMedium",
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: amberCellar.colors.tertiary,
+  },
+  cardHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  stepIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#53443855",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepLabel: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: "600",
+    letterSpacing: 1.2,
+    color: amberCellar.colors.secondary,
+    ...tabularNums,
+  },
+  cardTitle: {
+    fontFamily: "NaviSansBold",
+    fontSize: 16,
+    lineHeight: 23,
+    color: amberCellar.colors.onSurface,
+  },
+  stepDescription: {
+    fontFamily: "NaviSans",
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurfaceVariant,
+  },
+  verifiedIdentityBox: {
+    padding: 14,
+    gap: 4,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#62d5f038",
+  },
+  verifiedIdentityLabel: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 11.5,
+    lineHeight: 16,
+    color: amberCellar.colors.tertiary,
+  },
+  verifiedIdentityValue: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurface,
+    ...tabularNums,
+  },
+  verifyInset: {
+    padding: 14,
+    gap: 12,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#53443844",
+  },
+  hairline: {
+    height: 1,
+    backgroundColor: "#53443840",
+  },
+  termsRow: {
+    paddingLeft: 4,
+    alignItems: "flex-start",
+  },
+  lockedStepCard: {
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    opacity: 0.72,
+  },
+  lockedStepText: {
+    fontFamily: "NaviSans",
+    fontSize: 13,
+    lineHeight: 19,
+    color: amberCellar.colors.outline,
+  },
+  centeredCard: {
+    padding: 24,
+    gap: 14,
+    alignItems: "center",
+  },
+  tealShieldRing: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: "#62d5f01c",
+    borderWidth: 1,
+    borderColor: "#62d5f055",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  errorShieldRing: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: "#ffb4ab1a",
+    borderWidth: 1,
+    borderColor: "#ffb4ab55",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  doneHeading: {
+    fontFamily: "NaviSansBold",
+    fontSize: 18,
+    lineHeight: 26,
+    color: amberCellar.colors.onSurface,
+    textAlign: "center",
+  },
+  centeredMuted: {
+    fontFamily: "NaviSans",
+    fontSize: 14,
+    lineHeight: 22,
+    color: amberCellar.colors.onSurfaceVariant,
+    textAlign: "center",
+  },
+  primaryLinkButton: {
+    width: "100%",
+    minHeight: 52,
+    borderRadius: amberCellar.radii.pill,
+    backgroundColor: amberCellar.colors.primaryContainer,
+    borderWidth: 1,
+    borderColor: "#ffb87740",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+  },
+  primaryLinkButtonText: {
+    fontFamily: "NaviSansBold",
+    fontSize: 15,
+    lineHeight: 22,
+    color: amberCellar.colors.onPrimaryContainer,
+  },
+  secondaryLinkButton: {
+    width: "100%",
+    minHeight: 48,
+    borderRadius: amberCellar.radii.pill,
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: amberCellar.colors.subtleBorder,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+  },
+  secondaryLinkButtonText: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.text,
+  },
+  noticeCard: {
+    padding: 16,
+    gap: 8,
+  },
+  noticeTitle: {
+    fontFamily: "NaviSansBold",
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurface,
+  },
+  noticeText: {
+    fontFamily: "NaviSans",
+    fontSize: 12.5,
+    lineHeight: 19,
+    color: amberCellar.colors.outline,
+  },
+});
