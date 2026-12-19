@@ -583,10 +583,12 @@ export function FilterChip({
   label,
   selected,
   onPress,
+  compact = false,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
+  compact?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
   return (
@@ -599,17 +601,17 @@ export function FilterChip({
       accessibilityState={{ selected }}
       onPress={onPress}
       style={({ pressed }) => ({
-        minHeight: 48,
-        paddingHorizontal: 18,
-        paddingVertical: 12,
-        borderRadius: 24,
+        minHeight: compact ? 36 : 44,
+        paddingHorizontal: compact ? 14 : 16,
+        paddingVertical: compact ? 7 : 10,
+        borderRadius: amberCellar.radii.pill,
         borderCurve: "continuous",
         borderWidth: 1,
         borderColor: focused
           ? material.focus
           : selected
             ? amberCellar.colors.primaryContainer
-            : amberCellar.colors.subtleBorder,
+            : "#53443855",
         boxShadow: focused ? "0 0 0 2px #ffb87744" : "none",
         backgroundColor: selected
           ? amberCellar.colors.primaryContainer
@@ -622,12 +624,14 @@ export function FilterChip({
     >
       <LinearGradient
         pointerEvents="none"
-        colors={[selected ? "#ffffff24" : "#ffffff06", "#ffffff00"]}
+        colors={[selected ? "#ffffff20" : "#ffffff05", "#ffffff00"]}
         style={StyleSheet.absoluteFill}
       />
       <Text
         style={{
           ...styles.text,
+          fontSize: compact ? 13 : 14,
+          lineHeight: compact ? 18 : 20,
           fontFamily: selected ? "NaviSansBold" : "NaviSansMedium",
           color: selected
             ? amberCellar.colors.onPrimaryContainer

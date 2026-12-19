@@ -2,6 +2,7 @@ import { Tabs, TabList, TabTrigger, TabSlot } from "expo-router/ui";
 import { useState, type ComponentProps } from "react";
 import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { amberCellar } from "@/constants/amber-cellar";
 import { BrandHeader } from "./brand";
 import { colors } from "./ui";
 
@@ -32,24 +33,32 @@ export function SectionTab({
       accessibilityState={{ selected: isFocused }}
       aria-selected={isFocused}
       style={({ pressed }) => ({
-        minHeight: 52,
+        minHeight: 36,
         minWidth: 64,
-        paddingHorizontal: 12,
+        paddingHorizontal: 16,
+        paddingVertical: 7,
         flexShrink: 0,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: pressed ? colors.surface : "transparent",
-        borderRadius: 4,
+        backgroundColor: isFocused
+          ? amberCellar.colors.primaryContainer
+          : pressed
+            ? amberCellar.colors.surfaceHigh
+            : "transparent",
+        borderRadius: amberCellar.radii.pill,
         outlineWidth: focused ? 2 : 0,
-        outlineColor: colors.text,
+        outlineColor: amberCellar.colors.primary,
         outlineStyle: "solid",
       })}
     >
       <Text
         style={{
           fontFamily: isFocused ? "NaviSansBold" : "NaviSansMedium",
-          fontSize: 15,
-          color: isFocused ? colors.accent : colors.muted,
+          fontSize: 13.5,
+          lineHeight: 18,
+          color: isFocused
+            ? amberCellar.colors.onPrimaryContainer
+            : amberCellar.colors.onSurfaceVariant,
         }}
       >
         {label}
@@ -57,14 +66,13 @@ export function SectionTab({
       {isFocused ? (
         <View
           testID="section-tab-indicator"
+          pointerEvents="none"
           style={{
             position: "absolute",
-            bottom: 0,
-            left: 12,
-            right: 12,
-            height: 2.5,
-            backgroundColor: colors.commerce ?? colors.accent,
-            borderRadius: 2,
+            inset: 0,
+            borderRadius: amberCellar.radii.pill,
+            borderWidth: 1,
+            borderColor: "#ffb87740",
           }}
         />
       ) : null}
@@ -85,12 +93,26 @@ function SectionTabStrip({
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{
-          paddingHorizontal: 8,
+          paddingHorizontal: 16,
+          paddingVertical: 8,
           justifyContent: "flex-start",
-          alignItems: "stretch",
+          alignItems: "center",
         }}
       >
-        {children}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 4,
+            padding: 3,
+            borderRadius: amberCellar.radii.pill,
+            backgroundColor: amberCellar.colors.surfaceContainer,
+            borderWidth: 1,
+            borderColor: "#53443844",
+          }}
+        >
+          {children}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );

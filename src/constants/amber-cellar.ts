@@ -65,20 +65,20 @@ export const amberCellar = {
   },
   fonts: {
     display:
-      Platform.select({
-        ios: "Georgia",
-        android: "serif",
-        web: "'Playfair Display', Georgia, serif",
-      }) ?? "serif",
+      Platform.OS === "ios"
+        ? "Georgia"
+        : Platform.OS === "web"
+          ? "'Playfair Display', Georgia, serif"
+          : "serif",
     body: "NaviSans",
     medium: "NaviSansMedium",
     bold: "NaviSansBold",
     mono:
-      Platform.select({
-        ios: "Menlo",
-        android: "monospace",
-        web: "'Red Hat Mono', ui-monospace, monospace",
-      }) ?? "monospace",
+      Platform.OS === "ios"
+        ? "Menlo"
+        : Platform.OS === "web"
+          ? "'Red Hat Mono', ui-monospace, monospace"
+          : "monospace",
   },
 } as const;
 

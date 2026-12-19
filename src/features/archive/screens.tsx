@@ -410,90 +410,156 @@ function ArchiveContent({
       hideTitle
       {...query.feed}
       header={
-        <View style={{ gap: 12, paddingTop: 12 }}>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              minHeight: 50,
-              borderRadius: amberCellar.radii.lg,
-              borderCurve: "continuous",
-              borderWidth: 1,
-              borderColor: searchFocused
-                ? amberCellar.colors.primaryContainer
-                : amberCellar.colors.hairline,
-              backgroundColor: searchFocused
-                ? amberCellar.colors.surfaceContainer
-                : amberCellar.colors.surfaceLow,
-              boxShadow: searchFocused ? "0 0 0 2px #d98a3c33" : "none",
-            }}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="검색"
-              onPress={() => update({ keyword: draft.trim() })}
-              style={({ pressed }) => ({
-                width: 48,
-                height: 48,
+        <View style={{ gap: 10, paddingTop: 10, paddingBottom: 4 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View
+              style={{
+                flex: 1,
+                flexDirection: "row",
                 alignItems: "center",
-                justifyContent: "center",
-                opacity: pressed ? 0.7 : 1,
-              })}
+                minHeight: 44,
+                borderRadius: amberCellar.radii.pill,
+                borderCurve: "continuous",
+                borderWidth: 1,
+                borderColor: searchFocused
+                  ? amberCellar.colors.primaryContainer
+                  : "#53443855",
+                backgroundColor: searchFocused
+                  ? amberCellar.colors.surfaceContainer
+                  : amberCellar.colors.surfaceLow,
+                boxShadow: searchFocused ? "0 0 0 2px #d98a3c33" : "none",
+              }}
             >
-              <Search
-                size={18}
-                color={
-                  searchFocused
-                    ? amberCellar.colors.primary
-                    : amberCellar.colors.outline
-                }
-              />
-            </Pressable>
-            <TextInput
-              accessibilityLabel="위스키 검색"
-              placeholder="보틀명, 증류소로 검색하세요"
-              placeholderTextColor={amberCellar.colors.outline}
-              onFocus={() => setSearchFocused(true)}
-              onBlur={() => setSearchFocused(false)}
-              style={[
-                {
-                  flex: 1,
-                  minHeight: 48,
-                  color: amberCellar.colors.onSurface,
-                  fontFamily: "NaviSansMedium",
-                  fontSize: 14,
-                  paddingRight: 14,
-                },
-                Platform.OS === "web" ? { outlineWidth: 0 } : null,
-              ]}
-              value={draft}
-              onChangeText={setDraft}
-              onSubmitEditing={() => update({ keyword: draft.trim() })}
-              returnKeyType="search"
-            />
-          </View>
-          {(parameters.data?.data.series ?? []).length > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
-            >
-              {(parameters.data?.data.series ?? []).map((value) => (
-                <FilterChip
-                  key={value}
-                  label={value}
-                  selected={filters.series?.includes(value) ?? false}
-                  onPress={() =>
-                    update({
-                      series: filters.series?.includes(value)
-                        ? filters.series.filter((v) => v !== value)
-                        : [...(filters.series ?? []), value],
-                    })
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="검색"
+                onPress={() => update({ keyword: draft.trim() })}
+                style={({ pressed }) => ({
+                  width: 42,
+                  height: 44,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <Search
+                  size={17}
+                  color={
+                    searchFocused
+                      ? amberCellar.colors.primary
+                      : amberCellar.colors.onSurfaceVariant
                   }
                 />
-              ))}
-            </ScrollView>
-          ) : null}
+              </Pressable>
+              <TextInput
+                accessibilityLabel="위스키 검색"
+                placeholder="보틀명, 증류소 검색"
+                placeholderTextColor={amberCellar.colors.outline}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setSearchFocused(false)}
+                style={[
+                  {
+                    flex: 1,
+                    minHeight: 44,
+                    color: amberCellar.colors.onSurface,
+                    fontFamily: "NaviSansMedium",
+                    fontSize: 14,
+                    paddingRight: 14,
+                  },
+                  Platform.OS === "web" ? { outlineWidth: 0 } : null,
+                ]}
+                value={draft}
+                onChangeText={setDraft}
+                onSubmitEditing={() => update({ keyword: draft.trim() })}
+                returnKeyType="search"
+              />
+            </View>
+            <Pressable
+              ref={filterRef}
+              accessibilityRole="button"
+              accessibilityLabel={
+                activeFilterCount > 0 ? `필터 (${activeFilterCount})` : "필터"
+              }
+              accessibilityState={{ expanded }}
+              onPress={() => setExpanded(true)}
+              style={({ pressed }) => ({
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                borderWidth: 1,
+                borderColor:
+                  activeFilterCount > 0
+                    ? "#d98a3c99"
+                    : amberCellar.colors.subtleBorder,
+                backgroundColor: pressed
+                  ? amberCellar.colors.surfaceHigh
+                  : amberCellar.colors.surfaceContainer,
+                alignItems: "center",
+                justifyContent: "center",
+                position: "relative",
+              })}
+            >
+              <SlidersHorizontal size={18} color={amberCellar.colors.primary} />
+              {activeFilterCount > 0 ? (
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  aria-hidden
+                  style={{
+                    position: "absolute",
+                    top: -2,
+                    right: -2,
+                    minWidth: 18,
+                    height: 18,
+                    borderRadius: 9,
+                    paddingHorizontal: 4,
+                    backgroundColor: amberCellar.colors.primaryContainer,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontFamily: amberCellar.fonts.mono,
+                      fontSize: 10,
+                      fontWeight: "700",
+                      color: amberCellar.colors.onPrimaryContainer,
+                      ...tabularNums,
+                    }}
+                  >
+                    {activeFilterCount}
+                  </Text>
+                </View>
+              ) : null}
+            </Pressable>
+          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+          >
+            <FilterChip
+              compact
+              label="전체"
+              selected={!filters.series?.length}
+              onPress={() => update({ series: undefined })}
+            />
+            {(parameters.data?.data.series ?? []).map((value) => (
+              <FilterChip
+                key={value}
+                compact
+                label={value}
+                selected={filters.series?.includes(value) ?? false}
+                onPress={() =>
+                  update({
+                    series: filters.series?.includes(value)
+                      ? filters.series.filter((v) => v !== value)
+                      : [...(filters.series ?? []), value],
+                  })
+                }
+              />
+            ))}
+          </ScrollView>
           <Sheet
             visible={expanded}
             fullScreen
@@ -670,6 +736,23 @@ function ArchiveContent({
             title="정렬 기준"
             onDismiss={() => setSortOpen(false)}
           >
+            <View style={{ flexDirection: "row", gap: 8, marginBottom: 4 }}>
+              {(
+                [
+                  ["내림차순 ↓", "DESC"],
+                  ["오름차순 ↑", "ASC"],
+                ] as const
+              ).map(([label, dir]) => (
+                <View key={dir} style={{ flex: 1 }}>
+                  <Action
+                    size="compact"
+                    title={label}
+                    secondary={(filters.direction ?? "DESC") !== dir}
+                    onPress={() => update({ direction: dir })}
+                  />
+                </View>
+              ))}
+            </View>
             {(
               [
                 ["등록순", "REGISTERED"],
@@ -691,164 +774,87 @@ function ArchiveContent({
             ))}
           </Sheet>
           <View
-            style={{ flexDirection: "row", gap: 8, justifyContent: "flex-end" }}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              paddingTop: 2,
+            }}
           >
-            {[
-              {
-                key: "filter",
-                title: "필터",
-                press: () => setExpanded(true),
-              },
-              {
-                key: "sort",
-                title: {
+            <Text
+              style={{
+                fontFamily: "NaviSans",
+                fontSize: 12.5,
+                color: amberCellar.colors.onSurfaceVariant,
+              }}
+            >
+              보틀{" "}
+              <Text
+                style={{
+                  fontFamily: amberCellar.fonts.mono,
+                  fontWeight: "600",
+                  color: amberCellar.colors.onSurface,
+                  ...tabularNums,
+                }}
+              >
+                {(query.total || query.items.length).toLocaleString("ko-KR")}
+              </Text>
+              종
+            </Text>
+            <Pressable
+              ref={sortRef}
+              accessibilityRole="button"
+              accessibilityLabel={
+                {
                   REGISTERED: "등록순",
                   NAME: "이름순",
                   ABV: "도수순",
                   BOTTLED_DATE: "병입순",
                   DISTILLATION_DATE: "증류일순",
                   MATURATION_AGE: "숙성년수순",
-                }[filters.sort ?? "BOTTLED_DATE"],
-                press: () => setSortOpen(true),
-              },
-              {
-                key: "direction",
-                title: filters.direction === "ASC" ? "오름차순" : "내림차순",
-                press: () =>
-                  update({
-                    direction: filters.direction === "ASC" ? "DESC" : "ASC",
-                  }),
-              },
-            ].map((item) => {
-              const isFilter = item.key === "filter";
-              const isDirection = item.key === "direction";
-              const filterActive = isFilter && activeFilterCount > 0;
-              return (
-                <Pressable
-                  key={item.key}
-                  ref={isFilter ? filterRef : isDirection ? undefined : sortRef}
-                  accessibilityLabel={
-                    filterActive ? `필터 (${activeFilterCount})` : item.title
-                  }
-                  accessibilityState={{
-                    expanded: isFilter
-                      ? expanded
-                      : isDirection
-                        ? undefined
-                        : sortOpen,
-                  }}
-                  accessibilityRole="button"
-                  onPress={item.press}
-                  style={({ pressed }) => ({
-                    flex: 1,
-                    minHeight: 44,
-                    borderWidth: 1,
-                    borderColor: filterActive
-                      ? "#d98a3c80"
-                      : amberCellar.colors.subtleBorder,
-                    borderRadius: amberCellar.radii.pill,
-                    borderCurve: "continuous",
-                    backgroundColor: pressed
-                      ? amberCellar.colors.surfaceHigh
-                      : amberCellar.colors.surfaceContainer,
-                    paddingHorizontal: 12,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 4,
-                    opacity: pressed ? 0.85 : 1,
-                  })}
-                >
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 5,
-                      flexShrink: 1,
-                    }}
-                  >
-                    {isFilter ? (
-                      <View
-                        accessibilityElementsHidden
-                        importantForAccessibility="no-hide-descendants"
-                        aria-hidden
-                      >
-                        <SlidersHorizontal
-                          size={13}
-                          color={
-                            filterActive
-                              ? amberCellar.colors.primary
-                              : amberCellar.colors.onSurfaceVariant
-                          }
-                        />
-                      </View>
-                    ) : null}
-                    <Text
-                      numberOfLines={1}
-                      style={{
-                        fontFamily: filterActive
-                          ? "NaviSansBold"
-                          : "NaviSansMedium",
-                        fontSize: 12,
-                        lineHeight: 18,
-                        color: filterActive
-                          ? amberCellar.colors.primary
-                          : amberCellar.colors.onSurface,
-                        flexShrink: 1,
-                      }}
-                    >
-                      {item.title}
-                    </Text>
-                    {filterActive ? (
-                      <View
-                        accessibilityElementsHidden
-                        importantForAccessibility="no-hide-descendants"
-                        aria-hidden
-                        style={{
-                          minWidth: 18,
-                          height: 18,
-                          paddingHorizontal: 5,
-                          borderRadius: amberCellar.radii.pill,
-                          backgroundColor: amberCellar.colors.primaryContainer,
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }}
-                      >
-                        <Text
-                          style={{
-                            fontFamily: amberCellar.fonts.mono,
-                            fontSize: 10,
-                            lineHeight: 14,
-                            fontWeight: "700",
-                            color: amberCellar.colors.onPrimaryContainer,
-                            ...tabularNums,
-                          }}
-                        >
-                          {activeFilterCount}
-                        </Text>
-                      </View>
-                    ) : null}
-                  </View>
-                  <View
-                    accessibilityElementsHidden
-                    importantForAccessibility="no-hide-descendants"
-                    aria-hidden
-                  >
-                    {isDirection ? (
-                      <ArrowDownUp
-                        size={13}
-                        color={amberCellar.colors.outline}
-                      />
-                    ) : (
-                      <ChevronDown
-                        size={14}
-                        color={amberCellar.colors.outline}
-                      />
-                    )}
-                  </View>
-                </Pressable>
-              );
-            })}
+                }[filters.sort ?? "BOTTLED_DATE"]
+              }
+              accessibilityState={{ expanded: sortOpen }}
+              onPress={() => setSortOpen(true)}
+              style={({ pressed }) => ({
+                minHeight: 34,
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+                borderRadius: amberCellar.radii.pill,
+                borderWidth: 1,
+                borderColor: "#53443855",
+                backgroundColor: pressed
+                  ? amberCellar.colors.surfaceHigh
+                  : amberCellar.colors.surfaceContainer,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 5,
+              })}
+            >
+              <ArrowDownUp
+                size={13}
+                color={amberCellar.colors.onSurfaceVariant}
+              />
+              <Text
+                style={{
+                  fontFamily: "NaviSansMedium",
+                  fontSize: 12,
+                  color: amberCellar.colors.onSurfaceVariant,
+                }}
+              >
+                {
+                  {
+                    REGISTERED: "등록순",
+                    NAME: "이름순",
+                    ABV: "도수순",
+                    BOTTLED_DATE: "병입순",
+                    DISTILLATION_DATE: "증류일순",
+                    MATURATION_AGE: "숙성년수순",
+                  }[filters.sort ?? "BOTTLED_DATE"]
+                }{" "}
+                {filters.direction === "ASC" ? "↑" : "↓"}
+              </Text>
+            </Pressable>
           </View>
         </View>
       }
