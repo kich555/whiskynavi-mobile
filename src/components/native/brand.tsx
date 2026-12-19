@@ -16,9 +16,10 @@ import {
   StyleSheet,
   useWindowDimensions,
 } from "react-native";
+import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import { colors, NavLink, Sheet, Photo } from "./ui";
 import type { BottleResponse } from "@/apis/generated/api";
-export const bottleFrame = { borderWidth: 1, borderColor: colors.line };
+export const bottleFrame = { borderWidth: 1, borderColor: "#53443840" };
 
 export function BrandHeader() {
   const [pressedControl, setPressedControl] = useState<string>();
@@ -28,13 +29,13 @@ export function BrandHeader() {
     <>
       <View
         style={{
-          height: 64,
+          height: 60,
           paddingHorizontal: 16,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
           borderBottomWidth: 1,
-          borderColor: colors.line,
+          borderColor: "#53443833",
           backgroundColor: colors.background,
         }}
       >
@@ -45,7 +46,7 @@ export function BrandHeader() {
             onPressIn={() => setPressedControl("logo")}
             onPressOut={() => setPressedControl(undefined)}
             style={{
-              height: 48,
+              height: 44,
               justifyContent: "center",
               opacity: pressedControl === "logo" ? 0.7 : 1,
             }}
@@ -53,11 +54,11 @@ export function BrandHeader() {
             <Image
               source={require("../../../assets/brand/logo.png")}
               contentFit="contain"
-              style={{ width: 132, height: 32 }}
+              style={{ width: 124, height: 28 }}
             />
           </Pressable>
         </Link>
-        <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flexDirection: "row", gap: 6 }}>
           <Link href="/general-items/cart" asChild>
             <Pressable
               accessibilityLabel="일반상품 장바구니"
@@ -65,10 +66,18 @@ export function BrandHeader() {
               onPressOut={() => setPressedControl(undefined)}
               style={{
                 ...brand.icon,
-                opacity: pressedControl === "cart" ? 0.7 : 1,
+                backgroundColor:
+                  pressedControl === "cart"
+                    ? amberCellar.colors.surfaceHigh
+                    : "transparent",
+                opacity: pressedControl === "cart" ? 0.85 : 1,
               }}
             >
-              <ShoppingCart color="white" size={23} strokeWidth={1.5} />
+              <ShoppingCart
+                color={amberCellar.colors.onSurfaceVariant}
+                size={21}
+                strokeWidth={1.75}
+              />
             </Pressable>
           </Link>
           <Pressable
@@ -79,10 +88,19 @@ export function BrandHeader() {
             onPress={() => setOpen(true)}
             style={({ pressed }) => [
               brand.icon,
-              { opacity: pressed ? 0.6 : 1 },
+              {
+                backgroundColor: pressed
+                  ? amberCellar.colors.surfaceHigh
+                  : "transparent",
+                opacity: pressed ? 0.85 : 1,
+              },
             ]}
           >
-            <Menu color="white" size={24} strokeWidth={1.5} />
+            <Menu
+              color={amberCellar.colors.onSurfaceVariant}
+              size={22}
+              strokeWidth={1.75}
+            />
           </Pressable>
         </View>
       </View>
@@ -154,7 +172,17 @@ export function BrandHeader() {
 export function BottleCard({ bottle }: { bottle: BottleResponse }) {
   const [pressed, setPressed] = useState(false);
   const { width, fontScale } = useWindowDimensions();
-  const padding = width >= 375 || fontScale > 1.3 ? 16 : 10;
+  const bodyPadding = width >= 375 || fontScale > 1.3 ? 12 : 10;
+  const specLine = [
+    bottle.distillery ? bottle.distillery.toUpperCase() : null,
+    bottle.abv != null ? `${bottle.abv}%` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const hasB2bBoth = bottle.supplyPrice != null && bottle.consumerPrice != null;
+  const singlePrice = !hasB2bBoth
+    ? (bottle.consumerPrice ?? bottle.supplyPrice)
+    : undefined;
   return (
     <Link href={`/archive/${bottle.id}`} asChild>
       <Pressable
@@ -163,61 +191,83 @@ export function BottleCard({ bottle }: { bottle: BottleResponse }) {
         onPressOut={() => setPressed(false)}
         style={{
           ...brand.card,
-          padding,
-          paddingBottom: 8,
-          opacity: pressed ? 0.7 : 1,
+          opacity: pressed ? 0.86 : 1,
+          transform: [{ scale: pressed ? 0.985 : 1 }],
         }}
       >
-        <View style={{ aspectRatio: 1, marginBottom: 8 }}>
-          {bottle.imgUrl ? (
-            <View style={StyleSheet.absoluteFill}>
+        <View style={brand.imageStage}>
+          <View style={brand.imageFrame}>
+            {bottle.imgUrl ? (
               <Photo
                 uri={bottle.imgUrl}
                 label={bottle.name ?? "위스키"}
                 backgroundColor="transparent"
+                fill
               />
-            </View>
-          ) : (
-            <Image
-              source={require("../../../assets/brand/default-bottle-v2.png")}
-              contentFit="contain"
-              style={StyleSheet.absoluteFill}
-            />
-          )}
-        </View>
-        <Text style={brand.meta}>{bottle.series ?? ""}</Text>
-        <Text style={brand.name}>{bottle.name}</Text>
-        {bottle.supplyPrice != null || bottle.consumerPrice != null ? (
-          <View
-            style={{
-              marginTop: 8,
-              paddingTop: 8,
-              gap: 4,
-              borderTopWidth: 1,
-              borderColor: colors.line,
-            }}
-          >
-            {[
-              ["공급가", bottle.supplyPrice],
-              ["권장소매가", bottle.consumerPrice],
-            ].map(([label, value]) =>
-              value != null ? (
-                <View key={String(label)} style={brand.between}>
-                  <Text style={{ ...brand.meta, fontSize: 10 }}>{label}</Text>
-                  <Text style={brand.meta}>
-                    {Number(value).toLocaleString("ko-KR")}원
-                  </Text>
-                </View>
-              ) : null,
+            ) : (
+              <Image
+                source={require("../../../assets/brand/default-bottle-v2.png")}
+                contentFit="contain"
+                style={{ width: "100%", height: "100%" }}
+              />
             )}
           </View>
-        ) : null}
-        <View style={[brand.between, { marginTop: 8 }]}>
-          <Text style={[brand.meta, { flex: 1, color: colors.muted }]}>
-            {bottle.distillery}
-          </Text>
-          {bottle.abv != null ? (
-            <Text style={brand.meta}>{bottle.abv}%</Text>
+          {bottle.series ? (
+            <View style={brand.seriesBadge}>
+              <Text numberOfLines={1} style={brand.seriesBadgeText}>
+                {bottle.series}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <View
+          style={{
+            paddingHorizontal: bodyPadding,
+            paddingTop: 10,
+            paddingBottom: bodyPadding,
+            gap: 6,
+            flex: 1,
+            justifyContent: "space-between",
+          }}
+        >
+          <View style={{ gap: 4 }}>
+            {specLine ? (
+              <Text numberOfLines={1} style={brand.spec}>
+                {specLine}
+              </Text>
+            ) : null}
+            <Text numberOfLines={2} style={brand.name}>
+              {bottle.name}
+            </Text>
+          </View>
+          {hasB2bBoth ? (
+            <View
+              style={{
+                marginTop: 4,
+                paddingTop: 8,
+                gap: 4,
+                borderTopWidth: 1,
+                borderColor: colors.line,
+              }}
+            >
+              {[
+                ["공급가", bottle.supplyPrice],
+                ["권장소매가", bottle.consumerPrice],
+              ].map(([label, value]) =>
+                value != null ? (
+                  <View key={String(label)} style={brand.between}>
+                    <Text style={{ ...brand.meta, fontSize: 10 }}>{label}</Text>
+                    <Text style={brand.price}>
+                      {Number(value).toLocaleString("ko-KR")}원
+                    </Text>
+                  </View>
+                ) : null,
+              )}
+            </View>
+          ) : singlePrice != null ? (
+            <Text style={brand.price}>
+              {Number(singlePrice).toLocaleString("ko-KR")}원
+            </Text>
           ) : null}
         </View>
       </Pressable>
@@ -227,21 +277,64 @@ export function BottleCard({ bottle }: { bottle: BottleResponse }) {
 export { Search, ChevronDown };
 export const brand = StyleSheet.create({
   icon: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: "#ffffff1f",
-    backgroundColor: "#ffffff08",
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
   },
   card: {
     width: "100%",
-    ...bottleFrame,
-    padding: 10,
-    paddingBottom: 8,
+    flex: 1,
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderRadius: amberCellar.radii.lg,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: "#53443838",
+    overflow: "hidden",
+  },
+  imageStage: {
+    width: "100%",
+    aspectRatio: 4 / 5,
+    padding: 8,
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    justifyContent: "center",
+    alignItems: "center",
+    overflow: "hidden",
+    position: "relative",
+  },
+  imageFrame: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 10,
+    borderCurve: "continuous",
+    overflow: "hidden",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  seriesBadge: {
+    position: "absolute",
+    top: 10,
+    left: 10,
+    maxWidth: "82%",
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: amberCellar.radii.pill,
+    backgroundColor: "#e0c291eb",
+  },
+  seriesBadgeText: {
+    fontFamily: "NaviSansBold",
+    fontSize: 10,
+    lineHeight: 14,
+    color: amberCellar.colors.onSecondary,
+  },
+  spec: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 10,
+    lineHeight: 14,
+    fontWeight: "600",
+    color: amberCellar.colors.primaryContainer,
+    ...tabularNums,
   },
   meta: {
     fontFamily: "NaviSansMedium",
@@ -250,12 +343,19 @@ export const brand = StyleSheet.create({
     color: colors.muted,
   },
   name: {
-    fontFamily: "NaviSansMedium",
-    fontSize: 14,
-    lineHeight: 20,
-    color: "white",
-    marginTop: 8,
-    minHeight: 40,
+    fontFamily: "NaviSansBold",
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: amberCellar.colors.onSurface,
+    minHeight: 38,
+  },
+  price: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 12.5,
+    lineHeight: 18,
+    fontWeight: "600",
+    color: amberCellar.colors.onSurfaceVariant,
+    ...tabularNums,
   },
   between: {
     flexDirection: "row",

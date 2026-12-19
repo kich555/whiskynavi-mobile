@@ -47,9 +47,9 @@ export function SectionTab({
     >
       <Text
         style={{
-          fontFamily: "NaviSansBold",
-          fontSize: 16,
-          color: isFocused ? colors.text : colors.muted,
+          fontFamily: isFocused ? "NaviSansBold" : "NaviSansMedium",
+          fontSize: 15,
+          color: isFocused ? colors.accent : colors.muted,
         }}
       >
         {label}
@@ -62,8 +62,8 @@ export function SectionTab({
             bottom: 0,
             left: 12,
             right: 12,
-            height: 3,
-            backgroundColor: colors.text,
+            height: 2.5,
+            backgroundColor: colors.commerce ?? colors.accent,
             borderRadius: 2,
           }}
         />

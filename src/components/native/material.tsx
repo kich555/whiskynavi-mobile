@@ -13,14 +13,16 @@ import {
   type ViewStyle,
 } from "react-native";
 
+import { amberCellar } from "@/constants/amber-cellar";
+
 export const material = {
-  fill: "#ffffff0a",
-  edge: "#ffffff26",
-  highlight: "#ffffff45",
-  focus: "#bdd2df",
-  pearl: "#e7eef2",
-  selected: "#354650",
-  shadow: "0 6px 18px rgba(0, 0, 0, 0.14)",
+  fill: amberCellar.colors.surfaceContainer,
+  edge: amberCellar.colors.subtleBorder,
+  highlight: "#e0c29144",
+  focus: amberCellar.colors.primary,
+  pearl: amberCellar.colors.primaryContainer,
+  selected: "#d98a3c29",
+  shadow: "0 8px 24px rgba(0, 0, 0, 0.36)",
 };
 
 // Only floating sheets sample their background. Scrolling controls use cheap reflections.
@@ -64,11 +66,11 @@ export function GlassBackdrop({ dark = false }: { dark?: boolean }) {
         {
           backgroundColor: dark
             ? opaque
-              ? "#111619"
-              : "#101518c9"
+              ? amberCellar.colors.surfaceLowest
+              : "#0e0e0ed9"
             : opaque
-              ? "#28333c"
-              : "#202b34e8",
+              ? amberCellar.colors.surfaceHigh
+              : "#2a2a2af0",
         },
         webBlur,
       ]}
@@ -80,15 +82,15 @@ export function GlassBackdrop({ dark = false }: { dark?: boolean }) {
         <GlassView
           glassEffectStyle="regular"
           colorScheme="dark"
-          tintColor={dark ? "#090d1060" : "#35465080"}
+          tintColor={dark ? "#0e0e0e70" : "#2a2a2a88"}
           style={StyleSheet.absoluteFill}
         />
       ) : null}
       <LinearGradient
         colors={
           dark
-            ? ["#ffffff05", "#ffffff00", "#ffffff00"]
-            : ["#ffffff12", "#ffffff00", "#ffffff03"]
+            ? ["#ffffff06", "#ffffff00", "#ffffff00"]
+            : ["#e0c29114", "#ffffff00", "#ffffff04"]
         }
         locations={[0, 0.35, 1]}
         style={StyleSheet.absoluteFill}

@@ -57,19 +57,33 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import { Skeleton, type SkeletonProps } from "./skeleton";
 import { useSession } from "@/lib/providers";
 
 export const colors = {
-  background: "#1d2429",
-  surface: "#252d32",
-  text: "#ffffff",
-  muted: "#9ca3af",
-  accent: "#ffffff",
-  line: "#ffffff1a",
-  danger: "#ffb4ac",
-  commerce: "#92400e",
-  available: "#166534",
+  background: amberCellar.colors.surface,
+  surface: amberCellar.colors.surfaceLow,
+  surfaceLow: amberCellar.colors.surfaceLow,
+  surfaceContainer: amberCellar.colors.surfaceContainer,
+  surfaceHigh: amberCellar.colors.surfaceHigh,
+  surfaceHighest: amberCellar.colors.surfaceHighest,
+  surfaceLowest: amberCellar.colors.surfaceLowest,
+  text: amberCellar.colors.onSurface,
+  textVariant: amberCellar.colors.onSurfaceVariant,
+  muted: amberCellar.colors.outline,
+  accent: amberCellar.colors.primary,
+  primary: amberCellar.colors.primary,
+  primaryContainer: amberCellar.colors.primaryContainer,
+  onPrimary: amberCellar.colors.onPrimaryContainer,
+  secondary: amberCellar.colors.secondary,
+  onSecondary: amberCellar.colors.onSecondary,
+  tertiary: amberCellar.colors.tertiary,
+  line: amberCellar.colors.hairline,
+  outlineVariant: amberCellar.colors.outlineVariant,
+  danger: amberCellar.colors.error,
+  commerce: amberCellar.colors.primaryContainer,
+  available: amberCellar.colors.tertiary,
 };
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
@@ -139,26 +153,26 @@ export const styles = StyleSheet.create({
   },
   button: {
     minHeight: 52,
-    borderRadius: 16,
+    borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
     paddingVertical: 12,
-    paddingHorizontal: 18,
+    paddingHorizontal: 22,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: material.pearl,
+    backgroundColor: amberCellar.colors.primaryContainer,
     borderWidth: 1,
-    borderColor: material.highlight,
+    borderColor: "#ffb87740",
     overflow: "hidden",
     boxShadow: material.shadow,
   },
   buttonText: {
     flexShrink: 1,
     textAlign: "center",
-    fontFamily: "NaviSansMedium",
-    color: colors.background,
+    fontFamily: "NaviSansBold",
+    color: amberCellar.colors.onPrimaryContainer,
     fontSize: 15,
-    fontWeight: "500",
-    lineHeight: 24,
+    fontWeight: "600",
+    lineHeight: 22,
   },
   link: {
     fontFamily: "NaviSansMedium",
@@ -236,20 +250,22 @@ export function Action({
           : null,
         secondary
           ? {
-              backgroundColor: pressed ? "#ffffff16" : material.fill,
-              borderColor: material.edge,
+              backgroundColor: pressed
+                ? amberCellar.colors.surfaceHigh
+                : amberCellar.colors.surfaceContainer,
+              borderColor: amberCellar.colors.subtleBorder,
             }
           : null,
-        { opacity: disabled ? 0.42 : pressed ? 0.78 : 1 },
+        { opacity: disabled ? 0.42 : pressed ? 0.84 : 1 },
         focused
-          ? { borderColor: material.focus, boxShadow: "0 0 0 2px #bdd2df55" }
+          ? { borderColor: material.focus, boxShadow: "0 0 0 2px #ffb87755" }
           : null,
       ]}
     >
       <LinearGradient
         pointerEvents="none"
         colors={
-          secondary ? ["#ffffff0c", "#ffffff00"] : ["#ffffff80", "#ffffff00"]
+          secondary ? ["#ffffff08", "#ffffff00"] : ["#ffffff28", "#ffffff00"]
         }
         style={StyleSheet.absoluteFill}
       />
@@ -387,13 +403,15 @@ export function Field({
           borderRadius: 16,
           borderCurve: "continuous",
           paddingRight: trailing ? 6 : 0,
-          backgroundColor: focused ? "#ffffff0c" : material.fill,
+          backgroundColor: focused
+            ? amberCellar.colors.surfaceContainer
+            : amberCellar.colors.surfaceLow,
           borderColor: error
             ? colors.danger
             : focused
-              ? material.focus
-              : material.edge,
-          boxShadow: focused ? "0 0 0 2px #bdd2df18" : "none",
+              ? amberCellar.colors.primaryContainer
+              : amberCellar.colors.subtleBorder,
+          boxShadow: focused ? "0 0 0 2px #d98a3c33" : "none",
         }}
       >
         <TextInput
@@ -502,20 +520,20 @@ export function ChoiceRow({
         borderColor: focused
           ? material.focus
           : checked
-            ? "#b8cedd66"
-            : "#ffffff14",
+            ? "#d98a3c80"
+            : amberCellar.colors.subtleBorder,
         backgroundColor: checked
           ? material.selected
           : pressed
-            ? "#ffffff10"
-            : "#ffffff04",
-        opacity: pressed ? 0.75 : 1,
+            ? amberCellar.colors.surfaceHigh
+            : amberCellar.colors.surfaceLow,
+        opacity: pressed ? 0.8 : 1,
         overflow: "hidden",
       })}
     >
       <LinearGradient
         pointerEvents="none"
-        colors={[checked ? "#ffffff0d" : "#ffffff06", "#ffffff00"]}
+        colors={[checked ? "#ffb87712" : "#ffffff04", "#ffffff00"]}
         style={StyleSheet.absoluteFill}
       />
       <View
@@ -527,14 +545,22 @@ export function ChoiceRow({
           borderRadius: 9,
           borderCurve: "continuous",
           borderWidth: 1,
-          borderColor: checked ? "#eef5f9" : "#9eafba",
-          backgroundColor: checked ? material.pearl : "#ffffff05",
+          borderColor: checked
+            ? amberCellar.colors.primary
+            : amberCellar.colors.outline,
+          backgroundColor: checked
+            ? amberCellar.colors.primaryContainer
+            : amberCellar.colors.surfaceContainer,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
         {checked ? (
-          <Check size={17} strokeWidth={2.5} color={colors.background} />
+          <Check
+            size={17}
+            strokeWidth={2.5}
+            color={amberCellar.colors.onPrimaryContainer}
+          />
         ) : null}
       </View>
       <Text
@@ -582,26 +608,30 @@ export function FilterChip({
         borderColor: focused
           ? material.focus
           : selected
-            ? "#ffffff80"
-            : material.edge,
-        boxShadow: focused ? "0 0 0 2px #bdd2df44" : "none",
-        backgroundColor: selected ? material.pearl : material.fill,
+            ? amberCellar.colors.primaryContainer
+            : amberCellar.colors.subtleBorder,
+        boxShadow: focused ? "0 0 0 2px #ffb87744" : "none",
+        backgroundColor: selected
+          ? amberCellar.colors.primaryContainer
+          : amberCellar.colors.surfaceContainer,
         overflow: "hidden",
         alignItems: "center",
         justifyContent: "center",
-        opacity: pressed ? 0.75 : 1,
+        opacity: pressed ? 0.8 : 1,
       })}
     >
       <LinearGradient
         pointerEvents="none"
-        colors={[selected ? "#ffffff55" : "#ffffff0d", "#ffffff00"]}
+        colors={[selected ? "#ffffff24" : "#ffffff06", "#ffffff00"]}
         style={StyleSheet.absoluteFill}
       />
       <Text
         style={{
           ...styles.text,
-          fontFamily: "NaviSansMedium",
-          color: selected ? colors.background : colors.text,
+          fontFamily: selected ? "NaviSansBold" : "NaviSansMedium",
+          color: selected
+            ? amberCellar.colors.onPrimaryContainer
+            : amberCellar.colors.onSurfaceVariant,
         }}
       >
         {label}
@@ -633,28 +663,46 @@ export function Photo({
   uri,
   label,
   backgroundColor = colors.background,
+  aspectRatio,
+  fill = false,
 }: {
   uri?: string;
   label: string;
   backgroundColor?: string;
+  aspectRatio?: number;
+  fill?: boolean;
 }) {
   const [failedUri, setFailedUri] = useState<string>();
   const [loadedUri, setLoadedUri] = useState<string>();
   return (
-    <View style={[styles.image, { backgroundColor }]}>
+    <View
+      style={[
+        styles.image,
+        fill
+          ? { width: "100%", height: "100%", aspectRatio: undefined }
+          : aspectRatio != null
+            ? { aspectRatio }
+            : null,
+        { backgroundColor },
+      ]}
+    >
       {!uri || failedUri === uri ? (
         <View
           accessibilityLabel={`${label} 이미지 없음`}
           style={[
             StyleSheet.absoluteFill,
             {
-              backgroundColor: "#e5e5e5",
+              backgroundColor: amberCellar.colors.surfaceContainer,
               alignItems: "center",
               justifyContent: "center",
             },
           ]}
         >
-          <ImageIcon size={48} color="#a3a3a3" strokeWidth={1.5} />
+          <ImageIcon
+            size={40}
+            color={amberCellar.colors.outline}
+            strokeWidth={1.5}
+          />
         </View>
       ) : (
         <Image
@@ -893,7 +941,7 @@ export function LoginNotice({
       </View>
       <Action
         title="로그인하고 계속하기"
-        leading={<LogIn size={20} color={colors.background} />}
+        leading={<LogIn size={20} color={colors.onPrimary} />}
         onPress={() =>
           router.push({
             pathname: "/sign-in",
@@ -1341,16 +1389,16 @@ export function Sheet({
             edges={fullScreen ? ["top", "bottom", "left", "right"] : ["bottom"]}
             style={[
               {
-                backgroundColor: "#111619",
-                borderRadius: 28,
+                backgroundColor: amberCellar.colors.surfaceLow,
+                borderRadius: amberCellar.radii.sheet,
                 borderCurve: "continuous",
                 borderWidth: 1,
-                borderColor: material.edge,
+                borderColor: amberCellar.colors.subtleBorder,
                 overflow: "hidden",
                 marginHorizontal: 8,
                 marginBottom: 8,
                 maxHeight,
-                boxShadow: "0 18px 48px rgba(0,0,0,0.4)",
+                boxShadow: "0 18px 48px rgba(0,0,0,0.55)",
               },
               fullScreen
                 ? {
@@ -1383,7 +1431,7 @@ export function Sheet({
                       width: 36,
                       height: 4,
                       borderRadius: 2,
-                      backgroundColor: "#d7e3eb66",
+                      backgroundColor: "#a08d7e66",
                       alignSelf: "center",
                     }}
                   />
@@ -1444,5 +1492,164 @@ export function Sheet({
         </KeyboardAvoidingView>
       </GestureHandlerRootView>
     </Modal>
+  );
+}
+
+/** Uppercase editorial display eyebrow (Playfair / Georgia serif in Champagne Gold). */
+export function EditorialEyebrow({
+  children,
+  color = amberCellar.colors.secondary,
+}: {
+  children: string;
+  color?: string;
+}) {
+  return (
+    <Text
+      style={{
+        fontFamily: amberCellar.fonts.display,
+        fontSize: 11,
+        fontWeight: "600",
+        letterSpacing: 2.2,
+        textTransform: "uppercase",
+        color,
+      }}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/** Compact pill badge aligned with WHISKYNAVI Amber Cellar semantic tones. */
+export function Badge({
+  label,
+  tone = "secondary",
+}: {
+  label: string;
+  tone?: "primary" | "secondary" | "tertiary" | "error" | "neutral";
+}) {
+  const palette = {
+    primary: {
+      bg: "#d98a3c2e",
+      text: amberCellar.colors.primary,
+    },
+    secondary: {
+      bg: "#e0c291e6",
+      text: amberCellar.colors.onSecondary,
+    },
+    tertiary: {
+      bg: "#62d5f026",
+      text: amberCellar.colors.tertiary,
+    },
+    error: {
+      bg: "#ffb4ab26",
+      text: amberCellar.colors.error,
+    },
+    neutral: {
+      bg: amberCellar.colors.surfaceHigh,
+      text: amberCellar.colors.onSurfaceVariant,
+    },
+  }[tone];
+  return (
+    <View
+      style={{
+        paddingHorizontal: 10,
+        paddingVertical: 3,
+        borderRadius: amberCellar.radii.pill,
+        backgroundColor: palette.bg,
+        alignSelf: "flex-start",
+      }}
+    >
+      <Text
+        style={{
+          fontFamily: "NaviSansBold",
+          fontSize: 10,
+          lineHeight: 14,
+          color: palette.text,
+          ...tabularNums,
+        }}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/** Tonal surface card container (#1C1B1B with optional subtle hairline border). */
+export function SurfaceCard({
+  children,
+  style,
+  elevated = false,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  elevated?: boolean;
+}) {
+  return (
+    <View
+      style={[
+        {
+          backgroundColor: elevated
+            ? amberCellar.colors.surfaceContainer
+            : amberCellar.colors.surfaceLow,
+          borderRadius: amberCellar.radii.lg,
+          borderCurve: "continuous",
+          borderWidth: 1,
+          borderColor: "#53443840",
+          overflow: "hidden",
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+/** Subtle full-width tonal pill button for secondary navigation actions (e.g. 전체 제품 보기). */
+export function TonalPillButton({
+  title,
+  onPress,
+  trailing,
+  accessibilityLabel,
+}: {
+  title: string;
+  onPress: () => void;
+  trailing?: ReactNode;
+  accessibilityLabel?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 46,
+        paddingHorizontal: 20,
+        paddingVertical: 12,
+        borderRadius: amberCellar.radii.pill,
+        backgroundColor: pressed
+          ? amberCellar.colors.surfaceHigh
+          : amberCellar.colors.surfaceContainer,
+        borderWidth: 1,
+        borderColor: "#53443840",
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        opacity: pressed ? 0.88 : 1,
+      })}
+    >
+      <Text
+        style={{
+          fontFamily: "NaviSansMedium",
+          fontSize: 13,
+          lineHeight: 18,
+          color: amberCellar.colors.onSurface,
+        }}
+      >
+        {title}
+      </Text>
+      {trailing}
+    </Pressable>
   );
 }

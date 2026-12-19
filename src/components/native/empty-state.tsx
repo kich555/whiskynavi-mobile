@@ -1,5 +1,6 @@
 import { CalendarDays, MessageCircle, ShoppingBag } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
+import { amberCellar } from "@/constants/amber-cellar";
 import { colors } from "./ui";
 
 export function EmptyState({
@@ -23,8 +24,13 @@ export function EmptyState({
         accessible={false}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
+        style={empty.iconRing}
       >
-        <Icon size={36} strokeWidth={1.5} color={colors.muted} />
+        <Icon
+          size={28}
+          strokeWidth={1.6}
+          color={amberCellar.colors.secondary}
+        />
       </View>
       <View style={empty.copy}>
         <Text accessibilityRole="header" style={empty.title}>
@@ -43,12 +49,24 @@ const empty = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 32,
     marginTop: 8,
+    backgroundColor: amberCellar.colors.surfaceLow,
     borderWidth: 1,
-    borderColor: "#ffffff26",
-    borderRadius: 16,
+    borderColor: "#53443844",
+    borderRadius: amberCellar.radii.xl,
+    borderCurve: "continuous",
     alignItems: "center",
     justifyContent: "center",
-    gap: 20,
+    gap: 18,
+  },
+  iconRing: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#e0c29138",
+    alignItems: "center",
+    justifyContent: "center",
   },
   copy: { width: "100%", gap: 8 },
   title: {
@@ -62,7 +80,7 @@ const empty = StyleSheet.create({
     fontFamily: "NaviSans",
     fontSize: 14,
     lineHeight: 22,
-    color: "#b6bdc7",
+    color: amberCellar.colors.onSurfaceVariant,
     textAlign: "center",
   },
 });

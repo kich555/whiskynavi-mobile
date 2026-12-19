@@ -25,7 +25,7 @@ export type SkeletonProps = {
   count?: number;
   label?: string;
 };
-const palette = { bone: "#ffffff16", surface: "#ffffff05", edge: "#ffffff12" };
+const palette = { bone: "#2a2a2a", surface: "#1c1b1b", edge: "#53443838" };
 
 function Bone({
   width = "100%",
