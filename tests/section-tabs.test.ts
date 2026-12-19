@@ -42,6 +42,9 @@ vi.mock("react-native-safe-area-context", () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock("../src/components/native/brand", () => ({ BrandHeader: () => null }));
+vi.mock("../src/components/native/segmented-pill", () => ({
+  SegmentedPillTrack: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock("../src/components/native/ui", () => ({ colors: {} }));
 vi.mock("expo-router/ui", async () => {
   const source = readFileSync(
