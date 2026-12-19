@@ -196,21 +196,21 @@ export function BottleCard({ bottle }: { bottle: BottleResponse }) {
         }}
       >
         <View style={brand.imageStage}>
-          {bottle.imgUrl ? (
-            <View style={[StyleSheet.absoluteFill, { padding: 8 }]}>
+          <View style={brand.imageFrame}>
+            {bottle.imgUrl ? (
               <Photo
                 uri={bottle.imgUrl}
                 label={bottle.name ?? "위스키"}
                 backgroundColor="transparent"
               />
-            </View>
-          ) : (
-            <Image
-              source={require("../../../assets/brand/default-bottle-v2.png")}
-              contentFit="contain"
-              style={[StyleSheet.absoluteFill, { margin: 8 }]}
-            />
-          )}
+            ) : (
+              <Image
+                source={require("../../../assets/brand/default-bottle-v2.png")}
+                contentFit="contain"
+                style={{ width: "100%", height: "100%" }}
+              />
+            )}
+          </View>
           {bottle.series ? (
             <View style={brand.seriesBadge}>
               <Text numberOfLines={1} style={brand.seriesBadgeText}>
@@ -221,7 +221,9 @@ export function BottleCard({ bottle }: { bottle: BottleResponse }) {
         </View>
         <View
           style={{
-            padding: bodyPadding,
+            paddingHorizontal: bodyPadding,
+            paddingTop: 10,
+            paddingBottom: bodyPadding,
             gap: 6,
             flex: 1,
             justifyContent: "space-between",
@@ -292,10 +294,22 @@ export const brand = StyleSheet.create({
   },
   imageStage: {
     width: "100%",
-    aspectRatio: 3 / 4,
+    aspectRatio: 1,
+    padding: 8,
     backgroundColor: amberCellar.colors.surfaceContainer,
+    justifyContent: "center",
+    alignItems: "center",
     overflow: "hidden",
     position: "relative",
+  },
+  imageFrame: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 10,
+    borderCurve: "continuous",
+    overflow: "hidden",
+    justifyContent: "center",
+    alignItems: "center",
   },
   seriesBadge: {
     position: "absolute",
