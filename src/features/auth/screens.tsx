@@ -791,10 +791,22 @@ export function SignUpScreen() {
 
               <Sheet
                 visible={privacyOpen}
+                eyebrow="PRIVACY POLICY"
                 title="개인정보 수집·이용"
+                footer={
+                  <Action title="확인" onPress={() => setPrivacyOpen(false)} />
+                }
                 onDismiss={() => setPrivacyOpen(false)}
               >
-                <Label>{PRIVACY_TEXT}</Label>
+                <SurfaceCard
+                  style={{
+                    padding: 16,
+                    backgroundColor: amberCellar.colors.surfaceContainer,
+                    borderColor: "#53443838",
+                  }}
+                >
+                  <Label>{PRIVACY_TEXT}</Label>
+                </SurfaceCard>
               </Sheet>
 
               <View style={authStyles.hairline} />

@@ -58,6 +58,9 @@ import {
   InfiniteList,
   Screen,
   Sheet,
+  SheetOptionRow,
+  SheetSectionLabel,
+  SheetSegmentControl,
   SurfaceCard,
   TonalPillButton,
   go,
@@ -705,71 +708,154 @@ function ArchiveContent({
                     도수 · 빈티지 범위
                   </Text>
                 </View>
-                {(
-                  ["abvFrom", "abvTo", "vintageFrom", "vintageTo"] as const
-                ).map((key) => (
-                  <Field
-                    key={key}
-                    label={
-                      {
-                        abvFrom: "최소 도수",
-                        abvTo: "최대 도수",
-                        vintageFrom: "최소 빈티지",
-                        vintageTo: "최대 빈티지",
-                      }[key]
-                    }
-                    keyboardType="numeric"
-                    value={filters[key]?.toString() ?? ""}
-                    onChangeText={(value) =>
-                      update({ [key]: value ? Number(value) : undefined })
-                    }
-                  />
-                ))}
+                <View style={{ gap: 10 }}>
+                  <Text
+                    style={{
+                      fontFamily: "NaviSansMedium",
+                      fontSize: 12.5,
+                      color: amberCellar.colors.onSurfaceVariant,
+                    }}
+                  >
+                    도수 (ABV %)
+                  </Text>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 10,
+                    }}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Field
+                        label="최소 도수"
+                        keyboardType="numeric"
+                        value={filters.abvFrom?.toString() ?? ""}
+                        onChangeText={(value) =>
+                          update({ abvFrom: value ? Number(value) : undefined })
+                        }
+                      />
+                    </View>
+                    <Text
+                      style={{
+                        color: amberCellar.colors.outline,
+                        fontSize: 14,
+                        paddingTop: 18,
+                      }}
+                    >
+                      ~
+                    </Text>
+                    <View style={{ flex: 1 }}>
+                      <Field
+                        label="최대 도수"
+                        keyboardType="numeric"
+                        value={filters.abvTo?.toString() ?? ""}
+                        onChangeText={(value) =>
+                          update({ abvTo: value ? Number(value) : undefined })
+                        }
+                      />
+                    </View>
+                  </View>
+                </View>
+                <View style={{ gap: 10 }}>
+                  <Text
+                    style={{
+                      fontFamily: "NaviSansMedium",
+                      fontSize: 12.5,
+                      color: amberCellar.colors.onSurfaceVariant,
+                    }}
+                  >
+                    빈티지 (Year)
+                  </Text>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 10,
+                    }}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Field
+                        label="최소 빈티지"
+                        keyboardType="numeric"
+                        value={filters.vintageFrom?.toString() ?? ""}
+                        onChangeText={(value) =>
+                          update({
+                            vintageFrom: value ? Number(value) : undefined,
+                          })
+                        }
+                      />
+                    </View>
+                    <Text
+                      style={{
+                        color: amberCellar.colors.outline,
+                        fontSize: 14,
+                        paddingTop: 18,
+                      }}
+                    >
+                      ~
+                    </Text>
+                    <View style={{ flex: 1 }}>
+                      <Field
+                        label="최대 빈티지"
+                        keyboardType="numeric"
+                        value={filters.vintageTo?.toString() ?? ""}
+                        onChangeText={(value) =>
+                          update({
+                            vintageTo: value ? Number(value) : undefined,
+                          })
+                        }
+                      />
+                    </View>
+                  </View>
+                </View>
               </SurfaceCard>
             </View>
           </Sheet>
           <Sheet
             visible={sortOpen}
             returnFocusRef={sortRef}
+            eyebrow="SORT BY"
             title="정렬 기준"
             onDismiss={() => setSortOpen(false)}
           >
-            <View style={{ flexDirection: "row", gap: 8, marginBottom: 4 }}>
-              {(
-                [
-                  ["내림차순 ↓", "DESC"],
-                  ["오름차순 ↑", "ASC"],
-                ] as const
-              ).map(([label, dir]) => (
-                <View key={dir} style={{ flex: 1 }}>
-                  <Action
-                    size="compact"
-                    title={label}
-                    secondary={(filters.direction ?? "DESC") !== dir}
-                    onPress={() => update({ direction: dir })}
-                  />
-                </View>
-              ))}
-            </View>
-            {(
-              [
-                ["등록순", "REGISTERED"],
-                ["병입순", "BOTTLED_DATE"],
-                ["증류일순", "DISTILLATION_DATE"],
-                ["숙성년수순", "MATURATION_AGE"],
-                ["이름순", "NAME"],
-              ] as const
-            ).map(([label, value]) => (
-              <Action
-                key={value}
-                title={label}
-                secondary={value !== (filters.sort ?? "BOTTLED_DATE")}
-                onPress={() => {
-                  update({ sort: value });
-                  setSortOpen(false);
-                }}
+            <View style={{ gap: 8 }}>
+              <SheetSectionLabel>정렬 방향</SheetSectionLabel>
+              <SheetSegmentControl
+                value={(filters.direction ?? "DESC") as "DESC" | "ASC"}
+                options={
+                  [
+                    { value: "DESC", label: "내림차순 ↓" },
+                    { value: "ASC", label: "오름차순 ↑" },
+                  ] as const
+                }
+                onChange={(dir) => update({ direction: dir })}
               />
-            ))}
+            </View>
+            <View style={{ gap: 4, marginTop: 4 }}>
+              <SheetSectionLabel>정렬 기준</SheetSectionLabel>
+              <View>
+                {(
+                  [
+                    ["등록순", "REGISTERED"],
+                    ["병입순", "BOTTLED_DATE"],
+                    ["증류일순", "DISTILLATION_DATE"],
+                    ["숙성년수순", "MATURATION_AGE"],
+                    ["이름순", "NAME"],
+                  ] as const
+                ).map(([label, value], idx, arr) => (
+                  <SheetOptionRow
+                    key={value}
+                    title={label}
+                    selected={value === (filters.sort ?? "BOTTLED_DATE")}
+                    showDivider={idx < arr.length - 1}
+                    onPress={() => {
+                      update({ sort: value });
+                      setSortOpen(false);
+                    }}
+                  />
+                ))}
+              </View>
+            </View>
           </Sheet>
           <View
             style={{
@@ -1429,21 +1515,26 @@ function BrandSection({
       </View>
       <Sheet
         visible={picker}
+        eyebrow="SELECT SERIES"
         title="시리즈 선택"
-        maxHeight="65%"
+        badge={data?.series?.length ? String(data.series.length) : undefined}
+        maxHeight="68%"
         onDismiss={() => setPicker(false)}
       >
-        {data?.series?.map((item) => (
-          <Action
-            key={item.name}
-            secondary={item.name !== series?.name}
-            title={item.name ?? "시리즈"}
-            onPress={() => {
-              setSelected(item.name ?? undefined);
-              setPicker(false);
-            }}
-          />
-        ))}
+        <View>
+          {data?.series?.map((item, idx, arr) => (
+            <SheetOptionRow
+              key={item.name}
+              title={item.name ?? "시리즈"}
+              selected={item.name === series?.name}
+              showDivider={idx < arr.length - 1}
+              onPress={() => {
+                setSelected(item.name ?? undefined);
+                setPicker(false);
+              }}
+            />
+          ))}
+        </View>
       </Sheet>
       {products.isLoading ? (
         <View style={{ paddingHorizontal: 20 }}>

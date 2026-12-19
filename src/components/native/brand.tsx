@@ -1,12 +1,24 @@
-import type { ComponentRef } from "react";
+import type { ComponentRef, ComponentType } from "react";
 import { Image } from "expo-image";
-import { Link, type Href } from "expo-router";
+import { Link, router, type Href } from "expo-router";
 import {
-  Menu,
-  ShoppingCart,
-  Search,
+  Archive,
+  BookOpen,
+  CalendarCheck,
   ChevronDown,
   ChevronRight,
+  FileText,
+  Info,
+  Megaphone,
+  Menu,
+  MessageSquare,
+  QrCode,
+  Receipt,
+  Search,
+  ShoppingBag,
+  ShoppingCart,
+  Ticket,
+  Wine,
   X,
 } from "lucide-react-native";
 import { useRef, useState } from "react";
@@ -19,44 +31,64 @@ import {
 } from "react-native";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import { useSession } from "@/lib/providers";
-import { colors, Photo, Sheet, SurfaceCard } from "./ui";
+import { colors, EditorialEyebrow, Photo, Sheet, SurfaceCard } from "./ui";
 import type { BottleResponse } from "@/apis/generated/api";
 export const bottleFrame = { borderWidth: 1, borderColor: "#53443840" };
+
+type MenuIconComponent = ComponentType<{
+  size?: number;
+  color?: string;
+  strokeWidth?: number;
+}>;
 
 export function BrandHeader() {
   const [pressedControl, setPressedControl] = useState<string>();
   const [open, setOpen] = useState(false);
   const { signedIn } = useSession();
   const menuRef = useRef<ComponentRef<typeof View>>(null);
+  const navigateFromMenu = (href: string) => {
+    setOpen(false);
+    router.push(href as Href);
+  };
   const menuGroups: {
     title: string;
-    items: readonly (readonly [string, string, boolean?])[];
+    items: readonly {
+      href: string;
+      label: string;
+      icon: MenuIconComponent;
+      accentDot?: boolean;
+    }[];
   }[] = [
     {
       title: "브랜드 & 아카이브",
       items: [
-        ["/about", "회사소개"],
-        ["/brand", "브랜드"],
-        ["/archive", "아카이브"],
-        ["/stories", "칼럼"],
+        { href: "/about", label: "회사소개", icon: Info },
+        { href: "/brand", label: "브랜드", icon: Wine },
+        { href: "/archive", label: "아카이브", icon: Archive },
+        { href: "/stories", label: "칼럼", icon: BookOpen },
       ],
     },
     {
       title: "스토어 & 예약",
       items: [
-        ["/reservation", "예약하기", true],
-        ["/general-items", "일반상품"],
-        ["/ticket-products", "이용권"],
-        ["/smart-order", "스마트오더"],
+        {
+          href: "/reservation",
+          label: "예약하기",
+          icon: CalendarCheck,
+          accentDot: true,
+        },
+        { href: "/general-items", label: "일반상품", icon: ShoppingBag },
+        { href: "/ticket-products", label: "이용권", icon: Ticket },
+        { href: "/smart-order", label: "스마트오더", icon: QrCode },
       ],
     },
     {
       title: "소식 & 지원",
       items: [
-        ["/board/community", "커뮤니티"],
-        ["/notices", "공지사항"],
-        ["/orders/guest", "비회원 주문 조회"],
-        ["/terms", "이용약관"],
+        { href: "/board/community", label: "커뮤니티", icon: MessageSquare },
+        { href: "/notices", label: "공지사항", icon: Megaphone },
+        { href: "/orders/guest", label: "비회원 주문 조회", icon: Receipt },
+        { href: "/terms", label: "이용약관", icon: FileText },
       ],
     },
   ];
@@ -149,11 +181,11 @@ export function BrandHeader() {
               height: 60,
               flexDirection: "row",
               alignItems: "center",
-              gap: 6,
-              paddingHorizontal: 8,
+              gap: 12,
+              paddingHorizontal: 16,
               backgroundColor: amberCellar.colors.surfaceLowest,
               borderBottomWidth: 1,
-              borderBottomColor: "#53443826",
+              borderBottomColor: "#53443833",
             }}
           >
             <Pressable
@@ -161,28 +193,30 @@ export function BrandHeader() {
               accessibilityLabel="메뉴 닫기"
               onPress={dismiss}
               style={({ pressed }) => ({
-                width: 48,
-                height: 48,
-                borderRadius: 24,
+                width: 38,
+                height: 38,
+                borderRadius: 12,
+                borderCurve: "continuous",
                 alignItems: "center",
                 justifyContent: "center",
                 backgroundColor: pressed
                   ? amberCellar.colors.surfaceHigh
-                  : "transparent",
-                opacity: pressed ? 0.85 : 1,
+                  : amberCellar.colors.surfaceContainer,
+                borderWidth: 1,
+                borderColor: "#53443855",
               })}
             >
               <X
-                size={23}
+                size={19}
                 color={amberCellar.colors.onSurface}
-                strokeWidth={1.8}
+                strokeWidth={1.85}
               />
             </Pressable>
             <Image
               source={require("../../../assets/brand/logo.png")}
               accessibilityLabel="WHISKYNAVI"
               contentFit="contain"
-              style={{ width: 136, height: 32 }}
+              style={{ width: 132, height: 30 }}
             />
           </View>
         )}
@@ -192,22 +226,27 @@ export function BrandHeader() {
         <View style={{ gap: 22, paddingBottom: 16 }}>
           <SurfaceCard
             style={{
-              padding: 16,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
+              padding: 18,
+              borderColor: "#53443844",
               gap: 14,
-              borderColor: "#53443838",
             }}
           >
             {signedIn ? (
-              <>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 14,
+                }}
+              >
                 <View style={{ flex: 1, gap: 4 }}>
+                  <EditorialEyebrow>CELLAR MEMBER</EditorialEyebrow>
                   <Text
                     style={{
                       fontFamily: "NaviSansBold",
-                      fontSize: 15,
-                      lineHeight: 20,
+                      fontSize: 18,
+                      lineHeight: 24,
                       color: amberCellar.colors.onSurface,
                     }}
                   >
@@ -224,82 +263,70 @@ export function BrandHeader() {
                     예약 신청 · 주문 내역 · 멤버십 확인
                   </Text>
                 </View>
-                <Link href={"/my-page" as Href} asChild>
-                  <Pressable
-                    accessibilityRole="link"
-                    accessibilityLabel="마이페이지"
-                    onPress={() => setOpen(false)}
-                    style={({ pressed }) => ({
-                      minHeight: 40,
-                      paddingHorizontal: 18,
-                      paddingVertical: 9,
-                      borderRadius: amberCellar.radii.pill,
-                      backgroundColor: amberCellar.colors.primaryContainer,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      opacity: pressed ? 0.85 : 1,
-                    })}
-                  >
-                    <Text
-                      style={{
-                        fontFamily: "NaviSansBold",
-                        fontSize: 13.5,
-                        color: amberCellar.colors.onPrimaryContainer,
-                      }}
-                    >
-                      마이페이지
-                    </Text>
-                  </Pressable>
-                </Link>
-              </>
-            ) : (
-              <>
-                <View style={{ flex: 1, gap: 6 }}>
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="마이페이지"
+                  onPress={() => navigateFromMenu("/my-page")}
+                  style={({ pressed }) => ({
+                    minHeight: 42,
+                    paddingHorizontal: 18,
+                    paddingVertical: 10,
+                    borderRadius: amberCellar.radii.pill,
+                    borderCurve: "continuous",
+                    backgroundColor: amberCellar.colors.primaryContainer,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    opacity: pressed ? 0.85 : 1,
+                  })}
+                >
                   <Text
                     style={{
-                      fontFamily: "NaviSansMedium",
-                      fontSize: 14.5,
-                      lineHeight: 20,
+                      fontFamily: "NaviSansBold",
+                      fontSize: 13.5,
+                      lineHeight: 18,
+                      color: amberCellar.colors.onPrimaryContainer,
+                    }}
+                  >
+                    마이페이지
+                  </Text>
+                </Pressable>
+              </View>
+            ) : (
+              <View style={{ gap: 14 }}>
+                <View style={{ gap: 5 }}>
+                  <EditorialEyebrow>WELCOME TO CELLAR</EditorialEyebrow>
+                  <Text
+                    style={{
+                      fontFamily: "NaviSansBold",
+                      fontSize: 17,
+                      lineHeight: 23,
                       color: amberCellar.colors.onSurface,
                     }}
                   >
                     로그인하고 예약·멤버십 이용하기
                   </Text>
-                  <Link href={"/sign-up" as Href} asChild>
-                    <Pressable
-                      accessibilityRole="link"
-                      accessibilityLabel="회원가입"
-                      onPress={() => setOpen(false)}
-                      style={({ pressed }) => ({
-                        alignSelf: "flex-start",
-                        paddingVertical: 2,
-                        opacity: pressed ? 0.72 : 1,
-                      })}
-                    >
-                      <Text
-                        style={{
-                          fontFamily: "NaviSansMedium",
-                          fontSize: 12.5,
-                          lineHeight: 17,
-                          color: amberCellar.colors.onSurfaceVariant,
-                          textDecorationLine: "underline",
-                        }}
-                      >
-                        회원가입
-                      </Text>
-                    </Pressable>
-                  </Link>
+                  <Text
+                    style={{
+                      fontFamily: "NaviSans",
+                      fontSize: 12.5,
+                      lineHeight: 18,
+                      color: amberCellar.colors.onSurfaceVariant,
+                    }}
+                  >
+                    한정판 보틀 사전예약과 주문 내역을 확인하세요
+                  </Text>
                 </View>
-                <Link href={"/sign-in" as Href} asChild>
+                <View style={{ flexDirection: "row", gap: 10 }}>
                   <Pressable
                     accessibilityRole="link"
                     accessibilityLabel="로그인"
-                    onPress={() => setOpen(false)}
+                    onPress={() => navigateFromMenu("/sign-in")}
                     style={({ pressed }) => ({
-                      minHeight: 40,
-                      paddingHorizontal: 18,
-                      paddingVertical: 9,
+                      flex: 1,
+                      minHeight: 44,
+                      paddingHorizontal: 16,
                       borderRadius: amberCellar.radii.pill,
+                      borderCurve: "continuous",
                       backgroundColor: amberCellar.colors.primaryContainer,
                       alignItems: "center",
                       justifyContent: "center",
@@ -309,15 +336,46 @@ export function BrandHeader() {
                     <Text
                       style={{
                         fontFamily: "NaviSansBold",
-                        fontSize: 13.5,
+                        fontSize: 14,
+                        lineHeight: 18,
                         color: amberCellar.colors.onPrimaryContainer,
                       }}
                     >
                       로그인
                     </Text>
                   </Pressable>
-                </Link>
-              </>
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel="회원가입"
+                    onPress={() => navigateFromMenu("/sign-up")}
+                    style={({ pressed }) => ({
+                      flex: 1,
+                      minHeight: 44,
+                      paddingHorizontal: 16,
+                      borderRadius: amberCellar.radii.pill,
+                      borderCurve: "continuous",
+                      backgroundColor: pressed
+                        ? amberCellar.colors.surfaceHighest
+                        : amberCellar.colors.surfaceHigh,
+                      borderWidth: 1,
+                      borderColor: "#53443866",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    })}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: "NaviSansMedium",
+                        fontSize: 14,
+                        lineHeight: 18,
+                        color: amberCellar.colors.onSurface,
+                      }}
+                    >
+                      회원가입
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
             )}
           </SurfaceCard>
 
@@ -335,19 +393,24 @@ export function BrandHeader() {
               >
                 {group.title}
               </Text>
-              <SurfaceCard style={{ borderColor: "#53443833" }}>
-                {group.items.map(([href, label, accentDot], rowIndex) => (
-                  <Link key={href} href={href as Href} asChild>
+              <SurfaceCard style={{ borderColor: "#53443838" }}>
+                {group.items.map(
+                  (
+                    { href, label, icon: IconComponent, accentDot },
+                    rowIndex,
+                  ) => (
                     <Pressable
+                      key={href}
                       accessibilityRole="link"
                       accessibilityLabel={label}
-                      onPress={() => setOpen(false)}
+                      onPress={() => navigateFromMenu(href)}
                       style={({ pressed }) => ({
                         flexDirection: "row",
                         alignItems: "center",
                         justifyContent: "space-between",
                         paddingHorizontal: 16,
-                        minHeight: 52,
+                        minHeight: 54,
+                        gap: 12,
                         backgroundColor: pressed
                           ? amberCellar.colors.surfaceContainer
                           : "transparent",
@@ -360,9 +423,30 @@ export function BrandHeader() {
                           flex: 1,
                           flexDirection: "row",
                           alignItems: "center",
-                          gap: 8,
+                          gap: 12,
                         }}
                       >
+                        <View
+                          pointerEvents="none"
+                          accessibilityElementsHidden
+                          importantForAccessibility="no-hide-descendants"
+                          aria-hidden
+                          style={{
+                            width: 22,
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <IconComponent
+                            size={18}
+                            color={
+                              accentDot
+                                ? amberCellar.colors.primaryContainer
+                                : amberCellar.colors.onSurfaceVariant
+                            }
+                            strokeWidth={1.75}
+                          />
+                        </View>
                         <Text
                           style={{
                             fontFamily: "NaviSansMedium",
@@ -401,8 +485,8 @@ export function BrandHeader() {
                         />
                       </View>
                     </Pressable>
-                  </Link>
-                ))}
+                  ),
+                )}
               </SurfaceCard>
             </View>
           ))}

@@ -1217,8 +1217,10 @@ export function Sheet({
   returnFocusRef,
   footer,
   fullScreen = false,
-  maxHeight = "88%",
+  maxHeight = "86%",
   renderHeader,
+  eyebrow,
+  badge,
   visible,
   title,
   onDismiss,
@@ -1229,6 +1231,8 @@ export function Sheet({
   fullScreen?: boolean;
   maxHeight?: ViewStyle["maxHeight"];
   renderHeader?: (dismiss: () => void) => ReactNode;
+  eyebrow?: string;
+  badge?: string;
   visible: boolean;
   title: string;
   onDismiss: () => void;
@@ -1370,7 +1374,7 @@ export function Sheet({
             testID="dropdown-dim"
             style={[
               StyleSheet.absoluteFill,
-              { backgroundColor: "#00000088" },
+              { backgroundColor: "#000000aa" },
               dimStyle,
             ]}
           />
@@ -1394,25 +1398,30 @@ export function Sheet({
             style={[
               {
                 backgroundColor: amberCellar.colors.surfaceLow,
-                borderRadius: amberCellar.radii.sheet,
+                borderTopLeftRadius: amberCellar.radii.sheet,
+                borderTopRightRadius: amberCellar.radii.sheet,
+                borderBottomLeftRadius: 0,
+                borderBottomRightRadius: 0,
                 borderCurve: "continuous",
-                borderWidth: 1,
-                borderColor: amberCellar.colors.subtleBorder,
+                borderTopWidth: 1,
+                borderLeftWidth: 1,
+                borderRightWidth: 1,
+                borderBottomWidth: 0,
+                borderColor: "#53443855",
                 overflow: "hidden",
-                marginHorizontal: 8,
-                marginBottom: 8,
                 maxHeight,
-                boxShadow: "0 18px 48px rgba(0,0,0,0.55)",
+                boxShadow: "0 -12px 40px rgba(0,0,0,0.6)",
               },
               fullScreen
                 ? {
                     flex: 1,
                     width: "100%",
                     maxHeight: "100%",
-                    marginHorizontal: 0,
-                    marginBottom: 0,
-                    borderRadius: 0,
-                    borderWidth: 0,
+                    borderTopLeftRadius: 0,
+                    borderTopRightRadius: 0,
+                    borderTopWidth: 0,
+                    borderLeftWidth: 0,
+                    borderRightWidth: 0,
                     boxShadow: "none",
                     backgroundColor: colors.background,
                   }
@@ -1428,42 +1437,107 @@ export function Sheet({
               ) : (
                 <View
                   testID="dropdown-drag-header"
-                  style={{ padding: 20, gap: 16 }}
+                  style={{
+                    paddingHorizontal: 20,
+                    paddingTop: 12,
+                    paddingBottom: 16,
+                    gap: 14,
+                    borderBottomWidth: 1,
+                    borderBottomColor: "#53443838",
+                  }}
                 >
                   <View
                     style={{
                       width: 36,
                       height: 4,
                       borderRadius: 2,
-                      backgroundColor: "#a08d7e66",
+                      backgroundColor: "#a08d7e55",
                       alignSelf: "center",
                     }}
                   />
                   <View
-                    style={[styles.row, { justifyContent: "space-between" }]}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                    }}
                   >
-                    <Text
-                      ref={heading}
-                      accessible
-                      accessibilityRole="header"
-                      style={[styles.heading, { flex: 1 }]}
-                    >
-                      {title}
-                    </Text>
+                    <View style={{ flex: 1, gap: 4 }}>
+                      {eyebrow ? (
+                        <EditorialEyebrow>{eyebrow}</EditorialEyebrow>
+                      ) : null}
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        <Text
+                          ref={heading}
+                          accessible
+                          accessibilityRole="header"
+                          style={[
+                            styles.heading,
+                            {
+                              fontSize: 18,
+                              lineHeight: 24,
+                              color: amberCellar.colors.onSurface,
+                            },
+                          ]}
+                        >
+                          {title}
+                        </Text>
+                        {badge ? (
+                          <View
+                            style={{
+                              paddingHorizontal: 8,
+                              paddingVertical: 2,
+                              borderRadius: amberCellar.radii.pill,
+                              backgroundColor:
+                                amberCellar.colors.surfaceContainer,
+                              borderWidth: 1,
+                              borderColor: "#53443855",
+                            }}
+                          >
+                            <Text
+                              style={{
+                                fontFamily: amberCellar.fonts.mono,
+                                fontSize: 11.5,
+                                fontWeight: "600",
+                                color: amberCellar.colors.onSurfaceVariant,
+                                ...tabularNums,
+                              }}
+                            >
+                              {badge}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    </View>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="시트 닫기"
                       onPress={requestDismiss}
                       style={({ pressed }) => ({
-                        width: 44,
-                        height: 44,
+                        width: 38,
+                        height: 38,
                         alignItems: "center",
                         justifyContent: "center",
-                        borderRadius: 22,
-                        backgroundColor: pressed ? "#ffffff14" : "transparent",
+                        borderRadius: 12,
+                        borderCurve: "continuous",
+                        backgroundColor: pressed
+                          ? amberCellar.colors.surfaceHigh
+                          : amberCellar.colors.surfaceContainer,
+                        borderWidth: 1,
+                        borderColor: "#53443855",
                       })}
                     >
-                      <X size={20} color={colors.muted} />
+                      <X
+                        size={18}
+                        color={amberCellar.colors.onSurfaceVariant}
+                      />
                     </Pressable>
                   </View>
                 </View>
@@ -1474,9 +1548,10 @@ export function Sheet({
               style={fullScreen ? { flex: 1 } : { flexShrink: 1 }}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{
-                padding: 20,
-                paddingTop: fullScreen ? 16 : 0,
-                gap: 16,
+                paddingHorizontal: 20,
+                paddingTop: 16,
+                paddingBottom: 24,
+                gap: 12,
               }}
             >
               {children}
@@ -1484,9 +1559,12 @@ export function Sheet({
             {footer ? (
               <View
                 style={{
-                  padding: 20,
+                  paddingHorizontal: 20,
+                  paddingTop: 14,
+                  paddingBottom: 16,
+                  backgroundColor: amberCellar.colors.surfaceLow,
                   borderTopWidth: 1,
-                  borderColor: colors.line,
+                  borderColor: "#53443844",
                 }}
               >
                 {footer}
@@ -1496,6 +1574,258 @@ export function Sheet({
         </KeyboardAvoidingView>
       </GestureHandlerRootView>
     </Modal>
+  );
+}
+
+/** Muted section caption used inside BottomSheet surfaces. */
+export function SheetSectionLabel({ children }: { children: string }) {
+  return (
+    <Text
+      style={{
+        fontFamily: "NaviSansMedium",
+        fontSize: 12.5,
+        lineHeight: 17,
+        color: amberCellar.colors.outline,
+        marginBottom: 2,
+      }}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/** Clean 2-option recessed matte segmented toggle used inside BottomSheets (e.g. sort direction). */
+export function SheetSegmentControl<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (next: T) => void;
+}) {
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        padding: 4,
+        gap: 4,
+        borderRadius: 14,
+        borderCurve: "continuous",
+        backgroundColor: amberCellar.colors.surface,
+        borderWidth: 1,
+        borderColor: "#53443844",
+      }}
+    >
+      {options.map((opt) => {
+        const active = opt.value === value;
+        return (
+          <Pressable
+            key={opt.value}
+            accessibilityRole="radio"
+            accessibilityLabel={opt.label}
+            accessibilityState={{ checked: active }}
+            onPress={() => onChange(opt.value)}
+            style={({ pressed }) => ({
+              flex: 1,
+              minHeight: 40,
+              paddingHorizontal: 12,
+              paddingVertical: 9,
+              borderRadius: 10,
+              borderCurve: "continuous",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: active
+                ? amberCellar.colors.primaryContainer
+                : pressed
+                  ? "#ffffff0d"
+                  : "transparent",
+            })}
+          >
+            <Text
+              style={{
+                fontFamily: active ? "NaviSansBold" : "NaviSansMedium",
+                fontSize: 13.5,
+                lineHeight: 18,
+                color: active
+                  ? amberCellar.colors.onPrimaryContainer
+                  : amberCellar.colors.onSurfaceVariant,
+              }}
+            >
+              {opt.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * Unified Amber Cellar selectable option row for BottomSheets.
+ * - `variant="list"`: hairline-separated rows where the active row lifts into a warm amber highlight container.
+ * - `variant="card"`: rich 2-line selectable card with optional left icon, subtitle, price meta, and disabled badge.
+ */
+export function SheetOptionRow({
+  title,
+  subtitle,
+  meta,
+  icon,
+  selected = false,
+  disabled = false,
+  disabledBadge,
+  variant = "list",
+  showDivider = false,
+  onPress,
+}: {
+  title: string;
+  subtitle?: string;
+  meta?: string;
+  icon?: ReactNode;
+  selected?: boolean;
+  disabled?: boolean;
+  disabledBadge?: string;
+  variant?: "list" | "card";
+  showDivider?: boolean;
+  onPress: () => void;
+}) {
+  const isCard = variant === "card";
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+      accessibilityState={{ checked: selected, disabled }}
+      aria-checked={selected}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+        minHeight: isCard ? 64 : 52,
+        paddingHorizontal: 16,
+        paddingVertical: isCard ? 14 : 13,
+        borderRadius: isCard ? 14 : selected ? 12 : 0,
+        borderCurve: "continuous",
+        backgroundColor: selected
+          ? "#281e15"
+          : isCard
+            ? amberCellar.colors.surfaceContainer
+            : pressed
+              ? "#ffffff0a"
+              : "transparent",
+        borderWidth: selected || isCard ? 1 : 0,
+        borderColor: selected
+          ? "#d98a3c99"
+          : isCard
+            ? "#53443840"
+            : "transparent",
+        borderBottomWidth:
+          !isCard && !selected && showDivider ? 1 : selected || isCard ? 1 : 0,
+        borderBottomColor: selected
+          ? "#d98a3c99"
+          : isCard
+            ? "#53443840"
+            : "#5344382e",
+        opacity: disabled ? 0.45 : pressed && !selected ? 0.85 : 1,
+      })}
+    >
+      {icon ? <View style={{ flexShrink: 0 }}>{icon}</View> : null}
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <Text
+          numberOfLines={isCard ? 2 : 1}
+          style={{
+            fontFamily: selected ? "NaviSansBold" : "NaviSansMedium",
+            fontSize: 15,
+            lineHeight: 20,
+            color: selected ? "#f5e6d0" : amberCellar.colors.onSurface,
+          }}
+        >
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text
+            numberOfLines={2}
+            style={{
+              fontFamily: "NaviSans",
+              fontSize: 12.5,
+              lineHeight: 17,
+              color: amberCellar.colors.onSurfaceVariant,
+            }}
+          >
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {meta ? (
+        <Text
+          style={{
+            fontFamily: amberCellar.fonts.mono,
+            fontSize: 12.5,
+            fontWeight: "600",
+            color: selected
+              ? amberCellar.colors.secondary
+              : amberCellar.colors.onSurfaceVariant,
+            ...tabularNums,
+          }}
+        >
+          {meta}
+        </Text>
+      ) : null}
+      {disabled && disabledBadge ? (
+        <View
+          style={{
+            paddingHorizontal: 8,
+            paddingVertical: 3,
+            borderRadius: amberCellar.radii.pill,
+            backgroundColor: amberCellar.colors.surfaceHigh,
+            borderWidth: 1,
+            borderColor: "#53443844",
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: "NaviSansMedium",
+              fontSize: 11,
+              color: amberCellar.colors.outline,
+            }}
+          >
+            {disabledBadge}
+          </Text>
+        </View>
+      ) : selected ? (
+        <View
+          style={{
+            width: 22,
+            height: 22,
+            borderRadius: 11,
+            backgroundColor: amberCellar.colors.primaryContainer,
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
+        >
+          <Check
+            size={13}
+            color={amberCellar.colors.onPrimaryContainer}
+            strokeWidth={2.8}
+          />
+        </View>
+      ) : (
+        <View
+          style={{
+            width: 22,
+            height: 22,
+            borderRadius: 11,
+            borderWidth: 1.5,
+            borderColor: "#6b5c4f",
+            flexShrink: 0,
+          }}
+        />
+      )}
+    </Pressable>
   );
 }
 

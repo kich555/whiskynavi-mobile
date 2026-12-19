@@ -48,6 +48,7 @@ import {
   Badge,
   EditorialEyebrow,
   Sheet,
+  SheetOptionRow,
   SurfaceCard,
   SurfaceLink,
   Gallery,
@@ -1076,22 +1077,44 @@ function ReservationContent({ related }: { related: boolean }) {
           ) : null}
           <Sheet
             visible={pickupOpen}
+            eyebrow="PICKUP LOCATION"
             title="픽업 업장 선택"
+            badge={
+              locations.data?.length ? String(locations.data.length) : undefined
+            }
             onDismiss={() => setPickupOpen(false)}
           >
             <Message error={locations.error} />
             {locations.isPending ? <Loading variant="rows" /> : null}
-            {locations.data?.map((location) => (
-              <Action
-                key={location.id}
-                secondary={pickup !== location.id}
-                title={`${location.businessName} · ${location.pickupAddress}`}
-                onPress={() => {
-                  setPickup(location.id);
-                  setPickupOpen(false);
-                }}
-              />
-            ))}
+            <View style={{ gap: 10 }}>
+              {locations.data?.map((location) => {
+                const isSelected = pickup === location.id;
+                return (
+                  <SheetOptionRow
+                    key={location.id}
+                    variant="card"
+                    selected={isSelected}
+                    title={location.businessName ?? "픽업 업장"}
+                    subtitle={location.pickupAddress ?? undefined}
+                    icon={
+                      <MapPin
+                        size={18}
+                        color={
+                          isSelected
+                            ? amberCellar.colors.primaryContainer
+                            : amberCellar.colors.outline
+                        }
+                        {...decorativeIconAccessibility(Platform.OS)}
+                      />
+                    }
+                    onPress={() => {
+                      setPickup(location.id);
+                      setPickupOpen(false);
+                    }}
+                  />
+                );
+              })}
+            </View>
             {!locations.isPending && !locations.data?.length ? (
               <Label muted>선택 가능한 픽업 업장이 없습니다.</Label>
             ) : null}

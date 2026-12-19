@@ -27,6 +27,7 @@ import {
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, Stack, useLocalSearchParams } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
 import {
   ArrowRight,
   ArrowUp,
@@ -349,21 +350,59 @@ function ImageBlock({ block }: { block: Block }) {
       <Modal
         visible={expanded}
         onRequestClose={() => setExpanded(false)}
-        animationType="none"
+        animationType="fade"
       >
-        <View style={css.modalScreen}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="이미지 닫기"
-            onPress={() => setExpanded(false)}
-            style={css.modalClose}
+        <SafeAreaView style={css.modalScreen}>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
+              paddingHorizontal: 16,
+              paddingVertical: 10,
+              backgroundColor: amberCellar.colors.surfaceLowest,
+              borderBottomWidth: 1,
+              borderBottomColor: "#53443833",
+            }}
           >
-            <Text style={css.accent}>닫기</Text>
-          </Pressable>
+            <Text
+              numberOfLines={1}
+              style={{
+                flex: 1,
+                fontFamily: "NaviSansMedium",
+                fontSize: 14,
+                lineHeight: 20,
+                color: amberCellar.colors.onSurface,
+              }}
+            >
+              {block.caption ?? block.alt ?? "이미지 확대"}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="이미지 닫기"
+              onPress={() => setExpanded(false)}
+              style={({ pressed }) => ({
+                width: 38,
+                height: 38,
+                borderRadius: 12,
+                borderCurve: "continuous",
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: pressed
+                  ? amberCellar.colors.surfaceHigh
+                  : amberCellar.colors.surfaceContainer,
+                borderWidth: 1,
+                borderColor: "#53443855",
+              })}
+            >
+              <X size={19} color={amberCellar.colors.onSurface} />
+            </Pressable>
+          </View>
           <ScrollView
             maximumZoomScale={4}
             minimumZoomScale={1}
-            contentContainerStyle={{ flexGrow: 1 }}
+            contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
           >
             <Image
               source={editorialImages[block.src!]}
@@ -372,7 +411,7 @@ function ImageBlock({ block }: { block: Block }) {
               style={{ flex: 1, minHeight: 400 }}
             />
           </ScrollView>
-        </View>
+        </SafeAreaView>
       </Modal>
       <Pressable
         accessibilityRole="button"

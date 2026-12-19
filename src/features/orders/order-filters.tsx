@@ -7,9 +7,9 @@ import {
   Text,
   View,
 } from "react-native";
-import { Check, ChevronDown } from "lucide-react-native";
+import { ChevronDown } from "lucide-react-native";
 import { amberCellar } from "@/constants/amber-cellar";
-import { FilterChip, Sheet } from "@/components/native/ui";
+import { FilterChip, Sheet, SheetOptionRow } from "@/components/native/ui";
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 
 const orderTypes = [
@@ -171,48 +171,24 @@ export function OrderFilters({
 
       <Sheet
         visible={open === "manual"}
+        eyebrow="ORDER HISTORY"
         title="과거 주문"
         returnFocusRef={manualRef}
         onDismiss={() => setOpen(undefined)}
       >
-        <View style={filters.sheetList}>
-          {historyModes.map(([value, label]) => {
-            const checked = manual === value;
-            return (
-              <Pressable
-                key={value}
-                accessibilityRole="radio"
-                accessibilityLabel={label}
-                accessibilityState={{ checked }}
-                aria-checked={checked}
-                onPress={() => {
-                  onManualChange(value);
-                  setOpen(undefined);
-                }}
-                style={({ pressed }) => [
-                  filters.option,
-                  checked && filters.optionActive,
-                  pressed && filters.pressed,
-                ]}
-              >
-                <Text
-                  style={[
-                    filters.optionText,
-                    checked && filters.optionTextActive,
-                  ]}
-                >
-                  {label}
-                </Text>
-                {checked ? (
-                  <Check
-                    size={18}
-                    color={amberCellar.colors.primary}
-                    {...decorativeIconAccessibility(Platform.OS)}
-                  />
-                ) : null}
-              </Pressable>
-            );
-          })}
+        <View>
+          {historyModes.map(([value, label], idx, arr) => (
+            <SheetOptionRow
+              key={value}
+              title={label}
+              selected={manual === value}
+              showDivider={idx < arr.length - 1}
+              onPress={() => {
+                onManualChange(value);
+                setOpen(undefined);
+              }}
+            />
+          ))}
         </View>
         <View style={filters.sheetNote}>
           <Text style={filters.sheetNoteText}>

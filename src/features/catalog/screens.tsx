@@ -84,6 +84,8 @@ import {
   RequireAuth,
   Screen,
   Sheet,
+  SheetOptionRow,
+  SheetSectionLabel,
   Toggle,
   date,
   money,
@@ -1462,30 +1464,51 @@ export function ProductScreen({ channel }: { channel: Channel }) {
               />
               <Sheet
                 visible={optionSheet}
+                eyebrow="PRODUCT OPTIONS"
                 title="상품 옵션"
+                badge={
+                  options.values?.length
+                    ? String(options.values.length)
+                    : undefined
+                }
                 onDismiss={() => setOptionSheet(false)}
               >
-                <Heading>{options.name ?? "옵션 선택"}</Heading>
-                {!options.required ? (
-                  <Action
-                    secondary={Boolean(optionId)}
-                    title="선택 안 함"
-                    onPress={() => setOptionId(undefined)}
-                  />
-                ) : null}
-                {options.values?.map((option) => (
-                  <Action
-                    key={option.id}
-                    title={`${option.label ?? option.value} (+${money(option.additionalPrice ?? 0)})`}
-                    secondary={option.id !== optionId}
-                    disabled={(option.availableQuantity ?? 0) < 1}
-                    onPress={() => {
-                      setOptionId(option.id);
-                      setQuantity(1);
-                      setOptionSheet(false);
-                    }}
-                  />
-                ))}
+                <SheetSectionLabel>
+                  {options.name ?? "옵션 선택"}
+                </SheetSectionLabel>
+                <View style={{ gap: 10 }}>
+                  {!options.required ? (
+                    <SheetOptionRow
+                      variant="card"
+                      title="선택 안 함"
+                      selected={!optionId}
+                      onPress={() => {
+                        setOptionId(undefined);
+                        setOptionSheet(false);
+                      }}
+                    />
+                  ) : null}
+                  {options.values?.map((option) => {
+                    const soldOut = (option.availableQuantity ?? 0) < 1;
+                    const extra = option.additionalPrice ?? 0;
+                    return (
+                      <SheetOptionRow
+                        key={option.id}
+                        variant="card"
+                        title={option.label ?? option.value ?? "옵션"}
+                        meta={extra > 0 ? `+${money(extra)}` : "기본"}
+                        selected={option.id === optionId}
+                        disabled={soldOut}
+                        disabledBadge={soldOut ? "품절" : undefined}
+                        onPress={() => {
+                          setOptionId(option.id);
+                          setQuantity(1);
+                          setOptionSheet(false);
+                        }}
+                      />
+                    );
+                  })}
+                </View>
               </Sheet>
             </SurfaceCard>
           ) : null}

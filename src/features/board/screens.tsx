@@ -44,7 +44,6 @@ import {
   Badge,
   Field,
   FilterChip,
-  Heading,
   Loading,
   Message,
   NavLink,
@@ -52,6 +51,8 @@ import {
   RequireAuth,
   Screen,
   Sheet,
+  SheetOptionRow,
+  SheetSectionLabel,
   confirmAction,
   useTask,
 } from "@/components/native/ui";
@@ -873,64 +874,81 @@ function AdminActions({ board, post }: { board: string; post: PostResponse }) {
       </Pressable>
       <Sheet
         visible={open}
+        eyebrow="POST MANAGEMENT"
         title="게시글 관리"
         onDismiss={() => setOpen(false)}
       >
-        <Heading>분류 변경</Heading>
-        {info.data?.data.postTypes
-          ?.filter((type) => type.usages?.includes("POST"))
-          .map((type) => (
-            <Action
-              key={type.id}
-              secondary
-              title={type.name ?? "분류"}
-              disabled={task.pending || !boardId || !type.id}
-              onPress={() =>
-                void task.run(async () => {
-                  await putApiAdminBoardsBoardidPostsPostidPostType(
-                    boardId!,
-                    post.id!,
-                    { postTypeId: type.id! },
-                  );
-                  await client.invalidateQueries({
-                    queryKey: ["post", board, post.id],
-                  });
-                  setOpen(false);
-                })
-              }
-            />
-          ))}
-        <Field
-          label="관리자 삭제 사유"
-          value={reason}
-          onChangeText={setReason}
-          multiline
-          maxLength={500}
-        />
-        <Action
-          secondary
-          title="관리자 권한으로 삭제"
-          disabled={task.pending || !reason.trim() || !boardId}
-          onPress={() =>
-            confirmAction(
-              "게시글 삭제",
-              "사유를 기록하고 게시글을 삭제하시겠습니까?",
-              () =>
-                void task.run(async () => {
-                  await postApiAdminBoardsBoardidPostsPostidDelete(
-                    boardId!,
-                    post.id!,
-                    { deleteReason: reason.trim() },
-                  );
-                  await client.invalidateQueries({
-                    queryKey: ["board-list", board],
-                  });
-                  setOpen(false);
-                  router.replace(`/board/${board}` as never);
-                }),
-            )
-          }
-        />
+        <View style={{ gap: 6 }}>
+          <SheetSectionLabel>분류 변경</SheetSectionLabel>
+          <View>
+            {info.data?.data.postTypes
+              ?.filter((type) => type.usages?.includes("POST"))
+              .map((type, idx, arr) => (
+                <SheetOptionRow
+                  key={type.id}
+                  title={type.name ?? "분류"}
+                  selected={type.id === post.postType?.id}
+                  disabled={task.pending || !boardId || !type.id}
+                  showDivider={idx < arr.length - 1}
+                  onPress={() =>
+                    void task.run(async () => {
+                      await putApiAdminBoardsBoardidPostsPostidPostType(
+                        boardId!,
+                        post.id!,
+                        { postTypeId: type.id! },
+                      );
+                      await client.invalidateQueries({
+                        queryKey: ["post", board, post.id],
+                      });
+                      setOpen(false);
+                    })
+                  }
+                />
+              ))}
+          </View>
+        </View>
+        <View
+          style={{
+            marginTop: 8,
+            paddingTop: 16,
+            borderTopWidth: 1,
+            borderTopColor: "#53443838",
+            gap: 12,
+          }}
+        >
+          <SheetSectionLabel>관리자 삭제</SheetSectionLabel>
+          <Field
+            label="관리자 삭제 사유"
+            value={reason}
+            onChangeText={setReason}
+            multiline
+            maxLength={500}
+          />
+          <Action
+            secondary
+            title="관리자 권한으로 삭제"
+            disabled={task.pending || !reason.trim() || !boardId}
+            onPress={() =>
+              confirmAction(
+                "게시글 삭제",
+                "사유를 기록하고 게시글을 삭제하시겠습니까?",
+                () =>
+                  void task.run(async () => {
+                    await postApiAdminBoardsBoardidPostsPostidDelete(
+                      boardId!,
+                      post.id!,
+                      { deleteReason: reason.trim() },
+                    );
+                    await client.invalidateQueries({
+                      queryKey: ["board-list", board],
+                    });
+                    setOpen(false);
+                    router.replace(`/board/${board}` as never);
+                  }),
+              )
+            }
+          />
+        </View>
         <Message error={task.error ?? info.error} />
       </Sheet>
     </>
