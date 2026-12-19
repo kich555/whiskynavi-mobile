@@ -1,7 +1,16 @@
 import { useRef, useState, type ComponentRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Check, ChevronDown } from "lucide-react-native";
-import { colors, Label, Sheet } from "@/components/native/ui";
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { Check, ChevronDown, SlidersHorizontal } from "lucide-react-native";
+import { amberCellar } from "@/constants/amber-cellar";
+import { Sheet } from "@/components/native/ui";
+import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 
 const orderTypes = [
   ["bottle", "보틀내역"],
@@ -49,6 +58,9 @@ export function OrderFilters({
   const isTicket = ticketOnly || orderType === "ticket";
   const statusLabel = statuses.find(([value]) => value === statusGroup)![1];
   const historyLabel = historyModes.find(([value]) => value === manual)![1];
+  const statusActive = Boolean(statusGroup);
+  const manualActive = !statusGroup && manual !== "all";
+
   return (
     <View testID="order-filters" style={filters.container}>
       {!ticketOnly ? (
@@ -58,34 +70,36 @@ export function OrderFilters({
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={filters.tabs}
           >
-            {orderTypes.map(([value, label]) => (
-              <Pressable
-                key={value}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: orderType === value }}
-                aria-selected={orderType === value}
-                onPress={() => onTypeChange(value)}
-                style={({ pressed }) => [
-                  filters.tab,
-                  pressed && filters.pressed,
-                ]}
-              >
-                <Text
-                  style={[
-                    filters.tabText,
-                    orderType === value && filters.selected,
+            {orderTypes.map(([value, label]) => {
+              const selected = orderType === value;
+              return (
+                <Pressable
+                  key={value}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  aria-selected={selected}
+                  onPress={() => onTypeChange(value)}
+                  style={({ pressed }) => [
+                    filters.pillTab,
+                    selected && filters.pillTabActive,
+                    pressed && filters.pressed,
                   ]}
                 >
-                  {label}
-                </Text>
-                {orderType === value ? (
-                  <View style={filters.indicator} />
-                ) : null}
-              </Pressable>
-            ))}
+                  <Text
+                    style={[
+                      filters.pillTabText,
+                      selected && filters.pillTabTextActive,
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </ScrollView>
         </View>
       ) : null}
+
       {!isTicket ? (
         <View style={filters.toolbar}>
           <Pressable
@@ -96,13 +110,36 @@ export function OrderFilters({
             onPress={() => setOpen("status")}
             style={({ pressed }) => [
               filters.selector,
+              statusActive && filters.selectorActive,
               pressed && filters.pressed,
             ]}
           >
-            <Text style={filters.value}>{statusLabel}</Text>
-            <ChevronDown size={16} color={colors.muted} />
+            <SlidersHorizontal
+              size={14}
+              color={
+                statusActive
+                  ? amberCellar.colors.primary
+                  : amberCellar.colors.outline
+              }
+              {...decorativeIconAccessibility(Platform.OS)}
+            />
+            <Text
+              numberOfLines={1}
+              style={[filters.value, statusActive && filters.valueActive]}
+            >
+              {statusLabel}
+            </Text>
+            <ChevronDown
+              size={15}
+              color={
+                statusActive
+                  ? amberCellar.colors.primary
+                  : amberCellar.colors.outline
+              }
+              {...decorativeIconAccessibility(Platform.OS)}
+            />
           </Pressable>
-          <View style={filters.divider} />
+
           <Pressable
             ref={manualRef}
             accessibilityRole="button"
@@ -120,142 +157,260 @@ export function OrderFilters({
             onPress={() => setOpen("manual")}
             style={({ pressed }) => [
               filters.selector,
+              manualActive && filters.selectorActive,
+              statusGroup && filters.selectorDisabled,
               pressed && filters.pressed,
             ]}
           >
-            <Text style={[filters.value, statusGroup && filters.disabled]}>
+            <Text
+              numberOfLines={1}
+              style={[
+                filters.value,
+                manualActive && filters.valueActive,
+                statusGroup && filters.disabled,
+              ]}
+            >
               {statusGroup ? "과거 주문 제외" : historyLabel}
             </Text>
-            <ChevronDown size={16} color={colors.muted} />
+            <ChevronDown
+              size={15}
+              color={
+                manualActive
+                  ? amberCellar.colors.primary
+                  : amberCellar.colors.outline
+              }
+              {...decorativeIconAccessibility(Platform.OS)}
+            />
           </Pressable>
         </View>
       ) : null}
+
       <Sheet
         visible={open === "status"}
         title="주문 상태"
         returnFocusRef={statusRef}
         onDismiss={() => setOpen(undefined)}
       >
-        {statuses.map(([value, label]) => (
-          <Pressable
-            key={value ?? "all"}
-            accessibilityRole="radio"
-            accessibilityLabel={label}
-            accessibilityState={{ checked: statusGroup === value }}
-            aria-checked={statusGroup === value}
-            onPress={() => {
-              onStatusChange(value);
-              setOpen(undefined);
-            }}
-            style={({ pressed }) => [
-              filters.option,
-              pressed && filters.pressed,
-            ]}
-          >
-            <Text style={filters.optionText}>{label}</Text>
-            {statusGroup === value ? (
-              <Check size={20} color={colors.text} />
-            ) : null}
-          </Pressable>
-        ))}
-        <Label muted>
-          진행 상태를 선택하면 과거에 별도로 등록된 주문은 제외됩니다.
-        </Label>
+        <View style={filters.sheetList}>
+          {statuses.map(([value, label]) => {
+            const checked = statusGroup === value;
+            return (
+              <Pressable
+                key={value ?? "all"}
+                accessibilityRole="radio"
+                accessibilityLabel={label}
+                accessibilityState={{ checked }}
+                aria-checked={checked}
+                onPress={() => {
+                  onStatusChange(value);
+                  setOpen(undefined);
+                }}
+                style={({ pressed }) => [
+                  filters.option,
+                  checked && filters.optionActive,
+                  pressed && filters.pressed,
+                ]}
+              >
+                <Text
+                  style={[
+                    filters.optionText,
+                    checked && filters.optionTextActive,
+                  ]}
+                >
+                  {label}
+                </Text>
+                {checked ? (
+                  <Check
+                    size={18}
+                    color={amberCellar.colors.primary}
+                    {...decorativeIconAccessibility(Platform.OS)}
+                  />
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={filters.sheetNote}>
+          <Text style={filters.sheetNoteText}>
+            진행 상태를 선택하면 과거에 별도로 등록된 주문은 제외됩니다.
+          </Text>
+        </View>
       </Sheet>
+
       <Sheet
         visible={open === "manual"}
         title="과거 주문"
         returnFocusRef={manualRef}
         onDismiss={() => setOpen(undefined)}
       >
-        {historyModes.map(([value, label]) => (
-          <Pressable
-            key={value}
-            accessibilityRole="radio"
-            accessibilityLabel={label}
-            accessibilityState={{ checked: manual === value }}
-            aria-checked={manual === value}
-            onPress={() => {
-              onManualChange(value);
-              setOpen(undefined);
-            }}
-            style={({ pressed }) => [
-              filters.option,
-              pressed && filters.pressed,
-            ]}
-          >
-            <Text style={filters.optionText}>{label}</Text>
-            {manual === value ? <Check size={20} color={colors.text} /> : null}
-          </Pressable>
-        ))}
+        <View style={filters.sheetList}>
+          {historyModes.map(([value, label]) => {
+            const checked = manual === value;
+            return (
+              <Pressable
+                key={value}
+                accessibilityRole="radio"
+                accessibilityLabel={label}
+                accessibilityState={{ checked }}
+                aria-checked={checked}
+                onPress={() => {
+                  onManualChange(value);
+                  setOpen(undefined);
+                }}
+                style={({ pressed }) => [
+                  filters.option,
+                  checked && filters.optionActive,
+                  pressed && filters.pressed,
+                ]}
+              >
+                <Text
+                  style={[
+                    filters.optionText,
+                    checked && filters.optionTextActive,
+                  ]}
+                >
+                  {label}
+                </Text>
+                {checked ? (
+                  <Check
+                    size={18}
+                    color={amberCellar.colors.primary}
+                    {...decorativeIconAccessibility(Platform.OS)}
+                  />
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
       </Sheet>
     </View>
   );
 }
 
 const filters = StyleSheet.create({
-  container: { gap: 0 },
-  tabs: { flexGrow: 1, borderBottomWidth: 1, borderBottomColor: colors.line },
-  tab: {
-    flexGrow: 1,
-    minWidth: 48,
-    minHeight: 48,
-    paddingHorizontal: 12,
+  container: {
+    gap: 10,
+  },
+  tabs: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 2,
+  },
+  pillTab: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: amberCellar.radii.pill,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
     justifyContent: "center",
     alignItems: "center",
   },
-  tabText: {
-    fontFamily: "NaviSansMedium",
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.muted,
+  pillTabActive: {
+    backgroundColor: amberCellar.colors.primaryContainer,
+    borderColor: "#ffb87744",
   },
-  selected: { fontFamily: "NaviSansBold", color: colors.text },
-  indicator: {
-    position: "absolute",
-    bottom: 0,
-    left: 8,
-    right: 8,
-    height: 2,
-    backgroundColor: colors.text,
-    borderRadius: 1,
+  pillTabText: {
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: amberCellar.colors.onSurfaceVariant,
   },
-  toolbar: { flexDirection: "row", alignItems: "center" },
+  pillTabTextActive: {
+    fontFamily: amberCellar.fonts.bold,
+    color: amberCellar.colors.onPrimaryContainer,
+  },
+  toolbar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   selector: {
     flex: 1,
     minWidth: 0,
-    minHeight: 48,
-    paddingVertical: 8,
-    paddingHorizontal: 8,
+    minHeight: 44,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: amberCellar.radii.pill,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 6,
+  },
+  selectorActive: {
+    backgroundColor: "#d98a3c20",
+    borderColor: "#d98a3c70",
+  },
+  selectorDisabled: {
+    opacity: 0.55,
   },
   value: {
     flexShrink: 1,
-    fontFamily: "NaviSansMedium",
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.text,
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: amberCellar.colors.onSurface,
   },
-  disabled: { color: colors.muted },
-  divider: { width: 1, height: 16, backgroundColor: colors.line },
+  valueActive: {
+    fontFamily: amberCellar.fonts.bold,
+    color: amberCellar.colors.primary,
+  },
+  disabled: {
+    color: amberCellar.colors.outline,
+  },
+  sheetList: {
+    gap: 6,
+  },
   option: {
     minHeight: 48,
     paddingVertical: 12,
-    paddingHorizontal: 8,
+    paddingHorizontal: 14,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: "transparent",
+    backgroundColor: amberCellar.colors.surfaceContainer,
     flexDirection: "row",
     gap: 12,
     alignItems: "center",
     justifyContent: "space-between",
   },
+  optionActive: {
+    backgroundColor: "#d98a3c1f",
+    borderColor: "#d98a3c66",
+  },
   optionText: {
     flexShrink: 1,
-    fontFamily: "NaviSansMedium",
-    fontSize: 16,
-    lineHeight: 24,
-    color: colors.text,
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 15,
+    lineHeight: 22,
+    color: amberCellar.colors.onSurface,
   },
-  pressed: { opacity: 0.65 },
+  optionTextActive: {
+    fontFamily: amberCellar.fonts.bold,
+    color: amberCellar.colors.primary,
+  },
+  sheetNote: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#53443840",
+  },
+  sheetNoteText: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 12,
+    lineHeight: 18,
+    color: amberCellar.colors.outline,
+  },
+  pressed: { opacity: 0.72 },
 });
