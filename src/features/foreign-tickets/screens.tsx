@@ -59,11 +59,13 @@ function Language({
   return (
     <View style={foreignStyles.langRow}>
       <FilterChip
+        compact
         label="English"
         selected={locale === "en"}
         onPress={() => onChange("en")}
       />
       <FilterChip
+        compact
         label="日本語"
         selected={locale === "ja"}
         onPress={() => onChange("ja")}
@@ -85,22 +87,23 @@ export function ForeignCatalog() {
   const totalPages = query.data?.page?.totalPages ?? 0;
   return (
     <Screen title={t.title}>
-      <View style={foreignStyles.catalogHero}>
+      <Language
+        locale={locale}
+        onChange={(next) => {
+          setPage(0);
+          router.setParams({ lang: next });
+        }}
+      />
+
+      <SurfaceCard style={foreignStyles.introBanner}>
         <View style={foreignStyles.heroEyebrowRow}>
           <View {...decorativeIconAccessibility(Platform.OS)}>
-            <Globe size={15} color={amberCellar.colors.secondary} />
+            <Globe size={14} color={amberCellar.colors.secondary} />
           </View>
           <EditorialEyebrow>INTERNATIONAL PASS · USD</EditorialEyebrow>
         </View>
-        <Language
-          locale={locale}
-          onChange={(next) => {
-            setPage(0);
-            router.setParams({ lang: next });
-          }}
-        />
-        <Label muted>{t.intro}</Label>
-      </View>
+        <Text style={foreignStyles.introCopy}>{t.intro}</Text>
+      </SurfaceCard>
 
       {query.isLoading ? <Loading variant="cards" columns={1} /> : null}
       {query.error ? (
@@ -133,22 +136,29 @@ export function ForeignCatalog() {
                 )}
               </View>
               <View style={foreignStyles.passBody}>
-                <View style={foreignStyles.passTopRow}>
+                <View style={foreignStyles.passBadgeGroup}>
                   <Badge
                     label={isAvailable ? t.available : t.soldOut}
                     tone={isAvailable ? "tertiary" : "neutral"}
                   />
                   {sale.adultVerificationRequired ? (
-                    <Badge label="19+" tone="secondary" />
+                    <Badge label="19+ ONLY" tone="secondary" />
                   ) : null}
                 </View>
                 <Text style={foreignStyles.passTitle} numberOfLines={2}>
                   {sale.name}
                 </Text>
                 <View style={foreignStyles.passFooter}>
-                  <Text style={foreignStyles.passPrice}>
-                    {usd(sale.salePrice, locale)}
-                  </Text>
+                  <View style={foreignStyles.passPriceGroup}>
+                    <Text style={foreignStyles.passPrice}>
+                      {usd(sale.salePrice, locale)}
+                    </Text>
+                    {sale.availableQuantity != null ? (
+                      <Text style={foreignStyles.passStock}>
+                        · {sale.availableQuantity}
+                      </Text>
+                    ) : null}
+                  </View>
                   <View style={foreignStyles.passCue}>
                     <Text style={foreignStyles.passCueText}>{t.details}</Text>
                     <ArrowUpRight
@@ -280,21 +290,19 @@ function Product({ id, locale }: { id: number; locale: TicketLocale }) {
     return (
       <Screen title={t.adultTitle}>
         <SurfaceCard style={foreignStyles.gateCard}>
-          <View style={foreignStyles.gateHeader}>
+          <View style={foreignStyles.gateHero}>
             <View
               style={foreignStyles.shieldRing}
               {...decorativeIconAccessibility(Platform.OS)}
             >
               <ShieldCheck
                 size={28}
-                strokeWidth={1.7}
-                color={amberCellar.colors.secondary}
+                strokeWidth={1.8}
+                color={amberCellar.colors.primaryContainer}
               />
             </View>
-            <View style={{ flex: 1, gap: 6 }}>
-              <EditorialEyebrow>AGE VERIFICATION</EditorialEyebrow>
-              <Badge label="ADULTS ONLY" tone="secondary" />
-            </View>
+            <EditorialEyebrow>AGE VERIFICATION</EditorialEyebrow>
+            <Badge label="19+ REQUIRED" tone="secondary" />
           </View>
           <View style={foreignStyles.noticeInset}>
             <Text style={foreignStyles.noticeText}>{t.adultNotice}</Text>
@@ -597,14 +605,20 @@ function Product({ id, locale }: { id: number; locale: TicketLocale }) {
 }
 
 const foreignStyles = StyleSheet.create({
-  catalogHero: {
-    gap: 12,
-    paddingBottom: 4,
+  introBanner: {
+    padding: 16,
+    gap: 8,
+  },
+  introCopy: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 13,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurfaceVariant,
   },
   heroEyebrowRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 7,
   },
   langRow: {
     flexDirection: "row",
@@ -625,8 +639,8 @@ const foreignStyles = StyleSheet.create({
     gap: 14,
   },
   passThumb: {
-    width: 84,
-    height: 84,
+    width: 80,
+    height: 80,
     borderRadius: amberCellar.radii.md,
     borderCurve: "continuous",
     overflow: "hidden",
@@ -642,6 +656,12 @@ const foreignStyles = StyleSheet.create({
   passBody: {
     flex: 1,
     gap: 6,
+  },
+  passBadgeGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexWrap: "wrap",
   },
   passTopRow: {
     flexDirection: "row",
@@ -663,12 +683,24 @@ const foreignStyles = StyleSheet.create({
     gap: 8,
     marginTop: 2,
   },
+  passPriceGroup: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 6,
+  },
   passPrice: {
     fontFamily: amberCellar.fonts.mono,
     fontWeight: "700",
     fontSize: 16,
     lineHeight: 22,
     color: amberCellar.colors.secondary,
+    ...tabularNums,
+  },
+  passStock: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 12,
+    lineHeight: 18,
+    color: amberCellar.colors.outline,
     ...tabularNums,
   },
   passCue: {
@@ -713,21 +745,21 @@ const foreignStyles = StyleSheet.create({
   },
   gateCard: {
     padding: 22,
-    gap: 18,
+    gap: 16,
     borderRadius: amberCellar.radii.xl,
+    borderColor: "#d98a3c66",
   },
-  gateHeader: {
-    flexDirection: "row",
+  gateHero: {
     alignItems: "center",
-    gap: 14,
+    gap: 8,
   },
   shieldRing: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     backgroundColor: amberCellar.colors.surfaceContainer,
     borderWidth: 1,
-    borderColor: "#e0c29144",
+    borderColor: "#d98a3c55",
     alignItems: "center",
     justifyContent: "center",
   },

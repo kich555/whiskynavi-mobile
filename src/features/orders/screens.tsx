@@ -11,33 +11,16 @@ import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Platform, StyleSheet, Text, View } from "react-native";
-import {
-  getApiV2Orders,
-  getApiOrdersOrderid,
-  getApiV2SmartOrdersOrderId,
-  getApiOrdersGuest,
-  patchApiOrdersOrderidCancel,
-  patchApiOrdersGuestOrdernumberCancel,
-  patchApiV2OrdersOrderidReceipt,
-  postApiV2OrdersEntitlementsLookup,
-  postApiV2OrdersEntitlementsUse,
-  postApiOrdersGeneralItemsDeliveryCartTossConfirm,
-  postApiOrdersGeneralItemsDeliveryTossConfirm,
-  postApiV2TicketProductOrdersTossConfirm,
-  postApiV2SmartOrdersTossConfirm,
-  type UserOrderResponse,
-  type UserGeneralItemDeliveryOrderResponse,
-} from "@/apis/generated/api";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import {
   AlertCircle,
-  Check,
+  ArrowRight,
   ChevronRight,
   CircleCheck,
   CircleX,
+  Copy,
   CreditCard,
   KeyRound,
-  LogIn,
   MapPin,
   MessageCircle,
   Package,
@@ -62,7 +45,6 @@ import {
   Screen,
   SurfaceCard,
   SurfaceLink,
-  TonalPillButton,
   confirmAction,
   date,
   go,
@@ -78,8 +60,31 @@ import {
   isReceiptCompletionAllowed,
   ORDER_STATUS_MAP,
 } from "@/features/account/constants";
+import {
+  getApiV2Orders,
+  getApiOrdersOrderid,
+  getApiV2SmartOrdersOrderId,
+  getApiOrdersGuest,
+  patchApiOrdersOrderidCancel,
+  patchApiOrdersGuestOrdernumberCancel,
+  patchApiV2OrdersOrderidReceipt,
+  postApiV2OrdersEntitlementsLookup,
+  postApiV2OrdersEntitlementsUse,
+  postApiOrdersGeneralItemsDeliveryCartTossConfirm,
+  postApiOrdersGeneralItemsDeliveryTossConfirm,
+  postApiV2TicketProductOrdersTossConfirm,
+  postApiV2SmartOrdersTossConfirm,
+  type UserOrderResponse,
+  type UserGeneralItemDeliveryOrderResponse,
+} from "@/apis/generated/api";
 
 type BadgeTone = "primary" | "secondary" | "tertiary" | "error" | "neutral";
+
+interface PickupLocationSummary {
+  businessName?: string;
+  pickupAddress?: string;
+  contact?: string;
+}
 
 function orderBadgeTone(status?: string): BadgeTone {
   if (status && /CANCEL|REFUND|FAIL|REJECT/.test(status)) return "error";
@@ -103,6 +108,175 @@ function entitlementBadgeTone(status?: string): BadgeTone {
   if (status === "CANCELED" || status === "EXPIRED" || status === "SUSPENDED")
     return "error";
   return "neutral";
+}
+
+function formatCompactDate(value?: string): string {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return date(value);
+  const year = parsed.getFullYear();
+  const month = String(parsed.getMonth() + 1).padStart(2, "0");
+  const day = String(parsed.getDate()).padStart(2, "0");
+  return `${year}.${month}.${day}`;
+}
+
+function formatCompactDateTime(value?: string): string {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return date(value);
+  const hours = String(parsed.getHours()).padStart(2, "0");
+  const minutes = String(parsed.getMinutes()).padStart(2, "0");
+  return `${formatCompactDate(value)} ${hours}:${minutes}`;
+}
+
+function fulfillmentSummary(
+  order: UserOrderResponse,
+  isTicket: boolean,
+): string {
+  const method =
+    isTicket || order.fulfillmentMethod === "TICKET" || order.ticketProductId
+      ? "이용권"
+      : order.smartOrder
+        ? "스마트오더"
+        : order.fulfillmentMethod === "PICKUP"
+          ? "매장 픽업"
+          : "택배 배송";
+  const qty = order.totalQuantity ?? order.requestedQuantity;
+  const qtyText =
+    qty != null
+      ? order.itemsCount && order.itemsCount > 1
+        ? `총 ${qty}개`
+        : `${qty}개`
+      : null;
+  return qtyText ? `${method} · ${qtyText}` : method;
+}
+
+function orderProgressSteps(order: UserOrderResponse): {
+  labels: readonly [string, string, string, string];
+  currentIndex: number;
+  completedAll: boolean;
+} | null {
+  const status = order.orderStatus;
+  if (!status) return null;
+  if (
+    order.fulfillmentMethod === "TICKET" ||
+    Boolean(order.ticketProductId) ||
+    status === "ORDER_CANCELED" ||
+    status === "CANCEL_REQUESTED" ||
+    status === "CANCEL_REJECTED"
+  ) {
+    return null;
+  }
+  const isPickup =
+    order.fulfillmentMethod === "PICKUP" || Boolean(order.smartOrder);
+  const labels = isPickup
+    ? (["결제완료", "상품준비중", "픽업 대기", "픽업 완료"] as const)
+    : (["결제완료", "상품준비중", "배송 진행", "배송 완료"] as const);
+
+  if (status === "ORDER_REQUESTED" || status === "PAYMENT_PENDING") {
+    return { labels, currentIndex: 0, completedAll: false };
+  }
+  if (status === "PAYMENT_COMPLETED" || status === "ORDER_PREPARING") {
+    return { labels, currentIndex: 1, completedAll: false };
+  }
+  if (status === "SHIPPING" || status === "RECEIPT_PENDING") {
+    return { labels, currentIndex: 2, completedAll: false };
+  }
+  if (status === "DELIVERY_COMPLETED" || status === "RECEIPT_COMPLETED") {
+    return { labels, currentIndex: 3, completedAll: true };
+  }
+  return null;
+}
+
+function canUseWebClipboard(): boolean {
+  return (
+    Platform.OS === "web" &&
+    typeof navigator !== "undefined" &&
+    Boolean(navigator.clipboard?.writeText)
+  );
+}
+
+function CopyPillButton({
+  value,
+  accessibilityLabel,
+}: {
+  value: string;
+  accessibilityLabel: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  if (!canUseWebClipboard()) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={() => {
+        void navigator.clipboard.writeText(value).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1800);
+        });
+      }}
+      style={({ pressed }) => [ui.copyPill, pressed && ui.pressed]}
+    >
+      <Copy
+        size={12}
+        color={amberCellar.colors.secondary}
+        {...decorativeIconAccessibility(Platform.OS)}
+      />
+      <Text style={ui.copyPillText}>{copied ? "복사됨" : "복사"}</Text>
+    </Pressable>
+  );
+}
+
+function OrderProgressStepper({ order }: { order: UserOrderResponse }) {
+  const progress = orderProgressSteps(order);
+  if (!progress) return null;
+  const fillPercent = progress.completedAll
+    ? "100%"
+    : progress.currentIndex === 0
+      ? "0%"
+      : progress.currentIndex === 1
+        ? "33%"
+        : "66%";
+
+  return (
+    <View style={ui.stepperWrap}>
+      <View style={ui.stepperTrack}>
+        <View style={[ui.stepperTrackFill, { width: fillPercent }]} />
+      </View>
+      <View style={ui.stepperRow}>
+        {progress.labels.map((label, idx) => {
+          const isCompleted =
+            progress.completedAll || idx < progress.currentIndex;
+          const isCurrent =
+            !progress.completedAll && idx === progress.currentIndex;
+          return (
+            <View key={label} style={ui.stepperStep}>
+              <View
+                style={[
+                  ui.stepperDot,
+                  isCompleted && ui.stepperDotCompleted,
+                  isCurrent && ui.stepperDotCurrent,
+                ]}
+              >
+                {isCompleted ? <View style={ui.stepperInnerDark} /> : null}
+                {isCurrent ? <View style={ui.stepperInnerAmber} /> : null}
+              </View>
+              <Text
+                numberOfLines={1}
+                style={[
+                  ui.stepperLabel,
+                  isCompleted && ui.stepperLabelCompleted,
+                  isCurrent && ui.stepperLabelCurrent,
+                ]}
+              >
+                {label}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
 }
 
 function SectionCard({
@@ -167,34 +341,45 @@ function DetailRow({
   );
 }
 
-function OrderCategoryThumb({
-  order,
-  isTicket,
+function CategoryThumb({
+  kind,
+  size = 64,
 }: {
-  order: UserOrderResponse;
-  isTicket: boolean;
+  kind: "ticket" | "bottle" | "item";
+  size?: number;
 }) {
-  const Icon =
-    isTicket || order.fulfillmentMethod === "TICKET" || order.ticketProductId
-      ? Ticket
-      : order.productType === "BOTTLE"
-        ? Wine
-        : Package;
+  const Icon = kind === "ticket" ? Ticket : kind === "bottle" ? Wine : Package;
   return (
     <View
       aria-hidden
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={ui.orderThumb}
+      style={[
+        ui.orderThumb,
+        {
+          width: size,
+          height: size,
+        },
+      ]}
     >
       <Icon
-        size={22}
+        size={size >= 60 ? 24 : 20}
         strokeWidth={1.7}
         color={amberCellar.colors.secondary}
         {...decorativeIconAccessibility(Platform.OS)}
       />
     </View>
   );
+}
+
+function orderThumbKind(
+  order: UserOrderResponse,
+  isTicket = false,
+): "ticket" | "bottle" | "item" {
+  if (isTicket || order.fulfillmentMethod === "TICKET" || order.ticketProductId)
+    return "ticket";
+  if (order.productType === "BOTTLE") return "bottle";
+  return "item";
 }
 
 export function OrdersList({ ticketOnly = false }: { ticketOnly?: boolean }) {
@@ -237,6 +422,8 @@ export function OrdersList({ ticketOnly = false }: { ticketOnly?: boolean }) {
     enabled: signedIn,
   });
   const titleText = ticketOnly ? "내 이용권 주문" : "주문 내역";
+  const loadedCount = query.feed.items.length;
+
   return (
     <RequireAuth>
       <InfiniteList
@@ -248,9 +435,14 @@ export function OrdersList({ ticketOnly = false }: { ticketOnly?: boolean }) {
             <EditorialEyebrow>
               {ticketOnly ? "TICKET ORDERS" : "ORDER HISTORY"}
             </EditorialEyebrow>
-            <Text accessibilityRole="header" style={styles.title}>
-              {titleText}
-            </Text>
+            <View style={ui.listIntroRow}>
+              <Text accessibilityRole="header" style={styles.title}>
+                {titleText}
+              </Text>
+              {loadedCount > 0 ? (
+                <Text style={ui.countMono}>{loadedCount}건</Text>
+              ) : null}
+            </View>
           </View>
         }
         emptyContent={
@@ -302,7 +494,15 @@ export function OrdersList({ ticketOnly = false }: { ticketOnly?: boolean }) {
           return (
             <SurfaceLink href={href} style={ui.orderCard}>
               <View style={ui.orderCardTop}>
-                <Text style={ui.orderDateMono}>{date(order.createdAt)}</Text>
+                <View style={ui.orderCardMetaRow}>
+                  <Text style={ui.orderDateMono}>
+                    {formatCompactDate(order.createdAt)}
+                  </Text>
+                  <Text style={ui.orderMetaDot}>·</Text>
+                  <Text numberOfLines={1} style={ui.orderNumberMono}>
+                    {order.orderNumber ?? "—"}
+                  </Text>
+                </View>
                 <Badge
                   label={statusText}
                   tone={orderBadgeTone(order.orderStatus)}
@@ -310,32 +510,28 @@ export function OrdersList({ ticketOnly = false }: { ticketOnly?: boolean }) {
               </View>
 
               <View style={ui.orderCardBody}>
-                <OrderCategoryThumb order={order} isTicket={isTicket} />
+                <CategoryThumb
+                  kind={orderThumbKind(order, isTicket)}
+                  size={64}
+                />
                 <View style={ui.orderCardCopy}>
                   <Text numberOfLines={2} style={ui.orderCardTitle}>
                     {orderTitle}
                   </Text>
-                  <Text style={ui.orderNumberMono}>
-                    주문번호 {order.orderNumber ?? "—"}
+                  <Text numberOfLines={1} style={ui.orderSubMeta}>
+                    {fulfillmentSummary(order, isTicket)}
                   </Text>
-                  <View style={ui.orderPriceRow}>
-                    <Text style={ui.orderPriceMono}>
-                      {money(order.totalPrice)}
-                    </Text>
-                    <Text style={ui.orderQtyMono}>
-                      {order.totalQuantity ?? order.requestedQuantity ?? "—"}개
-                    </Text>
-                  </View>
+                  <Text style={ui.orderPriceMono}>
+                    {money(order.totalPrice)}
+                  </Text>
                 </View>
               </View>
 
-              <View style={ui.hairline} />
-
               <View style={ui.orderCardFooter}>
                 <Text style={ui.orderDetailCtaText}>주문 상세 보기</Text>
-                <ChevronRight
-                  size={16}
-                  color={amberCellar.colors.primary}
+                <ArrowRight
+                  size={14}
+                  color={amberCellar.colors.secondary}
                   {...decorativeIconAccessibility(Platform.OS)}
                 />
               </View>
@@ -471,10 +667,12 @@ function Entitlements({
 export function OrderSummary({
   order,
   guestToken,
+  pickupLocation,
   refresh,
 }: {
   order: UserOrderResponse;
   guestToken?: string;
+  pickupLocation?: PickupLocationSummary;
   refresh: () => void;
 }) {
   const [reason, setReason] = useState("");
@@ -493,34 +691,91 @@ export function OrderSummary({
   const hasReceipt =
     !guestToken &&
     isReceiptCompletionAllowed(order.orderStatus, order.fulfillmentMethod);
+  const cancelDisabled = task.pending || !reason.trim();
+  const totalQty = order.totalQuantity ?? order.requestedQuantity;
+  const fallbackHeadline =
+    order.itemName ?? order.itemsSummary ?? order.saleTitle ?? "주문 상품";
+
+  const handleReceipt = () =>
+    confirmAction(
+      "수령 완료 확인",
+      "실제로 상품을 수령했나요? 처리 후에는 이전 상태로 되돌릴 수 없습니다.",
+      () =>
+        void task.run(async () => {
+          await patchApiV2OrdersOrderidReceipt(order.id!);
+          refresh();
+        }),
+    );
+
+  const handleCancel = () =>
+    confirmAction(
+      "주문 취소 요청",
+      "결제 완료 건은 관리자 승인 후 취소됩니다. 취소를 요청하시겠습니까?",
+      () =>
+        void task.run(async () => {
+          if (guestToken)
+            await patchApiOrdersGuestOrdernumberCancel(order.orderNumber!, {
+              guestOrderToken: guestToken,
+              reason,
+            });
+          else
+            await patchApiOrdersOrderidCancel(order.id!, {
+              reason,
+            });
+          refresh();
+        }),
+    );
 
   return (
-    <View style={{ gap: 16 }}>
-      {/* Status Header Card */}
-      <SectionCard
-        title="주문 정보"
-        icon={
-          <Package
-            size={17}
-            color={amberCellar.colors.secondary}
-            {...decorativeIconAccessibility(Platform.OS)}
-          />
-        }
-        badge={
-          <Badge label={statusText} tone={orderBadgeTone(order.orderStatus)} />
-        }
-      >
-        <View style={{ gap: 6 }}>
-          <Text selectable style={ui.detailHeadline}>
-            {order.itemName ?? order.itemsSummary ?? order.saleTitle}
-          </Text>
-          <Text selectable style={ui.orderMetaMono}>
-            주문번호 {order.orderNumber} · {date(order.createdAt)}
+    <View style={{ gap: 14 }}>
+      {/* 1. Order Summary Header Card */}
+      <SurfaceCard style={ui.card}>
+        <View style={ui.cardHeader}>
+          <View style={ui.cardHeaderLeft}>
+            <View
+              aria-hidden
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={ui.sectionIconBox}
+            >
+              <Package
+                size={17}
+                color={amberCellar.colors.secondary}
+                {...decorativeIconAccessibility(Platform.OS)}
+              />
+            </View>
+            <Text accessibilityRole="header" style={ui.cardTitle}>
+              주문 정보
+            </Text>
+          </View>
+          <Text style={ui.orderMetaMono}>
+            {formatCompactDateTime(order.createdAt)}
           </Text>
         </View>
-      </SectionCard>
 
-      {/* Ordered Items & Price Breakdown Card */}
+        <View style={ui.statusSummaryRow}>
+          <Badge label={statusText} tone={orderBadgeTone(order.orderStatus)} />
+          <Text selectable style={ui.detailHeadline}>
+            {fallbackHeadline}
+          </Text>
+        </View>
+
+        <View style={ui.orderNumberBar}>
+          <Text selectable style={ui.orderNumberBarText}>
+            주문번호 {order.orderNumber ?? "—"}
+          </Text>
+          {order.orderNumber ? (
+            <CopyPillButton
+              value={order.orderNumber}
+              accessibilityLabel="주문번호 복사"
+            />
+          ) : null}
+        </View>
+
+        <OrderProgressStepper order={order} />
+      </SurfaceCard>
+
+      {/* 2. Ordered Items Card */}
       <SurfaceCard style={ui.card}>
         <View style={ui.cardHeader}>
           <View style={ui.cardHeaderLeft}>
@@ -536,148 +791,89 @@ export function OrderSummary({
                 {...decorativeIconAccessibility(Platform.OS)}
               />
             </View>
-            <Text style={ui.cardTitle}>주문 상품</Text>
+            <Text accessibilityRole="header" style={ui.cardTitle}>
+              주문 상품
+            </Text>
           </View>
-          <Text style={ui.countMono}>
-            총 {order.totalQuantity ?? order.requestedQuantity ?? "—"}개
-          </Text>
+          <Text style={ui.countMono}>총 {totalQty ?? "—"}개</Text>
         </View>
 
         {order.items?.length ? (
           <View style={{ gap: 12 }}>
-            {order.items.map((item, idx) => (
-              <View
-                key={item.orderItemId ?? idx}
-                style={[ui.lineItemRow, idx > 0 && ui.lineItemBorder]}
-              >
-                <Text selectable style={ui.lineItemTitle}>
-                  {item.itemName}
-                </Text>
-                <View style={ui.lineItemMetaRow}>
-                  <Text style={ui.lineItemUnitMono}>
-                    {item.quantity}개 · 단가 {money(item.unitPrice)}
-                  </Text>
-                  <Text style={ui.lineItemPriceMono}>
-                    {money(item.lineTotalPrice)}
-                  </Text>
+            {order.items.map((item, idx) => {
+              const itemKind = item.ticketProductId
+                ? "ticket"
+                : item.productType === "BOTTLE"
+                  ? "bottle"
+                  : "item";
+              return (
+                <View
+                  key={item.orderItemId ?? idx}
+                  style={[ui.lineItemCardRow, idx > 0 && ui.lineItemBorder]}
+                >
+                  <CategoryThumb kind={itemKind} size={56} />
+                  <View style={ui.lineItemCopy}>
+                    <Text selectable style={ui.lineItemTitle}>
+                      {item.itemName}
+                    </Text>
+                    <Text style={ui.lineItemUnitMono}>
+                      단가 {money(item.unitPrice)} · {item.quantity}개
+                    </Text>
+                    <Text style={ui.lineItemPriceMono}>
+                      {money(item.lineTotalPrice)}
+                    </Text>
+                  </View>
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </View>
-        ) : null}
-
-        <View style={ui.hairline} />
-
-        <View style={{ gap: 10 }}>
-          <DetailRow
-            label="총 수량"
-            value={`${order.totalQuantity ?? order.requestedQuantity ?? "—"}개`}
-            mono
-          />
-          <DetailRow
-            label="상품 금액"
-            value={money(order.itemsTotalPrice)}
-            mono
-          />
-          <DetailRow label="배송비" value={money(order.shippingFee)} mono />
-        </View>
-
-        <View style={ui.hairline} />
-
-        <View style={ui.totalRow}>
-          <Text style={ui.totalLabel}>총 주문 금액</Text>
-          <Text style={ui.totalAmountHighlight}>{money(order.totalPrice)}</Text>
-        </View>
+        ) : (
+          <View style={ui.lineItemCardRow}>
+            <CategoryThumb kind={orderThumbKind(order)} size={56} />
+            <View style={ui.lineItemCopy}>
+              <Text selectable style={ui.lineItemTitle}>
+                {fallbackHeadline}
+              </Text>
+              <Text style={ui.lineItemUnitMono}>
+                {fulfillmentSummary(order, false)}
+              </Text>
+              <Text style={ui.lineItemPriceMono}>
+                {money(order.itemsTotalPrice ?? order.totalPrice)}
+              </Text>
+            </View>
+          </View>
+        )}
       </SurfaceCard>
 
-      {/* Payment & Cumulative Refund Breakdown Card */}
-      {order.payment ? (
+      {/* 3. Pickup / Delivery / Ticket Info Cards */}
+      {pickupLocation ? (
         <SectionCard
-          title="결제 정보"
+          title="픽업 매장"
           icon={
-            <CreditCard
+            <MapPin
               size={17}
-              color={amberCellar.colors.secondary}
+              color={amberCellar.colors.primary}
               {...decorativeIconAccessibility(Platform.OS)}
             />
           }
-          badge={
-            order.payment.paymentStatus ? (
-              <Badge
-                label={statusLabel(order.payment.paymentStatus)}
-                tone={paymentBadgeTone(order.payment.paymentStatus)}
-              />
-            ) : null
-          }
         >
           <View style={{ gap: 10 }}>
-            <DetailRow
-              label="결제 수단"
-              value={statusLabel(order.payment.paymentMethod)}
-            />
-            <DetailRow
-              label="결제 상태"
-              value={statusLabel(order.payment.paymentStatus)}
-            />
-            <DetailRow
-              label="결제 금액"
-              value={money(order.payment.paidAmount)}
-              mono
-            />
-            <DetailRow
-              label="누적 환불액"
-              value={money(order.payment.refundedAmount)}
-              mono
-              accentColor={
-                order.payment.refundedAmount && order.payment.refundedAmount > 0
-                  ? amberCellar.colors.error
-                  : undefined
-              }
-            />
-          </View>
-
-          <View style={ui.hairline} />
-
-          <View style={ui.totalRow}>
-            <Text style={ui.totalLabel}>최종 결제 금액</Text>
-            <Text style={ui.totalAmountHighlight}>
-              {money(order.payment.paidAmount ?? order.totalPrice)}
+            <Text selectable style={ui.detailHeadline}>
+              {pickupLocation.businessName}
             </Text>
+            {pickupLocation.pickupAddress ? (
+              <DetailRow
+                label="매장 주소"
+                value={pickupLocation.pickupAddress}
+              />
+            ) : null}
+            {pickupLocation.contact ? (
+              <DetailRow label="연락처" value={pickupLocation.contact} mono />
+            ) : null}
           </View>
-
-          {order.payment.bankAccountNumber ? (
-            <View style={ui.insetPanel}>
-              <Text style={ui.insetTitle}>입금 안내</Text>
-              <DetailRow
-                label={order.payment.bankName ?? "입금 계좌"}
-                value={order.payment.bankAccountNumber}
-                mono
-              />
-              <DetailRow
-                label="예금주"
-                value={order.payment.bankAccountHolderName}
-              />
-              <DetailRow
-                label="입금 기한"
-                value={date(order.payment.depositDeadlineAt)}
-                mono
-              />
-              {order.payment.bankTransferGuideMessage ? (
-                <Text style={ui.insetCaption}>
-                  {order.payment.bankTransferGuideMessage}
-                </Text>
-              ) : null}
-              {order.payment.depositOverdue ? (
-                <Text style={ui.overdueNotice}>
-                  입금 기한이 지났습니다. 주문 상태를 확인해 주세요.
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
         </SectionCard>
       ) : null}
 
-      {/* Delivery / Pickup Info Card */}
       {order.delivery ? (
         <SectionCard
           title="배송·수령 정보"
@@ -697,11 +893,23 @@ export function OrderSummary({
               mono
             />
             <DetailRow label="주소" value={order.delivery.address} />
+            {order.delivery.deliveryMemo ? (
+              <DetailRow
+                label="배송 메모"
+                value={order.delivery.deliveryMemo}
+              />
+            ) : null}
+            {order.delivery.trackingNumber ||
+            order.delivery.shippedAt ||
+            order.delivery.deliveredAt ? (
+              <View style={ui.hairline} />
+            ) : null}
             {order.delivery.trackingNumber ? (
               <DetailRow
                 label={order.delivery.carrierName ?? "운송장"}
                 value={order.delivery.trackingNumber}
                 mono
+                accentColor={amberCellar.colors.secondary}
               />
             ) : null}
             {order.delivery.shippedAt ? (
@@ -722,6 +930,101 @@ export function OrderSummary({
         </SectionCard>
       ) : null}
 
+      {/* Ticket Entitlements */}
+      <Entitlements order={order} guestToken={guestToken} />
+
+      {/* 4. Payment & Refund Breakdown Card */}
+      <SectionCard
+        title="결제 정보"
+        icon={
+          <CreditCard
+            size={17}
+            color={amberCellar.colors.secondary}
+            {...decorativeIconAccessibility(Platform.OS)}
+          />
+        }
+        badge={
+          order.payment?.paymentStatus ? (
+            <Badge
+              label={statusLabel(order.payment.paymentStatus)}
+              tone={paymentBadgeTone(order.payment.paymentStatus)}
+            />
+          ) : null
+        }
+      >
+        <View style={{ gap: 10 }}>
+          {order.payment ? (
+            <>
+              <DetailRow
+                label="결제 수단"
+                value={statusLabel(order.payment.paymentMethod)}
+              />
+              <DetailRow
+                label="결제 상태"
+                value={statusLabel(order.payment.paymentStatus)}
+              />
+            </>
+          ) : null}
+          <DetailRow
+            label="상품 금액"
+            value={money(order.itemsTotalPrice)}
+            mono
+          />
+          <DetailRow label="배송비" value={money(order.shippingFee)} mono />
+          {order.payment ? (
+            <DetailRow
+              label="누적 환불액"
+              value={money(order.payment.refundedAmount)}
+              mono
+              accentColor={
+                order.payment.refundedAmount && order.payment.refundedAmount > 0
+                  ? amberCellar.colors.error
+                  : undefined
+              }
+            />
+          ) : null}
+        </View>
+
+        <View style={ui.hairline} />
+
+        <View style={ui.totalRow}>
+          <Text style={ui.totalLabel}>총 결제 금액</Text>
+          <Text style={ui.totalAmountHighlight}>
+            {money(order.payment?.paidAmount ?? order.totalPrice)}
+          </Text>
+        </View>
+
+        {order.payment?.bankAccountNumber ? (
+          <View style={ui.insetPanel}>
+            <Text style={ui.insetTitle}>입금 안내</Text>
+            <DetailRow
+              label={order.payment.bankName ?? "입금 계좌"}
+              value={order.payment.bankAccountNumber}
+              mono
+            />
+            <DetailRow
+              label="예금주"
+              value={order.payment.bankAccountHolderName}
+            />
+            <DetailRow
+              label="입금 기한"
+              value={date(order.payment.depositDeadlineAt)}
+              mono
+            />
+            {order.payment.bankTransferGuideMessage ? (
+              <Text style={ui.insetCaption}>
+                {order.payment.bankTransferGuideMessage}
+              </Text>
+            ) : null}
+            {order.payment.depositOverdue ? (
+              <Text style={ui.overdueNotice}>
+                입금 기한이 지났습니다. 주문 상태를 확인해 주세요.
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+      </SectionCard>
+
       {/* After-sale Notice */}
       {order.afterSaleManaged ? (
         <View style={ui.noticeBanner}>
@@ -732,106 +1035,89 @@ export function OrderSummary({
         </View>
       ) : null}
 
-      {/* Ticket Entitlements */}
-      <Entitlements order={order} guestToken={guestToken} />
-
-      {/* Bottom Order Management & Support Card */}
-      <SectionCard
-        title="주문 관리"
-        icon={
-          <MessageCircle
-            size={17}
-            color={amberCellar.colors.secondary}
-            {...decorativeIconAccessibility(Platform.OS)}
+      {/* Cancel Reason Input (when cancelable) */}
+      {hasCancel ? (
+        <SurfaceCard style={ui.card}>
+          <Field
+            label="취소 요청 사유"
+            placeholder="취소 사유를 입력해 주세요"
+            multiline
+            value={reason}
+            onChangeText={setReason}
+            maxLength={500}
           />
-        }
-      >
-        {hasReceipt ? (
-          <Action
-            size="compact"
-            leading={
-              <CircleCheck
-                size={18}
-                color={amberCellar.colors.onPrimaryContainer}
-              />
-            }
-            title="수령 완료"
-            disabled={task.pending}
-            onPress={() =>
-              confirmAction(
-                "수령 완료 확인",
-                "실제로 상품을 수령했나요? 처리 후에는 이전 상태로 되돌릴 수 없습니다.",
-                () =>
-                  void task.run(async () => {
-                    await patchApiV2OrdersOrderidReceipt(order.id!);
-                    refresh();
-                  }),
-              )
-            }
-          />
-        ) : null}
+        </SurfaceCard>
+      ) : null}
 
-        {hasCancel ? (
-          <View style={{ gap: 12 }}>
-            <Field
-              label="취소 요청 사유"
-              placeholder="취소 사유를 입력해 주세요"
-              multiline
-              value={reason}
-              onChangeText={setReason}
-              maxLength={500}
+      <Message error={task.error} />
+
+      {/* 5. Bottom Action Bar (side-by-side buttons) */}
+      {hasReceipt && hasCancel ? (
+        <Action
+          size="compact"
+          leading={
+            <CircleCheck
+              size={18}
+              color={amberCellar.colors.onPrimaryContainer}
             />
+          }
+          title="수령 완료"
+          disabled={task.pending}
+          onPress={handleReceipt}
+        />
+      ) : null}
+
+      <View style={ui.bottomActionRow}>
+        {hasCancel ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="주문 취소 요청"
+            accessibilityState={{ disabled: cancelDisabled }}
+            disabled={cancelDisabled}
+            onPress={handleCancel}
+            style={({ pressed }) => [
+              ui.cancelActionBtn,
+              cancelDisabled && ui.actionDisabled,
+              pressed && !cancelDisabled && ui.pressed,
+            ]}
+          >
+            <CircleX
+              size={16}
+              color={amberCellar.colors.error}
+              {...decorativeIconAccessibility(Platform.OS)}
+            />
+            <Text style={ui.cancelActionText}>주문 취소 요청</Text>
+          </Pressable>
+        ) : hasReceipt ? (
+          <View style={{ flex: 1 }}>
             <Action
-              secondary
               size="compact"
-              leading={<CircleX size={18} color={amberCellar.colors.error} />}
-              title="주문 취소 요청"
-              disabled={task.pending || !reason.trim()}
-              onPress={() =>
-                confirmAction(
-                  "주문 취소 요청",
-                  "결제 완료 건은 관리자 승인 후 취소됩니다. 취소를 요청하시겠습니까?",
-                  () =>
-                    void task.run(async () => {
-                      if (guestToken)
-                        await patchApiOrdersGuestOrdernumberCancel(
-                          order.orderNumber!,
-                          { guestOrderToken: guestToken, reason },
-                        );
-                      else
-                        await patchApiOrdersOrderidCancel(order.id!, {
-                          reason,
-                        });
-                      refresh();
-                    }),
-                )
+              leading={
+                <CircleCheck
+                  size={17}
+                  color={amberCellar.colors.onPrimaryContainer}
+                />
               }
+              title="수령 완료"
+              disabled={task.pending}
+              onPress={handleReceipt}
             />
           </View>
         ) : null}
-
-        <Message error={task.error} />
 
         <SurfaceLink
           href="/my-page/inquiries/new"
           accessibilityLabel="주문 관련 문의"
-          style={ui.supportLinkRow}
+          style={ui.inquiryActionBtn}
         >
-          <View style={ui.supportLinkLeft}>
-            <MessageCircle
-              size={16}
-              color={amberCellar.colors.primary}
-              {...decorativeIconAccessibility(Platform.OS)}
-            />
-            <Text style={ui.supportLinkText}>주문 관련 문의</Text>
-          </View>
-          <ChevronRight
+          <MessageCircle
             size={16}
-            color={amberCellar.colors.outline}
+            color={amberCellar.colors.onSurface}
             {...decorativeIconAccessibility(Platform.OS)}
           />
+          <Text style={ui.inquiryActionText}>주문 관련 문의</Text>
         </SurfaceLink>
-      </SectionCard>
+      </View>
     </View>
   );
 }
@@ -860,6 +1146,8 @@ function OrderDetail({ smart }: { smart: boolean }) {
     enabled: valid,
   });
   const data = query.data;
+  const pickupLocation =
+    data && "pickupLocation" in data ? data.pickupLocation : undefined;
 
   return (
     <Screen refresh={() => void query.refetch()} refreshing={query.isFetching}>
@@ -877,40 +1165,12 @@ function OrderDetail({ smart }: { smart: boolean }) {
       />
       {query.isLoading ? <Loading variant="article" /> : null}
 
-      {data && "pickupLocation" in data && data.pickupLocation ? (
-        <SectionCard
-          title="픽업 매장"
-          icon={
-            <MapPin
-              size={17}
-              color={amberCellar.colors.primary}
-              {...decorativeIconAccessibility(Platform.OS)}
-            />
-          }
-        >
-          <View style={{ gap: 8 }}>
-            <Text selectable style={ui.detailHeadline}>
-              {data.pickupLocation.businessName}
-            </Text>
-            {data.pickupLocation.pickupAddress ? (
-              <DetailRow
-                label="매장 주소"
-                value={data.pickupLocation.pickupAddress}
-              />
-            ) : null}
-            {data.pickupLocation.contact ? (
-              <DetailRow
-                label="연락처"
-                value={data.pickupLocation.contact}
-                mono
-              />
-            ) : null}
-          </View>
-        </SectionCard>
-      ) : null}
-
       {data?.order ? (
-        <OrderSummary order={data.order} refresh={() => void query.refetch()} />
+        <OrderSummary
+          order={data.order}
+          pickupLocation={pickupLocation}
+          refresh={() => void query.refetch()}
+        />
       ) : null}
 
       <SurfaceLink
@@ -953,34 +1213,38 @@ export function GuestOrderScreen() {
 
   return (
     <Screen>
+      {/* Editorial Intro */}
       <View style={ui.pageHeader}>
         <EditorialEyebrow>GUEST ORDER LOOKUP</EditorialEyebrow>
         <Text accessibilityRole="header" style={styles.title}>
           비회원 주문 조회
         </Text>
         <Text style={ui.pageDescription}>
-          주문 완료 시 발급된 주문번호와 비회원 주문 조회 코드를 입력하면 주문과
-          배송 상태를 확인할 수 있어요.
+          주문 완료 시 안내받은 주문번호와 비회원 주문 조회 코드를 입력하시면
+          배송 및 결제 상태를 바로 확인할 수 있습니다.
         </Text>
       </View>
 
-      <SurfaceCard style={ui.card}>
+      {/* Lookup Form Card */}
+      <SurfaceCard style={ui.guestFormCard}>
         <Field
           label="주문번호"
-          placeholder="주문번호를 입력해 주세요"
+          placeholder="예: WN-20261219-08421"
           value={number}
           onChangeText={setNumber}
+          style={ui.monoInput}
         />
         <Field
           label="비회원 주문 조회 코드"
           placeholder="비회원 주문 조회 코드를 입력해 주세요"
           value={token}
           onChangeText={setToken}
-          secureTextEntry
+          style={ui.monoInput}
         />
+        <Message error={query.error} />
         <Action
           title="주문 조회"
-          disabled={!number || !token || query.isFetching}
+          disabled={!number.trim() || !token.trim() || query.isFetching}
           onPress={() =>
             setLookup({
               orderNumber: number.trim(),
@@ -988,7 +1252,6 @@ export function GuestOrderScreen() {
             })
           }
         />
-        <Message error={query.error} />
       </SurfaceCard>
 
       {query.isLoading ? <Loading variant="article" /> : null}
@@ -1001,40 +1264,43 @@ export function GuestOrderScreen() {
         />
       ) : null}
 
-      <SurfaceCard elevated style={ui.helperCard}>
-        <View style={ui.helperHeader}>
-          <View
-            aria-hidden
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-            style={ui.helperIconRing}
-          >
-            <LogIn
-              size={18}
-              color={amberCellar.colors.secondary}
-              {...decorativeIconAccessibility(Platform.OS)}
-            />
-          </View>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={ui.helperTitle}>회원으로 주문하셨나요?</Text>
-            <Text style={ui.helperDescription}>
-              로그인하면 주문 조회 코드 없이도 마이페이지에서 모든 주문 내역을
-              바로 확인할 수 있습니다.
-            </Text>
-          </View>
+      {/* Sleek Divider */}
+      <View style={ui.orDivider}>
+        <View style={ui.orDividerLine} />
+        <Text style={ui.orDividerText}>또는</Text>
+        <View style={ui.orDividerLine} />
+      </View>
+
+      {/* Member Sign-in Convenience Card */}
+      <SurfaceCard elevated style={ui.memberCard}>
+        <View style={{ gap: 6 }}>
+          <Text style={ui.helperTitle}>위스키내비 회원이신가요?</Text>
+          <Text style={ui.helperDescription}>
+            로그인하시면 일반상품·이용권·스마트오더 및 사전예약 내역을 한눈에
+            확인하실 수 있습니다.
+          </Text>
         </View>
-        <TonalPillButton
-          title="로그인하고 주문 확인"
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="로그인하고 내 주문 보기"
           onPress={() => go("/sign-in?callbackUrl=%2Fmy-page%2Forders")}
-          trailing={
-            <ChevronRight
-              size={15}
-              color={amberCellar.colors.onSurfaceVariant}
-              {...decorativeIconAccessibility(Platform.OS)}
-            />
-          }
-        />
+          style={({ pressed }) => [ui.memberOutlineBtn, pressed && ui.pressed]}
+        >
+          <Text style={ui.memberOutlineBtnText}>로그인하고 내 주문 보기</Text>
+        </Pressable>
       </SurfaceCard>
+
+      {/* Bottom Help Tips Card */}
+      <View style={ui.helpTipsCard}>
+        <Text style={ui.helpTipText}>
+          · 조회 코드는 주문 완료 화면 및 발송된 알림톡/이메일에서 확인할 수
+          있습니다.
+        </Text>
+        <Text style={ui.helpTipText}>
+          · 비회원 주문번호를 분실하신 경우 1:1 문의 또는 고객센터로 문의해
+          주세요.
+        </Text>
+      </View>
     </Screen>
   );
 }
@@ -1081,10 +1347,8 @@ export function PaymentResultScreen({
     params.amount != null && params.amount !== ""
       ? Number(params.amount)
       : undefined;
-  const formattedParamAmount =
-    parsedAmount != null && Number.isFinite(parsedAmount)
-      ? money(parsedAmount)
-      : "—";
+  const hasValidAmount = parsedAmount != null && Number.isFinite(parsedAmount);
+  const formattedParamAmount = hasValidAmount ? money(parsedAmount) : "—";
 
   const confirm = () =>
     void task.run(async () => {
@@ -1133,6 +1397,13 @@ export function PaymentResultScreen({
       await client.invalidateQueries();
     });
 
+  const confirmedItemSummary =
+    result?.order?.itemName ??
+    result?.order?.itemsSummary ??
+    result?.order?.saleTitle;
+  const confirmedPaymentStatus =
+    result?.paymentStatus ?? result?.order?.payment?.paymentStatus;
+
   return (
     <Screen contentStyle={ui.resultContent}>
       {result ? (
@@ -1144,9 +1415,9 @@ export function PaymentResultScreen({
               importantForAccessibility="no-hide-descendants"
               style={ui.successRing}
             >
-              <Check
-                size={32}
-                strokeWidth={2.4}
+              <CircleCheck
+                size={34}
+                strokeWidth={2}
                 color={amberCellar.colors.tertiary}
                 {...decorativeIconAccessibility(Platform.OS)}
               />
@@ -1155,57 +1426,89 @@ export function PaymentResultScreen({
               PAYMENT COMPLETE
             </EditorialEyebrow>
             <Text accessibilityRole="header" style={ui.resultTitle}>
-              주문이 완료되었습니다
+              주문이 정상적으로 완료되었습니다
             </Text>
             <Text style={ui.resultSubtitle}>
-              결제가 정상적으로 승인되었습니다. 아래에서 주문 및 결제 내역을
-              확인해 주세요.
+              주문 내역과 배송 진행 상황은 마이페이지에서 확인할 수 있습니다.
             </Text>
           </View>
 
-          <SurfaceCard style={ui.card}>
-            <DetailRow
-              label="주문번호"
-              value={result.order?.orderNumber ?? "—"}
-              mono
-            />
-            <DetailRow
-              label="결제 금액"
-              value={money(result.paidAmount)}
-              mono
-              accentColor={amberCellar.colors.secondary}
-            />
-            <DetailRow
-              label="결제 수단"
-              value={statusLabel(
-                result.paymentMethod ?? result.order?.payment?.paymentMethod,
-              )}
-              mono
-            />
-            {result.paidAt ? (
-              <DetailRow label="결제 일시" value={date(result.paidAt)} mono />
-            ) : null}
+          {/* Receipt Summary Card */}
+          <SurfaceCard style={ui.receiptCard}>
+            <View style={{ gap: 12 }}>
+              <DetailRow
+                label="주문번호"
+                value={result.order?.orderNumber ?? "—"}
+                mono
+              />
+              {confirmedItemSummary ? (
+                <DetailRow label="주문 상품" value={confirmedItemSummary} />
+              ) : null}
+              <DetailRow
+                label="결제 수단"
+                value={statusLabel(
+                  result.paymentMethod ?? result.order?.payment?.paymentMethod,
+                )}
+              />
+              <View style={ui.detailRow}>
+                <Text style={ui.detailLabel}>결제 상태</Text>
+                <Badge
+                  label={
+                    confirmedPaymentStatus
+                      ? statusLabel(confirmedPaymentStatus)
+                      : "결제 완료"
+                  }
+                  tone="tertiary"
+                />
+              </View>
+              {result.paidAt ? (
+                <DetailRow
+                  label="결제 일시"
+                  value={formatCompactDateTime(result.paidAt)}
+                  mono
+                />
+              ) : null}
+            </View>
+
+            <View style={ui.hairline} />
+
+            <View style={ui.totalRow}>
+              <Text style={ui.totalLabel}>결제 금액</Text>
+              <Text style={ui.resultTotalAmount}>
+                {money(result.paidAmount ?? result.order?.totalPrice)}
+              </Text>
+            </View>
           </SurfaceCard>
 
+          {/* Guest Order Code Callout Card */}
           {result.guestOrderToken ? (
-            <SurfaceCard elevated style={ui.guestTokenCard}>
-              <View style={ui.cardHeaderLeft}>
-                <KeyRound
-                  size={17}
-                  color={amberCellar.colors.primary}
-                  {...decorativeIconAccessibility(Platform.OS)}
-                />
-                <Heading>비회원 주문 조회 코드</Heading>
+            <SurfaceCard style={ui.guestTokenCard}>
+              <View style={ui.guestTokenHeader}>
+                <View style={ui.guestTokenTitleWrap}>
+                  <View style={ui.cardHeaderLeft}>
+                    <KeyRound
+                      size={16}
+                      color={amberCellar.colors.secondary}
+                      {...decorativeIconAccessibility(Platform.OS)}
+                    />
+                    <Text accessibilityRole="header" style={ui.guestTokenTitle}>
+                      비회원 주문 조회 코드
+                    </Text>
+                  </View>
+                  <Text style={ui.guestTokenCaption}>
+                    비회원 주문 조회 시 필요하니 안전한 곳에 보관해 주세요.
+                  </Text>
+                </View>
               </View>
-              <View style={ui.guestTokenBox}>
+              <View style={ui.guestTokenPillRow}>
                 <Text selectable style={ui.guestTokenMono}>
                   {result.guestOrderToken}
                 </Text>
+                <CopyPillButton
+                  value={result.guestOrderToken}
+                  accessibilityLabel="주문 조회 코드 복사"
+                />
               </View>
-              <Text style={ui.insetCaption}>
-                이 코드는 다시 표시되지 않을 수 있습니다. 안전한 곳에 보관해
-                주세요.
-              </Text>
             </SurfaceCard>
           ) : null}
 
@@ -1245,9 +1548,9 @@ export function PaymentResultScreen({
               importantForAccessibility="no-hide-descendants"
               style={ui.successRing}
             >
-              <Check
-                size={32}
-                strokeWidth={2.4}
+              <CircleCheck
+                size={34}
+                strokeWidth={2}
                 color={amberCellar.colors.tertiary}
                 {...decorativeIconAccessibility(Platform.OS)}
               />
@@ -1259,24 +1562,30 @@ export function PaymentResultScreen({
               결제 결과 확인
             </Text>
             <Text style={ui.resultSubtitle}>
-              카드 인증이 완료되었습니다. 서버에서 최종 승인 결과를 확인해
-              주세요.
+              카드 인증이 완료되었습니다. 아래 버튼을 눌러 서버에서 최종 결제
+              승인을 완료해 주세요.
             </Text>
           </View>
 
-          <SurfaceCard style={ui.card}>
-            <DetailRow label="주문번호" value={params.orderId ?? "—"} mono />
-            <DetailRow
-              label="결제 금액"
-              value={formattedParamAmount}
-              mono
-              accentColor={amberCellar.colors.secondary}
-            />
-            <DetailRow
-              label="결제 수단"
-              value={params.paymentKey ? "토스페이먼츠" : "—"}
-              mono
-            />
+          <SurfaceCard style={ui.receiptCard}>
+            <View style={{ gap: 12 }}>
+              <DetailRow label="주문번호" value={params.orderId ?? "—"} mono />
+              <DetailRow
+                label="결제 수단"
+                value={params.paymentKey ? "토스페이먼츠" : "—"}
+              />
+              <View style={ui.detailRow}>
+                <Text style={ui.detailLabel}>결제 상태</Text>
+                <Badge label="승인 대기" tone="secondary" />
+              </View>
+            </View>
+
+            <View style={ui.hairline} />
+
+            <View style={ui.totalRow}>
+              <Text style={ui.totalLabel}>결제 금액</Text>
+              <Text style={ui.resultTotalAmount}>{formattedParamAmount}</Text>
+            </View>
           </SurfaceCard>
 
           <Message error={task.error} />
@@ -1286,11 +1595,6 @@ export function PaymentResultScreen({
               title={task.pending ? "승인 확인 중…" : "결제 승인 확인"}
               disabled={task.pending}
               onPress={confirm}
-            />
-            <Action
-              secondary
-              title="주문 상세 보기"
-              onPress={() => go("/my-page/orders")}
             />
             <Action
               secondary
@@ -1309,7 +1613,7 @@ export function PaymentResultScreen({
               style={ui.failRing}
             >
               <AlertCircle
-                size={32}
+                size={34}
                 strokeWidth={2}
                 color={amberCellar.colors.error}
                 {...decorativeIconAccessibility(Platform.OS)}
@@ -1319,38 +1623,60 @@ export function PaymentResultScreen({
               PAYMENT FAILED
             </EditorialEyebrow>
             <Text accessibilityRole="header" style={ui.resultTitle}>
-              결제가 완료되지 않았습니다
+              결제를 완료하지 못했습니다
             </Text>
             <Text style={ui.resultSubtitle}>
-              결제 과정에서 취소되었거나 승인이 정상적으로 처리되지 않았습니다.
+              결제 승인 과정에서 문제가 발생해 주문이 완료되지 않았습니다. 아래
+              사유를 확인한 뒤 다시 시도해 주세요.
             </Text>
           </View>
 
-          <SurfaceCard style={[ui.card, ui.failDetailCard]}>
-            <DetailRow label="오류 코드" value={params.code ?? "—"} mono />
-            <DetailRow
-              label="오류 사유"
-              value={
-                params.message ?? "결제가 취소되었거나 인증에 실패했습니다."
-              }
-              mono
-            />
+          {/* Error Details Card */}
+          <SurfaceCard style={[ui.receiptCard, ui.failDetailCard]}>
+            <Badge label="오류 안내" tone="error" />
+            <View style={{ gap: 12 }}>
+              <DetailRow label="오류 코드" value={params.code ?? "—"} mono />
+              <View style={ui.hairline} />
+              <DetailRow
+                label="오류 사유"
+                value={
+                  params.message ?? "결제가 취소되었거나 인증에 실패했습니다."
+                }
+              />
+              {params.orderId ? (
+                <>
+                  <View style={ui.hairline} />
+                  <DetailRow label="주문 번호" value={params.orderId} mono />
+                </>
+              ) : null}
+              {hasValidAmount ? (
+                <>
+                  <View style={ui.hairline} />
+                  <DetailRow
+                    label="결제 시도 금액"
+                    value={formattedParamAmount}
+                    mono
+                  />
+                </>
+              ) : null}
+            </View>
           </SurfaceCard>
 
+          {/* Reassurance Helper Note */}
           <SurfaceCard elevated style={ui.reassuranceCard}>
             <ShieldCheck
               size={18}
-              color={amberCellar.colors.outline}
+              color={amberCellar.colors.onSurfaceVariant}
               {...decorativeIconAccessibility(Platform.OS)}
             />
             <Text style={ui.reassuranceText}>
-              결제가 승인되지 않았으므로 카드나 계좌에서 금액이 청구되지
-              않습니다. 다시 결제를 진행하거나 스토어로 돌아가 확인해 주세요.
+              실제 결제는 승인되지 않았으므로 카드나 계좌에서 금액이 청구되지
+              않습니다. 문제가 계속되면 1:1 문의로 문의해 주세요.
             </Text>
           </SurfaceCard>
 
           <View style={ui.resultActions}>
-            <Action title="다시 시도" onPress={() => go(retryHref)} />
+            <Action title="다시 결제 시도" onPress={() => go(retryHref)} />
             <Action
               secondary
               title="스토어로 돌아가기"
@@ -1360,7 +1686,12 @@ export function PaymentResultScreen({
         </>
       )}
 
-      <View style={ui.homeLinkWrap}>
+      <View style={ui.footerLinksRow}>
+        {!result && !success ? (
+          <NavLink href="/my-page/inquiries/new">1:1 문의하기</NavLink>
+        ) : !result && success ? (
+          <NavLink href="/my-page/orders">주문 내역 보기</NavLink>
+        ) : null}
         <NavLink href="/">홈으로</NavLink>
       </View>
     </Screen>
@@ -1369,20 +1700,26 @@ export function PaymentResultScreen({
 
 const ui = StyleSheet.create({
   listIntro: {
-    paddingTop: 16,
+    paddingTop: 12,
     gap: 4,
+  },
+  listIntroRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: 12,
   },
   pageHeader: {
     gap: 6,
   },
   pageDescription: {
     fontFamily: amberCellar.fonts.body,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 13.5,
+    lineHeight: 20,
     color: amberCellar.colors.onSurfaceVariant,
   },
   card: {
-    padding: 18,
+    padding: 16,
     gap: 14,
   },
   cardHeader: {
@@ -1398,9 +1735,9 @@ const ui = StyleSheet.create({
     flexShrink: 1,
   },
   sectionIconBox: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
+    width: 30,
+    height: 30,
+    borderRadius: 9,
     borderCurve: "continuous",
     backgroundColor: amberCellar.colors.surfaceContainer,
     borderWidth: 1,
@@ -1410,8 +1747,8 @@ const ui = StyleSheet.create({
   },
   cardTitle: {
     fontFamily: amberCellar.fonts.bold,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 15,
+    lineHeight: 21,
     color: amberCellar.colors.onSurface,
   },
   countMono: {
@@ -1425,10 +1762,13 @@ const ui = StyleSheet.create({
     height: 1,
     backgroundColor: "#53443840",
   },
+  statusSummaryRow: {
+    gap: 8,
+  },
   detailHeadline: {
     fontFamily: amberCellar.fonts.bold,
-    fontSize: 17,
-    lineHeight: 24,
+    fontSize: 16,
+    lineHeight: 23,
     color: amberCellar.colors.onSurface,
   },
   orderMetaMono: {
@@ -1438,6 +1778,116 @@ const ui = StyleSheet.create({
     color: amberCellar.colors.outline,
     ...tabularNums,
   },
+  orderNumberBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  orderNumberBarText: {
+    flex: 1,
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 12,
+    lineHeight: 18,
+    color: amberCellar.colors.onSurface,
+    ...tabularNums,
+  },
+  copyPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: amberCellar.radii.pill,
+    backgroundColor: amberCellar.colors.surfaceHigh,
+  },
+  copyPillText: {
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 11,
+    lineHeight: 14,
+    color: amberCellar.colors.secondary,
+  },
+  stepperWrap: {
+    paddingTop: 6,
+    paddingBottom: 2,
+    position: "relative",
+  },
+  stepperTrack: {
+    position: "absolute",
+    left: 24,
+    right: 24,
+    top: 13,
+    height: 2,
+    backgroundColor: amberCellar.colors.surfaceHigh,
+    borderRadius: 1,
+    overflow: "hidden",
+  },
+  stepperTrackFill: {
+    height: "100%",
+    backgroundColor: amberCellar.colors.primaryContainer,
+    borderRadius: 1,
+  },
+  stepperRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+  },
+  stepperStep: {
+    flex: 1,
+    alignItems: "center",
+    gap: 6,
+  },
+  stepperDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: amberCellar.colors.surfaceHigh,
+    borderWidth: 1,
+    borderColor: "#53443880",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepperDotCompleted: {
+    backgroundColor: amberCellar.colors.primaryContainer,
+    borderColor: amberCellar.colors.primaryContainer,
+  },
+  stepperDotCurrent: {
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderWidth: 2,
+    borderColor: amberCellar.colors.primaryContainer,
+  },
+  stepperInnerDark: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    backgroundColor: amberCellar.colors.onPrimaryContainer,
+  },
+  stepperInnerAmber: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: amberCellar.colors.primaryContainer,
+  },
+  stepperLabel: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 11,
+    lineHeight: 15,
+    color: amberCellar.colors.outline,
+    textAlign: "center",
+  },
+  stepperLabelCompleted: {
+    fontFamily: amberCellar.fonts.medium,
+    color: amberCellar.colors.primaryContainer,
+  },
+  stepperLabelCurrent: {
+    fontFamily: amberCellar.fonts.bold,
+    color: amberCellar.colors.onSurface,
+  },
   detailRow: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -1445,17 +1895,18 @@ const ui = StyleSheet.create({
     gap: 14,
   },
   detailLabel: {
-    flex: 1,
+    flexShrink: 0,
+    minWidth: 76,
     fontFamily: amberCellar.fonts.body,
     fontSize: 13,
     lineHeight: 20,
     color: amberCellar.colors.outline,
   },
   detailValue: {
-    flex: 2,
+    flex: 1,
     textAlign: "right",
     fontFamily: amberCellar.fonts.medium,
-    fontSize: 14,
+    fontSize: 13.5,
     lineHeight: 20,
     color: amberCellar.colors.onSurface,
   },
@@ -1465,30 +1916,31 @@ const ui = StyleSheet.create({
     lineHeight: 20,
     ...tabularNums,
   },
-  lineItemRow: {
-    gap: 6,
+  lineItemCardRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
   },
   lineItemBorder: {
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "#53443840",
+    borderTopColor: "#2a2a2a",
+  },
+  lineItemCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
   },
   lineItemTitle: {
     fontFamily: amberCellar.fonts.medium,
     fontSize: 14,
-    lineHeight: 21,
+    lineHeight: 20,
     color: amberCellar.colors.onSurface,
-  },
-  lineItemMetaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
   },
   lineItemUnitMono: {
     fontFamily: amberCellar.fonts.mono,
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 17,
     color: amberCellar.colors.outline,
     ...tabularNums,
   },
@@ -1498,6 +1950,7 @@ const ui = StyleSheet.create({
     lineHeight: 20,
     fontWeight: "600",
     color: amberCellar.colors.onSurface,
+    marginTop: 2,
     ...tabularNums,
   },
   totalRow: {
@@ -1514,10 +1967,18 @@ const ui = StyleSheet.create({
   },
   totalAmountHighlight: {
     fontFamily: amberCellar.fonts.mono,
-    fontSize: 19,
-    lineHeight: 26,
+    fontSize: 18,
+    lineHeight: 24,
     fontWeight: "700",
     color: amberCellar.colors.secondary,
+    ...tabularNums,
+  },
+  resultTotalAmount: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: "700",
+    color: amberCellar.colors.primary,
     ...tabularNums,
   },
   insetPanel: {
@@ -1593,7 +2054,7 @@ const ui = StyleSheet.create({
   },
   orderCard: {
     padding: 16,
-    gap: 12,
+    gap: 14,
     backgroundColor: amberCellar.colors.surfaceLow,
     borderRadius: amberCellar.radii.lg,
     borderCurve: "continuous",
@@ -1606,11 +2067,32 @@ const ui = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
-    flexWrap: "wrap",
+  },
+  orderCardMetaRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   orderDateMono: {
+    flexShrink: 0,
     fontFamily: amberCellar.fonts.mono,
-    fontSize: 11,
+    fontSize: 12,
+    lineHeight: 16,
+    color: amberCellar.colors.onSurfaceVariant,
+    ...tabularNums,
+  },
+  orderMetaDot: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 12,
+    lineHeight: 16,
+    color: amberCellar.colors.outlineVariant,
+  },
+  orderNumberMono: {
+    flexShrink: 1,
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 12,
     lineHeight: 16,
     color: amberCellar.colors.outline,
     ...tabularNums,
@@ -1621,15 +2103,14 @@ const ui = StyleSheet.create({
     gap: 14,
   },
   orderThumb: {
-    width: 52,
-    height: 52,
-    borderRadius: amberCellar.radii.md,
+    borderRadius: 10,
     borderCurve: "continuous",
     backgroundColor: amberCellar.colors.surfaceContainer,
     borderWidth: 1,
-    borderColor: "#53443844",
+    borderColor: "#53443838",
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
   orderCardCopy: {
     flex: 1,
@@ -1638,51 +2119,47 @@ const ui = StyleSheet.create({
   },
   orderCardTitle: {
     fontFamily: amberCellar.fonts.bold,
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: 14.5,
+    lineHeight: 20,
     color: amberCellar.colors.onSurface,
   },
-  orderNumberMono: {
-    fontFamily: amberCellar.fonts.mono,
+  orderSubMeta: {
+    fontFamily: amberCellar.fonts.body,
     fontSize: 12,
-    lineHeight: 16,
-    color: amberCellar.colors.outline,
-    ...tabularNums,
-  },
-  orderPriceRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    gap: 8,
-    marginTop: 2,
+    lineHeight: 17,
+    color: amberCellar.colors.onSurfaceVariant,
   },
   orderPriceMono: {
     fontFamily: amberCellar.fonts.mono,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 15,
+    lineHeight: 20,
     fontWeight: "700",
-    color: amberCellar.colors.secondary,
-    ...tabularNums,
-  },
-  orderQtyMono: {
-    fontFamily: amberCellar.fonts.mono,
-    fontSize: 12,
-    lineHeight: 16,
-    color: amberCellar.colors.onSurfaceVariant,
+    color: amberCellar.colors.onSurface,
+    marginTop: 2,
     ...tabularNums,
   },
   orderCardFooter: {
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#53443833",
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "flex-end",
+    gap: 4,
   },
   orderDetailCtaText: {
     fontFamily: amberCellar.fonts.medium,
-    fontSize: 13,
-    lineHeight: 18,
-    color: amberCellar.colors.primary,
+    fontSize: 12,
+    lineHeight: 16,
+    color: amberCellar.colors.secondary,
   },
-  supportLinkRow: {
+  bottomActionRow: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: 10,
+  },
+  cancelActionBtn: {
+    flex: 1,
     minHeight: 48,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -1690,21 +2167,41 @@ const ui = StyleSheet.create({
     borderCurve: "continuous",
     backgroundColor: amberCellar.colors.surfaceContainer,
     borderWidth: 1,
+    borderColor: "#ffb4ab4d",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
+  cancelActionText: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: amberCellar.colors.error,
+  },
+  inquiryActionBtn: {
+    flex: 1,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceHigh,
+    borderWidth: 1,
     borderColor: "#53443844",
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
+    gap: 6,
   },
-  supportLinkLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  supportLinkText: {
-    fontFamily: amberCellar.fonts.medium,
+  inquiryActionText: {
+    fontFamily: amberCellar.fonts.bold,
     fontSize: 14,
     lineHeight: 20,
     color: amberCellar.colors.onSurface,
+  },
+  actionDisabled: {
+    opacity: 0.42,
   },
   bottomListLink: {
     minHeight: 48,
@@ -1726,24 +2223,37 @@ const ui = StyleSheet.create({
     lineHeight: 20,
     color: amberCellar.colors.onSurface,
   },
-  helperCard: {
-    padding: 18,
-    gap: 14,
+  guestFormCard: {
+    padding: 20,
+    gap: 16,
   },
-  helperHeader: {
+  monoInput: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 14,
+    ...tabularNums,
+  },
+  orDivider: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-  },
-  helperIconRing: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: amberCellar.colors.surfaceLow,
-    borderWidth: 1,
-    borderColor: "#e0c29138",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+  },
+  orDividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: "#53443866",
+  },
+  orDividerText: {
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    color: amberCellar.colors.outline,
+  },
+  memberCard: {
+    padding: 20,
+    gap: 16,
+    borderRadius: 14,
   },
   helperTitle: {
     fontFamily: amberCellar.fonts.bold,
@@ -1754,39 +2264,72 @@ const ui = StyleSheet.create({
   helperDescription: {
     fontFamily: amberCellar.fonts.body,
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 20,
     color: amberCellar.colors.onSurfaceVariant,
   },
+  memberOutlineBtn: {
+    minHeight: 44,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: "#e0c29159",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  memberOutlineBtnText: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: amberCellar.colors.secondary,
+  },
+  helpTipsCard: {
+    backgroundColor: amberCellar.colors.surfaceLowest,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: "#53443833",
+    padding: 16,
+    gap: 6,
+  },
+  helpTipText: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 12,
+    lineHeight: 18,
+    color: amberCellar.colors.outline,
+  },
   resultContent: {
-    paddingTop: 28,
+    paddingTop: 24,
     gap: 18,
   },
   resultHero: {
     alignItems: "center",
-    gap: 10,
+    gap: 8,
     paddingHorizontal: 8,
+    paddingTop: 4,
   },
   successRing: {
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: "#112a30",
+    backgroundColor: amberCellar.colors.surfaceLow,
     borderWidth: 1.5,
-    borderColor: "#62d5f055",
+    borderColor: "#62d5f080",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 4,
+    marginBottom: 6,
   },
   failRing: {
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: "#2a1817",
+    backgroundColor: "#93000a44",
     borderWidth: 1.5,
-    borderColor: "#ffb4ab44",
+    borderColor: "#ffb4ab55",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 4,
+    marginBottom: 6,
   },
   resultTitle: {
     fontFamily: amberCellar.fonts.bold,
@@ -1797,54 +2340,94 @@ const ui = StyleSheet.create({
   },
   resultSubtitle: {
     fontFamily: amberCellar.fonts.body,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 13.5,
+    lineHeight: 20,
     color: amberCellar.colors.onSurfaceVariant,
     textAlign: "center",
+    maxWidth: 300,
+  },
+  receiptCard: {
+    padding: 20,
+    gap: 14,
   },
   failDetailCard: {
-    borderColor: "#ffb4ab33",
+    borderColor: "#ffb4ab38",
   },
   reassuranceCard: {
-    padding: 14,
+    padding: 16,
+    borderRadius: amberCellar.radii.md,
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 10,
+    gap: 12,
   },
   reassuranceText: {
     flex: 1,
     fontFamily: amberCellar.fonts.body,
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: 12.5,
+    lineHeight: 19,
     color: amberCellar.colors.onSurfaceVariant,
   },
   guestTokenCard: {
-    padding: 18,
+    padding: 16,
     gap: 12,
-    borderColor: "#ffb87744",
+    borderColor: "#e0c2914d",
   },
-  guestTokenBox: {
+  guestTokenHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  guestTokenTitleWrap: {
+    flex: 1,
+    gap: 4,
+  },
+  guestTokenTitle: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: amberCellar.colors.secondary,
+  },
+  guestTokenCaption: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 12,
+    lineHeight: 17,
+    color: amberCellar.colors.onSurfaceVariant,
+  },
+  guestTokenPillRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
     paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: amberCellar.radii.md,
+    paddingVertical: 10,
+    borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
-    backgroundColor: amberCellar.colors.surface,
+    backgroundColor: amberCellar.colors.surfaceContainer,
     borderWidth: 1,
     borderColor: amberCellar.colors.hairline,
   },
   guestTokenMono: {
+    flex: 1,
     fontFamily: amberCellar.fonts.mono,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: "600",
-    color: amberCellar.colors.primary,
+    color: amberCellar.colors.onSurface,
+    letterSpacing: 0.4,
     ...tabularNums,
   },
   resultActions: {
     gap: 10,
   },
-  homeLinkWrap: {
+  footerLinksRow: {
+    flexDirection: "row",
     alignItems: "center",
-    paddingTop: 4,
+    justifyContent: "center",
+    gap: 20,
+    paddingTop: 2,
+  },
+  pressed: {
+    opacity: 0.72,
   },
 });

@@ -17,6 +17,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import {
@@ -51,15 +52,12 @@ import {
   InfiniteList,
   Label,
   Loading,
-  LoginNotice,
   Message,
-  NavLink,
   Photo,
   RequireAuth,
   Screen,
   SurfaceCard,
   SurfaceLink,
-  Toggle,
   confirmAction,
   date,
   money,
@@ -72,7 +70,6 @@ import {
   Bell,
   Building2,
   CalendarDays,
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -81,14 +78,18 @@ import {
   FileCheck2,
   FileText,
   Info,
+  Lock,
   LockKeyhole,
+  LogIn,
   LogOut,
   Mail,
   MapPin,
+  Megaphone,
   MessageCircle,
   Package,
   PackageSearch,
   Pencil,
+  Search,
   Send,
   ShieldCheck,
   Ticket,
@@ -97,7 +98,6 @@ import {
 } from "lucide-react-native";
 import {
   AccountSection,
-  HistoryCard,
   StatusPill,
   type StatusTone,
   accountUI,
@@ -193,33 +193,95 @@ export function MyPageScreen() {
   }
   if (!signedIn) {
     return (
-      <Screen>
-        <LoginNotice description="주문·예약 내역과 멤버십 혜택을 확인하려면 로그인해 주세요." />
-        <View
-          style={{ width: "100%", maxWidth: 480, alignSelf: "center", gap: 12 }}
-        >
-          <EditorialEyebrow>GUEST UTILITIES</EditorialEyebrow>
+      <Screen contentStyle={{ gap: 20, paddingTop: 12 }}>
+        <View style={accountStyles.authGateCard}>
+          <View
+            style={accountStyles.authGateIconRing}
+            aria-hidden
+            accessibilityElementsHidden
+          >
+            <Lock
+              size={24}
+              color={amberCellar.colors.secondary}
+              strokeWidth={1.75}
+            />
+          </View>
+          <EditorialEyebrow>MEMBER CELLAR</EditorialEyebrow>
+          <Text accessibilityRole="header" style={accountStyles.authGateTitle}>
+            {"이 서비스를 이용하시려면\n로그인해 주세요."}
+          </Text>
+          <Text style={accountStyles.authGateDescription}>
+            로그인하시면 사전예약 신청 내역, 일반상품·스마트오더 주문 조회,
+            멤버십 및 1:1 문의를 한곳에서 관리할 수 있습니다.
+          </Text>
+          <View style={accountStyles.authGateActions}>
+            <Action
+              title="로그인하고 계속하기"
+              leading={
+                <LogIn
+                  size={18}
+                  color={amberCellar.colors.onPrimaryContainer}
+                />
+              }
+              onPress={() =>
+                router.push({
+                  pathname: "/sign-in",
+                  params: { callbackUrl: "/my-page" },
+                })
+              }
+            />
+            <SurfaceLink
+              href="/sign-up?callbackUrl=%2Fmy-page"
+              accessibilityLabel="회원가입"
+              style={accountStyles.authGateSecondaryBtn}
+            >
+              <Text style={accountStyles.authGateSecondaryBtnText}>
+                회원가입
+              </Text>
+            </SurfaceLink>
+          </View>
+        </View>
+
+        <View style={{ gap: 10 }}>
+          <Text style={accountStyles.sectionLabel}>비회원 이용 가능 메뉴</Text>
           <View style={accountStyles.group}>
             <SurfaceLink
               href="/orders/guest"
               style={accountStyles.row}
               accessibilityLabel="비회원 주문 조회"
             >
-              <View
-                style={accountStyles.rowIconBox}
-                aria-hidden
-                accessibilityElementsHidden
-              >
-                <PackageSearch size={17} color={amberCellar.colors.secondary} />
-              </View>
+              <PackageSearch
+                size={19}
+                color={amberCellar.colors.secondary}
+                {...decorativeIconAccessibility(Platform.OS)}
+              />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={accountStyles.rowLabel}>비회원 주문 조회</Text>
                 <Text style={accountStyles.meta}>
-                  주문번호와 조회 코드로 확인
+                  주문번호와 조회 코드로 배송 확인
                 </Text>
               </View>
               <ChevronRight
-                size={17}
+                size={18}
+                color={amberCellar.colors.outline}
+                {...decorativeIconAccessibility(Platform.OS)}
+              />
+            </SurfaceLink>
+            <SurfaceLink
+              href="/notices"
+              style={accountStyles.row}
+              accessibilityLabel="공지사항"
+            >
+              <Megaphone
+                size={19}
+                color={amberCellar.colors.onSurfaceVariant}
+                {...decorativeIconAccessibility(Platform.OS)}
+              />
+              <Text style={[accountStyles.rowLabel, { flex: 1 }]}>
+                공지사항
+              </Text>
+              <ChevronRight
+                size={18}
                 color={amberCellar.colors.outline}
                 {...decorativeIconAccessibility(Platform.OS)}
               />
@@ -229,18 +291,16 @@ export function MyPageScreen() {
               style={accountStyles.row}
               accessibilityLabel="위스키내비 브랜드 소개"
             >
-              <View
-                style={accountStyles.rowIconBox}
-                aria-hidden
-                accessibilityElementsHidden
-              >
-                <Info size={17} color={amberCellar.colors.outline} />
-              </View>
+              <Info
+                size={19}
+                color={amberCellar.colors.onSurfaceVariant}
+                {...decorativeIconAccessibility(Platform.OS)}
+              />
               <Text style={[accountStyles.rowLabel, { flex: 1 }]}>
                 브랜드 소개
               </Text>
               <ChevronRight
-                size={17}
+                size={18}
                 color={amberCellar.colors.outline}
                 {...decorativeIconAccessibility(Platform.OS)}
               />
@@ -250,18 +310,16 @@ export function MyPageScreen() {
               style={[accountStyles.row, accountStyles.rowLast]}
               accessibilityLabel="이용약관"
             >
-              <View
-                style={accountStyles.rowIconBox}
-                aria-hidden
-                accessibilityElementsHidden
-              >
-                <FileText size={17} color={amberCellar.colors.outline} />
-              </View>
+              <FileText
+                size={19}
+                color={amberCellar.colors.onSurfaceVariant}
+                {...decorativeIconAccessibility(Platform.OS)}
+              />
               <Text style={[accountStyles.rowLabel, { flex: 1 }]}>
                 이용약관
               </Text>
               <ChevronRight
-                size={17}
+                size={18}
                 color={amberCellar.colors.outline}
                 {...decorativeIconAccessibility(Platform.OS)}
               />
@@ -360,11 +418,9 @@ function MyPage({ selected }: { selected: AccountSectionName | "overview" }) {
       {selected === "faq" ? <FaqSection /> : null}
       {selected === "overview" ? (
         <View style={{ paddingTop: 4 }}>
-          <Action
-            secondary
-            size="compact"
-            leading={<LogOut size={16} color={amberCellar.colors.outline} />}
-            title="로그아웃"
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="로그아웃"
             onPress={() =>
               confirmAction(
                 "로그아웃",
@@ -377,7 +433,23 @@ function MyPage({ selected }: { selected: AccountSectionName | "overview" }) {
                 },
               )
             }
-          />
+            style={({ pressed }) => [
+              accountStyles.signOutButton,
+              {
+                backgroundColor: pressed
+                  ? amberCellar.colors.surfaceHigh
+                  : amberCellar.colors.surfaceContainer,
+                opacity: pressed ? 0.85 : 1,
+              },
+            ]}
+          >
+            <LogOut
+              size={16}
+              color={amberCellar.colors.onSurfaceVariant}
+              {...decorativeIconAccessibility(Platform.OS)}
+            />
+            <Text style={accountStyles.signOutLabel}>로그아웃</Text>
+          </Pressable>
         </View>
       ) : null}
     </Screen>
@@ -394,47 +466,47 @@ function MemberIdentityCard({ user }: { user: UserSelfResponse }) {
     <View style={accountStyles.identity}>
       <LinearGradient
         pointerEvents="none"
-        colors={["#e0c29112", "#1c1b1b00"]}
+        colors={["#e0c29110", "#1c1b1b00"]}
         style={StyleSheet.absoluteFill}
       />
-      <View style={{ gap: 14 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 14 }}>
         <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
+          style={accountStyles.avatar}
+          accessibilityElementsHidden
+          aria-hidden
         >
-          <EditorialEyebrow>CELLAR MEMBER</EditorialEyebrow>
-          {hasBusiness ? <Badge label="사업자 회원" tone="tertiary" /> : null}
+          <UserRound
+            size={24}
+            color={amberCellar.colors.secondary}
+            strokeWidth={1.75}
+          />
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Heading>{user.username ?? user.name}님</Heading>
+          <Text numberOfLines={1} style={accountStyles.emailMeta}>
+            {user.email}
+          </Text>
           <View
-            style={accountStyles.avatar}
-            accessibilityElementsHidden
-            aria-hidden
+            style={{
+              flexDirection: "row",
+              gap: 6,
+              flexWrap: "wrap",
+              marginTop: 6,
+            }}
           >
-            <UserRound
-              size={24}
-              color={amberCellar.colors.secondary}
-              strokeWidth={1.75}
-            />
+            {hasNavi ? <StatusPill label="NAVI 멤버십" tone="warning" /> : null}
+            {hasTales ? (
+              <View style={accountStyles.goldPill}>
+                <Text style={accountStyles.goldPillText}>TALES 멤버십</Text>
+              </View>
+            ) : null}
+            {hasBusiness ? (
+              <StatusPill label="사업자 회원" tone="positive" />
+            ) : null}
+            {!hasNavi && !hasTales && !hasBusiness ? (
+              <StatusPill label="일반 회원" tone="neutral" />
+            ) : null}
           </View>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Heading>{user.username ?? user.name}님</Heading>
-            <Text style={accountStyles.emailMeta}>{user.email}</Text>
-          </View>
-        </View>
-        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-          {hasNavi ? (
-            <Badge label={MEMBERSHIP_INFO.navi.name} tone="secondary" />
-          ) : null}
-          {hasTales ? (
-            <Badge label={MEMBERSHIP_INFO.tales.name} tone="primary" />
-          ) : null}
-          {!hasNavi && !hasTales && !hasBusiness ? (
-            <Badge label="일반 회원" tone="neutral" />
-          ) : null}
         </View>
       </View>
     </View>
@@ -477,8 +549,10 @@ function AccountBack() {
 
 function MembershipCards({ user }: { user: UserSelfResponse }) {
   return (
-    <View style={{ gap: 20 }}>
-      <Label muted>가입 상태와 멤버십별 혜택을 확인하세요.</Label>
+    <View style={{ gap: 16 }}>
+      <Label muted>
+        현재 가입된 멤버십 상태와 우선 예약 혜택을 확인하실 수 있습니다.
+      </Label>
       {(["navi", "tales"] as const).map((key) => {
         const info = MEMBERSHIP_INFO[key];
         const joined = Boolean(
@@ -497,7 +571,7 @@ function MembershipCards({ user }: { user: UserSelfResponse }) {
             {joined ? (
               <LinearGradient
                 pointerEvents="none"
-                colors={["#e0c29118", "#1c1b1b00"]}
+                colors={["#e0c29116", "#1c1b1b00"]}
                 style={StyleSheet.absoluteFill}
               />
             ) : null}
@@ -526,7 +600,7 @@ function MembershipCards({ user }: { user: UserSelfResponse }) {
                   accessibilityElementsHidden
                 >
                   <Crown
-                    size={20}
+                    size={19}
                     color={
                       joined
                         ? amberCellar.colors.secondary
@@ -535,20 +609,14 @@ function MembershipCards({ user }: { user: UserSelfResponse }) {
                   />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <EditorialEyebrow
-                    color={
-                      joined
-                        ? amberCellar.colors.secondary
-                        : amberCellar.colors.outline
-                    }
-                  >
-                    {info.subtitle}
-                  </EditorialEyebrow>
                   <Text
                     accessibilityRole="header"
                     style={accountStyles.membershipTitle}
                   >
                     {info.name}
+                  </Text>
+                  <Text style={accountStyles.membershipSubtitle}>
+                    {info.subtitle}
                   </Text>
                 </View>
               </View>
@@ -558,53 +626,69 @@ function MembershipCards({ user }: { user: UserSelfResponse }) {
               />
             </View>
 
-            <View style={accountUI.divider} />
-
-            <View style={{ gap: 10 }}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                }}
-              >
-                <Text style={accountUI.caption}>멤버십 혜택</Text>
-                <Text
-                  style={[
-                    accountUI.monoMeta,
-                    {
-                      color: joined
-                        ? amberCellar.colors.secondary
-                        : amberCellar.colors.outline,
-                    },
-                  ]}
-                >
-                  {info.badgeLabel}
-                </Text>
+            {joined ? (
+              <View style={accountStyles.membershipStatusInset}>
+                <View style={accountStyles.membershipMetaRow}>
+                  <Text style={accountUI.caption}>회원 등급</Text>
+                  <Text
+                    style={[
+                      accountUI.monoMeta,
+                      {
+                        color: amberCellar.colors.secondary,
+                        fontWeight: "700",
+                      },
+                    ]}
+                  >
+                    {info.badgeLabel}
+                  </Text>
+                </View>
+                <View style={accountStyles.membershipMetaRow}>
+                  <Text style={accountUI.caption}>가입 상태</Text>
+                  <Text
+                    style={[
+                      accountUI.monoMeta,
+                      { color: amberCellar.colors.tertiary },
+                    ]}
+                  >
+                    활성
+                  </Text>
+                </View>
               </View>
+            ) : (
+              <Text style={accountStyles.membershipJoinLead}>
+                {info.joinMessage.replace(/\n/g, " ")}
+              </Text>
+            )}
+
+            <View style={{ gap: 8 }}>
               {info.benefits.map((benefit) => (
                 <View
                   key={benefit}
                   style={{
                     flexDirection: "row",
-                    gap: 10,
+                    gap: 8,
                     alignItems: "flex-start",
                   }}
                 >
-                  <Check
-                    size={16}
-                    color={
-                      joined
-                        ? amberCellar.colors.secondary
-                        : amberCellar.colors.outline
-                    }
-                    {...decorativeIconAccessibility(Platform.OS)}
-                  />
+                  <Text
+                    style={[
+                      accountStyles.benefitBullet,
+                      {
+                        color: joined
+                          ? amberCellar.colors.primaryContainer
+                          : amberCellar.colors.outline,
+                      },
+                    ]}
+                  >
+                    ·
+                  </Text>
                   <Text
                     style={[
                       accountUI.body,
                       {
                         flex: 1,
+                        fontSize: 13.5,
+                        lineHeight: 20,
                         color: joined
                           ? amberCellar.colors.onSurface
                           : amberCellar.colors.onSurfaceVariant,
@@ -618,20 +702,24 @@ function MembershipCards({ user }: { user: UserSelfResponse }) {
             </View>
 
             {!joined ? (
-              <View style={accountStyles.membershipJoinHint}>
-                <Text style={accountStyles.membershipJoinHintText}>
-                  {info.joinMessage.replace(/\n/g, " ")}
+              <SurfaceLink
+                href="/my-page/inquiries/new"
+                accessibilityLabel={`${info.name} 가입 문의`}
+                style={accountStyles.membershipInquiryBtn}
+              >
+                <Text style={accountStyles.membershipInquiryBtnText}>
+                  멤버십 가입 안내 문의하기
                 </Text>
-              </View>
+              </SurfaceLink>
             ) : null}
           </View>
         );
       })}
 
-      <SurfaceCard elevated style={{ padding: 16, gap: 8 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <SurfaceCard style={accountStyles.membershipNoticeCard}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Info
-            size={15}
+            size={14}
             color={amberCellar.colors.secondary}
             {...decorativeIconAccessibility(Platform.OS)}
           />
@@ -639,35 +727,10 @@ function MembershipCards({ user }: { user: UserSelfResponse }) {
         </View>
         {MEMBERSHIP_INFO.notice.map((line) => (
           <Text key={line} style={accountUI.caption}>
-            • {line}
+            · {line}
           </Text>
         ))}
       </SurfaceCard>
-
-      <SurfaceLink
-        href="/my-page/inquiries/new"
-        accessibilityLabel="멤버십 관련 문의"
-        style={accountStyles.supportBanner}
-      >
-        <View
-          style={accountStyles.rowIconBox}
-          aria-hidden
-          accessibilityElementsHidden
-        >
-          <MessageCircle size={18} color={amberCellar.colors.primary} />
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={accountStyles.rowLabel}>멤버십 관련 문의</Text>
-          <Text style={accountStyles.meta}>
-            가입 조건 및 혜택에 대해 1:1 문의하기
-          </Text>
-        </View>
-        <ChevronRight
-          size={18}
-          color={amberCellar.colors.outline}
-          {...decorativeIconAccessibility(Platform.OS)}
-        />
-      </SurfaceLink>
     </View>
   );
 }
@@ -683,20 +746,52 @@ const FAQ_CATEGORIES = [
 function FaqSection() {
   const [category, setCategory] =
     useState<(typeof FAQ_CATEGORIES)[number]["key"]>("ALL");
-  const filtered =
-    category === "ALL"
-      ? FAQ_DATA
-      : FAQ_DATA.filter((item) => {
-          const matched = FAQ_CATEGORIES.find((c) => c.key === category);
-          return matched && "keyword" in matched
-            ? item.question.includes(matched.keyword) ||
-                item.answer.includes(matched.keyword)
-            : true;
-        });
+  const [keyword, setKeyword] = useState("");
+  const normalizedKeyword = keyword.trim().toLowerCase();
+  const filtered = FAQ_DATA.filter((item) => {
+    if (category !== "ALL") {
+      const matched = FAQ_CATEGORIES.find((c) => c.key === category);
+      if (
+        matched &&
+        "keyword" in matched &&
+        !item.question.includes(matched.keyword) &&
+        !item.answer.includes(matched.keyword)
+      ) {
+        return false;
+      }
+    }
+    if (!normalizedKeyword) return true;
+    return (
+      item.question.toLowerCase().includes(normalizedKeyword) ||
+      item.answer.toLowerCase().includes(normalizedKeyword)
+    );
+  });
 
   return (
     <View style={{ gap: 16 }}>
-      <Label muted>궁금한 내용을 선택하면 답변을 확인할 수 있어요.</Label>
+      <View style={{ gap: 12 }}>
+        <Label muted>궁금한 내용을 검색하거나 카테고리로 찾아보세요.</Label>
+        <View style={accountStyles.searchBox}>
+          <Search
+            size={18}
+            color={amberCellar.colors.outline}
+            {...decorativeIconAccessibility(Platform.OS)}
+          />
+          <TextInput
+            value={keyword}
+            onChangeText={setKeyword}
+            placeholder="주문, 배송, 멤버십, 교환 등 검색"
+            placeholderTextColor={amberCellar.colors.outline}
+            accessibilityLabel="자주 묻는 질문 검색"
+            returnKeyType="search"
+            style={[
+              accountStyles.searchInput,
+              Platform.OS === "web" ? { outlineWidth: 0 } : null,
+            ]}
+          />
+        </View>
+      </View>
+
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -705,45 +800,50 @@ function FaqSection() {
         {FAQ_CATEGORIES.map((item) => (
           <FilterChip
             key={item.key}
+            compact
             label={item.label}
             selected={category === item.key}
             onPress={() => setCategory(item.key)}
           />
         ))}
       </ScrollView>
-      <View style={{ gap: 12 }}>
-        {filtered.map((faq) => (
-          <FaqItem
-            key={faq.question}
-            question={faq.question}
-            answer={faq.answer}
-          />
-        ))}
-      </View>
-      <SurfaceLink
-        href="/my-page/inquiries/new"
-        accessibilityLabel="1:1 문의하기"
-        style={accountStyles.supportBanner}
-      >
-        <View
-          style={accountStyles.supportIconRing}
-          aria-hidden
-          accessibilityElementsHidden
-        >
-          <MessageCircle size={19} color={amberCellar.colors.primary} />
+
+      {filtered.length === 0 ? (
+        <SurfaceCard style={{ padding: 20, alignItems: "center", gap: 6 }}>
+          <Text style={accountUI.body}>일치하는 질문이 없어요.</Text>
+          <Text style={accountUI.caption}>
+            다른 검색어를 입력하거나 아래 1:1 문의를 이용해 주세요.
+          </Text>
+        </SurfaceCard>
+      ) : (
+        <View style={{ gap: 10 }}>
+          {filtered.map((faq) => (
+            <FaqItem
+              key={faq.question}
+              question={faq.question}
+              answer={faq.answer}
+            />
+          ))}
         </View>
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text style={accountStyles.rowLabel}>
+      )}
+
+      <View style={accountStyles.faqSupportCard}>
+        <View style={{ gap: 4 }}>
+          <Text style={accountStyles.faqSupportTitle}>
             원하시는 답변을 찾지 못하셨나요?
           </Text>
-          <Text style={accountStyles.meta}>
+          <Text style={accountStyles.faqSupportDesc}>
             1:1 문의를 남겨주시면 위스키내비 팀이 빠르게 답변해 드립니다.
           </Text>
         </View>
-        <View style={accountStyles.supportPill}>
-          <Text style={accountStyles.supportPillText}>1:1 문의하기</Text>
-        </View>
-      </SurfaceLink>
+        <SurfaceLink
+          href="/my-page/inquiries/new"
+          accessibilityLabel="1:1 문의하기"
+          style={accountStyles.faqSupportCta}
+        >
+          <Text style={accountStyles.faqSupportCtaText}>1:1 문의하기</Text>
+        </SurfaceLink>
+      </View>
     </View>
   );
 }
@@ -752,15 +852,7 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
   const [open, setOpen] = useState(false);
   return (
     <View
-      style={[
-        accountUI.panel,
-        {
-          padding: 0,
-          gap: 0,
-          overflow: "hidden",
-          borderColor: open ? "#d98a3c55" : "#53443848",
-        },
-      ]}
+      style={[accountStyles.faqCard, open ? accountStyles.faqCardOpen : null]}
     >
       <Pressable
         accessibilityRole="button"
@@ -769,25 +861,35 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
         aria-expanded={open}
         onPress={() => setOpen(!open)}
         style={({ pressed }) => ({
-          minHeight: 62,
+          minHeight: 56,
           paddingHorizontal: 16,
           paddingVertical: 14,
           flexDirection: "row",
-          gap: 12,
+          gap: 10,
           alignItems: "center",
           backgroundColor: pressed
             ? amberCellar.colors.surfaceHigh
             : "transparent",
         })}
       >
-        <View
-          style={accountStyles.faqQBadge}
+        <Text
           aria-hidden
           accessibilityElementsHidden
+          style={accountStyles.faqQPrefix}
         >
-          <Text style={accountStyles.faqQText}>Q</Text>
-        </View>
-        <Text style={[accountUI.body, { flex: 1 }]}>{question}</Text>
+          Q
+        </Text>
+        <Text
+          style={[
+            accountUI.body,
+            {
+              flex: 1,
+              fontFamily: open ? "NaviSansBold" : "NaviSansMedium",
+            },
+          ]}
+        >
+          {question}
+        </Text>
         <DisclosureIndicator expanded={open}>
           <ChevronDown
             size={18}
@@ -800,7 +902,9 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
       </Pressable>
       <AnimatedDisclosure expanded={open}>
         <View style={accountStyles.faqAnswerBox}>
-          <Text style={accountStyles.faqAnswerText}>{answer}</Text>
+          <View style={accountStyles.faqAnswerInner}>
+            <Text style={accountStyles.faqAnswerText}>{answer}</Text>
+          </View>
         </View>
       </AnimatedDisclosure>
     </View>
@@ -813,22 +917,19 @@ function AccountOverview({
   onChange: (value: AccountSectionName) => void;
 }) {
   return (
-    <View style={{ gap: 24 }}>
-      <View style={{ gap: 12 }}>
-        <View style={{ gap: 2 }}>
-          <EditorialEyebrow>SHOPPING & RESERVATIONS</EditorialEyebrow>
-          <Heading>쇼핑 · 예약</Heading>
-        </View>
+    <View style={{ gap: 22 }}>
+      <View style={{ gap: 10 }}>
+        <Text style={accountStyles.sectionLabel}>쇼핑 · 예약</Text>
         <View style={{ flexDirection: "row", gap: 10 }}>
           <AccountShortcut
             label="주문 내역"
-            icon={<Package size={21} color={amberCellar.colors.primary} />}
+            icon={<Package size={23} color={amberCellar.colors.primary} />}
             onPress={() => onChange("orders")}
           />
           <AccountShortcut
             label="예약 내역"
             icon={
-              <CalendarDays size={21} color={amberCellar.colors.secondary} />
+              <CalendarDays size={23} color={amberCellar.colors.secondary} />
             }
             onPress={() => onChange("reservations")}
           />
@@ -837,59 +938,59 @@ function AccountOverview({
             style={accountStyles.shortcut}
             accessibilityLabel="내 이용권 주문"
           >
-            <View
-              style={accountStyles.shortcutIconRing}
-              aria-hidden
-              accessibilityElementsHidden
-            >
-              <Ticket
-                size={21}
-                color={amberCellar.colors.tertiary}
-                {...decorativeIconAccessibility(Platform.OS)}
-              />
-            </View>
+            <Ticket
+              size={23}
+              color={amberCellar.colors.secondary}
+              {...decorativeIconAccessibility(Platform.OS)}
+            />
             <Text style={accountStyles.shortcutLabel}>이용권 주문</Text>
           </SurfaceLink>
         </View>
       </View>
 
-      <View style={{ gap: 12 }}>
-        <View style={{ gap: 2 }}>
-          <EditorialEyebrow>ACCOUNT & BUSINESS</EditorialEyebrow>
-          <Heading>계정 · 사업자</Heading>
-        </View>
+      <View style={{ gap: 10 }}>
+        <Text style={accountStyles.sectionLabel}>계정 · 사업자</Text>
         <View style={accountStyles.group}>
           <AccountRow
             label="내 정보 수정"
             detail="닉네임 · 이메일 · 비밀번호"
-            icon={<Pencil size={17} color={amberCellar.colors.primary} />}
+            icon={
+              <Pencil size={19} color={amberCellar.colors.onSurfaceVariant} />
+            }
             onPress={() => onChange("profile")}
           />
           <AccountRow
             label="나의 멤버십"
             detail="NAVI · TALES"
-            icon={<Crown size={17} color={amberCellar.colors.secondary} />}
+            icon={<Crown size={19} color={amberCellar.colors.primary} />}
             onPress={() => onChange("membership")}
           />
           <AccountRow
             label="사업자 등록"
             detail="신청 및 진행 현황"
-            icon={<Building2 size={17} color={amberCellar.colors.tertiary} />}
+            icon={
+              <Building2
+                size={19}
+                color={amberCellar.colors.onSurfaceVariant}
+              />
+            }
             onPress={() => onChange("business")}
             last
           />
         </View>
       </View>
 
-      <View style={{ gap: 12 }}>
-        <View style={{ gap: 2 }}>
-          <EditorialEyebrow>CONCIERGE & SUPPORT</EditorialEyebrow>
-          <Heading>고객 지원</Heading>
-        </View>
+      <View style={{ gap: 10 }}>
+        <Text style={accountStyles.sectionLabel}>고객 지원</Text>
         <View style={accountStyles.group}>
           <AccountRow
             label="자주 묻는 질문"
-            icon={<CircleHelp size={17} color={amberCellar.colors.secondary} />}
+            icon={
+              <CircleHelp
+                size={19}
+                color={amberCellar.colors.onSurfaceVariant}
+              />
+            }
             onPress={() => onChange("faq")}
           />
           <SurfaceLink
@@ -897,20 +998,14 @@ function AccountOverview({
             style={[accountStyles.row, accountStyles.rowLast]}
             accessibilityLabel="1:1 문의"
           >
-            <View
-              style={accountStyles.rowIconBox}
-              aria-hidden
-              accessibilityElementsHidden
-            >
-              <MessageCircle
-                size={17}
-                color={amberCellar.colors.primary}
-                {...decorativeIconAccessibility(Platform.OS)}
-              />
-            </View>
+            <MessageCircle
+              size={19}
+              color={amberCellar.colors.onSurfaceVariant}
+              {...decorativeIconAccessibility(Platform.OS)}
+            />
             <Text style={[accountStyles.rowLabel, { flex: 1 }]}>1:1 문의</Text>
             <ChevronRight
-              size={17}
+              size={18}
               color={amberCellar.colors.outline}
               {...decorativeIconAccessibility(Platform.OS)}
             />
@@ -938,14 +1033,13 @@ function AccountShortcut({
         accountStyles.shortcut,
         {
           backgroundColor: pressed
-            ? amberCellar.colors.surfaceHigh
+            ? amberCellar.colors.surfaceContainer
             : amberCellar.colors.surfaceLow,
           opacity: pressed ? 0.85 : 1,
         },
       ]}
     >
       <View
-        style={accountStyles.shortcutIconRing}
         aria-hidden
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -979,13 +1073,12 @@ function AccountRow({
         last ? accountStyles.rowLast : null,
         {
           backgroundColor: pressed
-            ? amberCellar.colors.surfaceHigh
+            ? amberCellar.colors.surfaceContainer
             : "transparent",
         },
       ]}
     >
       <View
-        style={accountStyles.rowIconBox}
         aria-hidden
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
@@ -997,7 +1090,7 @@ function AccountRow({
         {detail ? <Text style={accountStyles.meta}>{detail}</Text> : null}
       </View>
       <ChevronRight
-        size={17}
+        size={18}
         color={amberCellar.colors.outline}
         {...decorativeIconAccessibility(Platform.OS)}
       />
@@ -1105,20 +1198,33 @@ function ProfileForm({ user }: { user: UserSelfResponse }) {
           }
         />
         {sent === email && sent ? (
-          <View style={accountStyles.insetBox}>
-            <Field label="인증코드" value={code} onChangeText={setCode} />
-            <Action
-              size="compact"
-              secondary
-              title="인증코드 확인"
-              disabled={task.pending || !code}
-              onPress={() =>
-                void task.run(async () => {
-                  await postApiUsersMeEmailVerificationVerify({ email, code });
-                  setVerified(email);
-                })
-              }
-            />
+          <View style={accountStyles.inlineVerifyRow}>
+            <View style={{ flex: 1 }}>
+              <Field
+                label="인증코드"
+                value={code}
+                onChangeText={setCode}
+                keyboardType="number-pad"
+                placeholder="인증코드 입력"
+              />
+            </View>
+            <View style={accountStyles.inlineVerifyBtn}>
+              <Action
+                size="compact"
+                secondary
+                title="인증코드 확인"
+                disabled={task.pending || !code}
+                onPress={() =>
+                  void task.run(async () => {
+                    await postApiUsersMeEmailVerificationVerify({
+                      email,
+                      code,
+                    });
+                    setVerified(email);
+                  })
+                }
+              />
+            </View>
           </View>
         ) : null}
         <Action
@@ -1186,19 +1292,26 @@ function ProfileForm({ user }: { user: UserSelfResponse }) {
         subtitle="신제품 예약 오픈 및 이벤트 안내를 받아보세요."
         icon={<Bell size={17} color={amberCellar.colors.primary} />}
       >
-        {Object.entries({
-          marketingAgree: "마케팅 정보",
-          emailAgree: "이메일",
-          smsAgree: "SMS",
-          snsAgree: "SNS",
-        }).map(([key, label]) => (
-          <Toggle
-            key={key}
-            label={label}
-            value={agreements[key as keyof typeof agreements]}
-            onChange={(value) => setAgreements({ ...agreements, [key]: value })}
-          />
-        ))}
+        <View style={accountStyles.toggleGroup}>
+          {(
+            [
+              ["marketingAgree", "마케팅 정보"],
+              ["emailAgree", "이메일"],
+              ["smsAgree", "SMS"],
+              ["snsAgree", "SNS"],
+            ] as const
+          ).map(([key, label], index, list) => (
+            <CompactSwitchRow
+              key={key}
+              label={label}
+              value={agreements[key]}
+              last={index === list.length - 1}
+              onChange={(value) =>
+                setAgreements({ ...agreements, [key]: value })
+              }
+            />
+          ))}
+        </View>
         <Action
           secondary
           title="수신 동의 저장"
@@ -1215,6 +1328,76 @@ function ProfileForm({ user }: { user: UserSelfResponse }) {
       <Message error={task.error} />
     </View>
   );
+}
+
+function CompactSwitchRow({
+  label,
+  value,
+  last = false,
+  onChange,
+}: {
+  label: string;
+  value: boolean;
+  last?: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      aria-checked={value}
+      accessibilityState={{ checked: value }}
+      onPress={() => onChange(!value)}
+      style={({ pressed }) => [
+        accountStyles.toggleRow,
+        last ? accountStyles.rowLast : null,
+        { opacity: pressed ? 0.8 : 1 },
+      ]}
+    >
+      <Text style={accountStyles.rowLabel}>{label}</Text>
+      <View
+        aria-hidden
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[
+          accountStyles.switchTrack,
+          value ? accountStyles.switchTrackOn : null,
+        ]}
+      >
+        <View
+          style={[
+            accountStyles.switchThumb,
+            value ? accountStyles.switchThumbOn : null,
+          ]}
+        />
+      </View>
+    </Pressable>
+  );
+}
+
+function reservationActionMeta(status?: string): {
+  label: string;
+  color: string;
+} {
+  switch (status) {
+    case "APPLIED":
+      return {
+        label: "신청 정보 수정 / 확인 →",
+        color: amberCellar.colors.secondary,
+      };
+    case "CONFIRMED":
+    case "PAYMENT_COMPLETED":
+    case "WAITING_PICKUP":
+      return {
+        label: "픽업 정보 확인 →",
+        color: amberCellar.colors.tertiary,
+      };
+    default:
+      return {
+        label: "예약 상세 보기 →",
+        color: amberCellar.colors.onSurfaceVariant,
+      };
+  }
 }
 
 function MyReservations() {
@@ -1238,44 +1421,40 @@ function MyReservations() {
       {...query.feed}
       compact
       header={
-        <View style={{ gap: 14 }}>
-          <View style={{ gap: 4 }}>
-            <EditorialEyebrow>CELLAR RESERVATIONS</EditorialEyebrow>
-            <Label muted>신청한 예약과 픽업 정보를 확인하세요.</Label>
-          </View>
-          {items.length > 0 ? (
-            <View style={accountStyles.summaryStrip}>
-              <View style={accountStyles.summaryCell}>
-                <Text style={accountStyles.summaryLabel}>신청 내역</Text>
-                <Text style={accountStyles.summaryValue}>{items.length}건</Text>
-              </View>
-              <View style={accountStyles.summaryDivider} />
-              <View style={accountStyles.summaryCell}>
-                <Text style={accountStyles.summaryLabel}>진행 중</Text>
-                <Text
-                  style={[
-                    accountStyles.summaryValue,
-                    { color: amberCellar.colors.primary },
-                  ]}
-                >
-                  {appliedCount}건
-                </Text>
-              </View>
-              <View style={accountStyles.summaryDivider} />
-              <View style={accountStyles.summaryCell}>
-                <Text style={accountStyles.summaryLabel}>확정 · 완료</Text>
-                <Text
-                  style={[
-                    accountStyles.summaryValue,
-                    { color: amberCellar.colors.tertiary },
-                  ]}
-                >
-                  {confirmedCount}건
-                </Text>
-              </View>
+        items.length > 0 ? (
+          <View style={accountStyles.summaryStrip}>
+            <View style={accountStyles.summaryCell}>
+              <Text style={accountStyles.summaryLabel}>전체</Text>
+              <Text style={accountStyles.summaryValue}>{items.length}</Text>
             </View>
-          ) : null}
-        </View>
+            <View style={accountStyles.summaryDivider} />
+            <View style={accountStyles.summaryCell}>
+              <Text style={accountStyles.summaryLabel}>신청 완료</Text>
+              <Text
+                style={[
+                  accountStyles.summaryValue,
+                  { color: amberCellar.colors.primary },
+                ]}
+              >
+                {appliedCount}
+              </Text>
+            </View>
+            <View style={accountStyles.summaryDivider} />
+            <View style={accountStyles.summaryCell}>
+              <Text style={accountStyles.summaryLabel}>당첨 확정</Text>
+              <Text
+                style={[
+                  accountStyles.summaryValue,
+                  { color: amberCellar.colors.tertiary },
+                ]}
+              >
+                {confirmedCount}
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <Label muted>신청한 예약과 픽업 정보를 확인하세요.</Label>
+        )
       }
       emptyContent={
         <EmptyState
@@ -1284,75 +1463,129 @@ function MyReservations() {
           description="진행 중인 보틀 예약 공고에서 원하는 보틀을 신청해 보세요."
         />
       }
-      renderItem={(item) => (
-        <HistoryCard
-          href={`/my-page/reservations/${item.id}`}
-          title={item.noticeName ?? item.bottleName ?? "예약 내역"}
-          eyebrow={
-            item.createdAt
-              ? `예약 #${item.id} · ${date(item.createdAt)}`
-              : `예약 #${item.id}`
-          }
-          badge={
-            <StatusPill
-              label={statusLabel(item.status)}
-              tone={reservationTone(item.status)}
-            />
-          }
-          thumbnail={
-            <View style={accountStyles.bottleThumb}>
-              {item.bottleImgUrl ? (
-                <Photo
-                  uri={item.bottleImgUrl}
-                  label={item.bottleName ?? item.noticeName ?? "예약 보틀"}
-                  backgroundColor="transparent"
-                  fill
-                />
-              ) : (
-                <CalendarDays
-                  size={20}
-                  color={amberCellar.colors.outline}
-                  {...decorativeIconAccessibility(Platform.OS)}
-                />
-              )}
-            </View>
-          }
-        >
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 12,
-            }}
+      renderItem={(item) => {
+        const tone = reservationTone(item.status);
+        const actionMeta = reservationActionMeta(item.status);
+        const isMuted = tone === "danger";
+        const pickupText = [item.pickupBusinessName, item.pickupAddress]
+          .filter(Boolean)
+          .join(" · ");
+        return (
+          <SurfaceLink
+            href={`/my-page/reservations/${item.id}`}
+            style={accountStyles.reservationCard}
           >
-            <Text style={accountUI.body}>
-              {item.quantity}병 신청
-              {item.confirmedQuantity != null
-                ? ` · 확정 ${item.confirmedQuantity}병`
-                : ""}
-            </Text>
-            {item.totalPrice != null ? (
-              <Text style={accountStyles.reservationPrice}>
-                {money(item.totalPrice)}
+            <View style={accountStyles.cardTopRow}>
+              <Text style={accountUI.monoMeta}>
+                {item.createdAt
+                  ? `예약 #${item.id} · ${date(item.createdAt)}`
+                  : `예약 #${item.id}`}
               </Text>
-            ) : null}
-          </View>
-          <View style={accountUI.divider} />
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <MapPin
-              size={14}
-              color={amberCellar.colors.secondary}
-              {...decorativeIconAccessibility(Platform.OS)}
-            />
-            <Text style={[accountUI.caption, { flex: 1 }]}>
-              {[item.pickupBusinessName, item.pickupAddress]
-                .filter(Boolean)
-                .join(" · ") || "픽업 정보 확인"}
-            </Text>
-          </View>
-        </HistoryCard>
-      )}
+              <StatusPill label={statusLabel(item.status)} tone={tone} />
+            </View>
+
+            <View style={accountStyles.reservationBodyRow}>
+              <View
+                style={[
+                  accountStyles.bottleThumb,
+                  isMuted ? { opacity: 0.7 } : null,
+                ]}
+              >
+                {item.bottleImgUrl ? (
+                  <Photo
+                    uri={item.bottleImgUrl}
+                    label={item.bottleName ?? item.noticeName ?? "예약 보틀"}
+                    backgroundColor="transparent"
+                    fill
+                  />
+                ) : (
+                  <CalendarDays
+                    size={22}
+                    color={amberCellar.colors.outline}
+                    {...decorativeIconAccessibility(Platform.OS)}
+                  />
+                )}
+              </View>
+              <View style={{ flex: 1, gap: 5 }}>
+                <Text
+                  numberOfLines={2}
+                  style={[
+                    accountStyles.reservationTitle,
+                    isMuted
+                      ? { color: amberCellar.colors.onSurfaceVariant }
+                      : null,
+                  ]}
+                >
+                  {item.noticeName ?? item.bottleName ?? "예약 내역"}
+                </Text>
+                <Text style={accountUI.monoMeta}>
+                  신청 수량 {item.quantity}병
+                  {item.confirmedQuantity != null
+                    ? ` · 확정 ${item.confirmedQuantity}병`
+                    : ""}
+                </Text>
+                {pickupText ? (
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <MapPin
+                      size={13}
+                      color={
+                        tone === "positive"
+                          ? amberCellar.colors.tertiary
+                          : amberCellar.colors.outline
+                      }
+                      {...decorativeIconAccessibility(Platform.OS)}
+                    />
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        accountUI.caption,
+                        {
+                          flex: 1,
+                          color:
+                            tone === "positive"
+                              ? amberCellar.colors.tertiary
+                              : amberCellar.colors.onSurfaceVariant,
+                        },
+                      ]}
+                    >
+                      픽업 매장: {pickupText}
+                    </Text>
+                  </View>
+                ) : null}
+                {item.totalPrice != null ? (
+                  <Text
+                    style={[
+                      accountStyles.reservationPrice,
+                      isMuted
+                        ? { color: amberCellar.colors.onSurfaceVariant }
+                        : null,
+                    ]}
+                  >
+                    {money(item.totalPrice)}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+
+            <View style={accountStyles.reservationFooter}>
+              <Text
+                style={[
+                  accountStyles.reservationActionText,
+                  { color: actionMeta.color },
+                ]}
+              >
+                {actionMeta.label}
+              </Text>
+            </View>
+          </SurfaceLink>
+        );
+      }}
     />
   );
 }
@@ -1380,66 +1613,66 @@ function BusinessSection() {
   const applications = query.data?.data.recentApplications ?? [];
 
   return (
-    <View style={{ gap: 20 }}>
-      <View style={{ gap: 6 }}>
-        <Heading>사업자 등록 신청</Heading>
-        <Label muted>신청 현황을 확인하고 사업자 정보를 등록하세요.</Label>
-      </View>
+    <View style={{ gap: 16 }}>
+      <Label muted>
+        바·바틀샵 등 주류 취급 사업자 회원을 위한 등록 절차입니다.
+      </Label>
 
       <Message error={query.error ?? task.error} />
 
-      {applications.length > 0 ? (
-        <View style={{ gap: 12 }}>
-          <EditorialEyebrow>APPLICATION STATUS</EditorialEyebrow>
-          {applications.map((item) => (
-            <SurfaceCard
-              key={item.id}
-              elevated
-              style={{ padding: 16, gap: 12 }}
-            >
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 10,
-                }}
-              >
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={accountUI.sectionTitle}>
-                    {item.businessName}
-                  </Text>
-                  <Text style={accountUI.monoMeta}>
-                    {[
-                      item.businessRegistrationNumber,
-                      item.createdAt ? date(item.createdAt) : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </Text>
-                </View>
-                <StatusPill
-                  label={statusLabel(item.status)}
-                  tone={businessStatusTone(item.status)}
+      {applications.map((item) => {
+        const tone = businessStatusTone(item.status);
+        const borderColor =
+          tone === "warning"
+            ? "#d98a3c59"
+            : tone === "positive"
+              ? "#62d5f044"
+              : tone === "danger"
+                ? "#ffb4ab44"
+                : "#53443855";
+        return (
+          <SurfaceCard
+            key={item.id}
+            elevated
+            style={[accountStyles.businessStatusCard, { borderColor }]}
+          >
+            <View style={accountStyles.cardTopRow}>
+              <EditorialEyebrow>APPLICATION STATUS</EditorialEyebrow>
+              <StatusPill label={statusLabel(item.status)} tone={tone} />
+            </View>
+            <Text style={accountStyles.businessStatusMeta}>
+              {[
+                item.createdAt ? `신청일 ${date(item.createdAt)}` : null,
+                item.businessName ? `상호명 ${item.businessName}` : null,
+                item.businessRegistrationNumber
+                  ? `사업자등록번호 ${item.businessRegistrationNumber}`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+            {item.status === "PENDING" ? (
+              <Text style={accountUI.caption}>
+                담당자가 제출하신 사업자등록증을 확인 중입니다.
+              </Text>
+            ) : null}
+            {item.rejectReason ? (
+              <View style={accountStyles.rejectBanner}>
+                <AlertCircle
+                  size={16}
+                  color={amberCellar.colors.error}
+                  {...decorativeIconAccessibility(Platform.OS)}
                 />
+                <Text style={accountStyles.rejectText}>
+                  {item.rejectReason}
+                </Text>
               </View>
-              {item.rejectReason ? (
-                <View style={accountStyles.rejectBanner}>
-                  <AlertCircle
-                    size={16}
-                    color={amberCellar.colors.error}
-                    {...decorativeIconAccessibility(Platform.OS)}
-                  />
-                  <Text style={accountStyles.rejectText}>
-                    {item.rejectReason}
-                  </Text>
-                </View>
-              ) : null}
-              {item.status === "PENDING" ? (
-                <Action
-                  secondary
-                  size="compact"
-                  title="신청 취소"
+            ) : null}
+            {item.status === "PENDING" ? (
+              <View style={{ alignSelf: "flex-start", paddingTop: 2 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="신청 취소"
                   disabled={task.pending}
                   onPress={() =>
                     confirmAction(
@@ -1455,12 +1688,20 @@ function BusinessSection() {
                         }),
                     )
                   }
-                />
-              ) : null}
-            </SurfaceCard>
-          ))}
-        </View>
-      ) : null}
+                  style={({ pressed }) => [
+                    accountStyles.dangerCompactBtn,
+                    { opacity: task.pending ? 0.45 : pressed ? 0.78 : 1 },
+                  ]}
+                >
+                  <Text style={accountStyles.dangerCompactBtnText}>
+                    신청 취소
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
+          </SurfaceCard>
+        );
+      })}
 
       <AccountSection
         title="사업자 정보"
@@ -1483,56 +1724,52 @@ function BusinessSection() {
             onChangeText={(value) => setForm({ ...form, [key]: value })}
           />
         ))}
-      </AccountSection>
 
-      <AccountSection
-        title="증빙 서류"
-        subtitle="PDF·이미지, 최대 10MB"
-        icon={<Upload size={17} color={amberCellar.colors.primary} />}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            document?.name ?? "사업자등록증 선택 (PDF·이미지)"
-          }
-          onPress={() =>
-            void task.run(async () => {
-              const picked = await DocumentPicker.getDocumentAsync({
-                type: ["application/pdf", "image/jpeg", "image/png"],
-                copyToCacheDirectory: true,
-              });
-              if (!picked.canceled) setDocument(picked.assets[0]);
-            })
-          }
-          style={({ pressed }) => [
-            accountStyles.uploadBox,
-            document ? accountStyles.uploadBoxSelected : null,
-            { opacity: pressed ? 0.8 : 1 },
-          ]}
-        >
-          <View
-            style={[
-              accountStyles.uploadIconRing,
-              document ? accountStyles.uploadIconRingSelected : null,
+        <View style={{ gap: 8 }}>
+          <Text style={accountStyles.fieldSubLabel}>사업자등록증 첨부</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              document?.name ?? "사업자등록증 선택 (PDF·이미지)"
+            }
+            onPress={() =>
+              void task.run(async () => {
+                const picked = await DocumentPicker.getDocumentAsync({
+                  type: ["application/pdf", "image/jpeg", "image/png"],
+                  copyToCacheDirectory: true,
+                });
+                if (!picked.canceled) setDocument(picked.assets[0]);
+              })
+            }
+            style={({ pressed }) => [
+              accountStyles.uploadBox,
+              document ? accountStyles.uploadBoxSelected : null,
+              { opacity: pressed ? 0.8 : 1 },
             ]}
-            aria-hidden
-            accessibilityElementsHidden
           >
             {document ? (
-              <FileCheck2 size={22} color={amberCellar.colors.tertiary} />
+              <FileCheck2
+                size={22}
+                color={amberCellar.colors.tertiary}
+                {...decorativeIconAccessibility(Platform.OS)}
+              />
             ) : (
-              <Upload size={22} color={amberCellar.colors.primary} />
+              <Upload
+                size={22}
+                color={amberCellar.colors.secondary}
+                {...decorativeIconAccessibility(Platform.OS)}
+              />
             )}
-          </View>
-          <Text style={accountStyles.uploadTitle}>
-            {document?.name ?? "사업자등록증 선택 (PDF·이미지)"}
-          </Text>
-          <Text style={accountUI.caption}>
-            {document
-              ? "파일이 선택되었습니다. 변경하려면 다시 눌러주세요."
-              : "PDF, JPG, PNG 파일 · 최대 10MB"}
-          </Text>
-        </Pressable>
+            <Text style={accountStyles.uploadTitle}>
+              {document?.name ?? "사업자등록증 이미지 또는 PDF 업로드"}
+            </Text>
+            <Text style={accountUI.caption}>
+              {document
+                ? "파일이 선택되었습니다. 변경하려면 다시 눌러주세요."
+                : "JPG, PNG, PDF · 최대 10MB"}
+            </Text>
+          </Pressable>
+        </View>
       </AccountSection>
 
       <Action
@@ -1597,10 +1834,21 @@ export function InquiriesScreen() {
     enabled: signedIn,
   });
 
+  const allItems = query.feed.items;
+  const countFor = (key: (typeof INQUIRY_FILTERS)[number]["key"]) => {
+    if (key === "ALL") return allItems.length;
+    if (key === "WAITING") {
+      return allItems.filter(
+        (item) => item.status === "WAITING" || String(item.status) === "OPEN",
+      ).length;
+    }
+    return allItems.filter((item) => item.status === key).length;
+  };
+
   const filteredItems =
     filter === "ALL"
-      ? query.feed.items
-      : query.feed.items.filter((item) => {
+      ? allItems
+      : allItems.filter((item) => {
           if (filter === "WAITING") {
             return item.status === "WAITING" || String(item.status) === "OPEN";
           }
@@ -1614,33 +1862,45 @@ export function InquiriesScreen() {
         {...query.feed}
         items={filteredItems}
         header={
-          <View style={{ gap: 14 }}>
-            <EditorialEyebrow>1:1 CONCIERGE</EditorialEyebrow>
-            <SurfaceLink
-              href="/my-page/inquiries/new"
-              accessibilityLabel="문의 작성"
-              style={accountStyles.inquiryCreate}
-            >
-              <Pencil
-                {...decorativeIconAccessibility(Platform.OS)}
-                size={17}
-                color={amberCellar.colors.onPrimaryContainer}
-              />
-              <Text style={accountStyles.inquiryCreateLabel}>문의 작성</Text>
-            </SurfaceLink>
+          <View style={{ gap: 12 }}>
+            <View style={accountStyles.inquiryToolbarRow}>
+              <EditorialEyebrow>1:1 CONCIERGE</EditorialEyebrow>
+              <SurfaceLink
+                href="/my-page/inquiries/new"
+                accessibilityLabel="문의 작성"
+                style={accountStyles.inquiryCreateCompact}
+              >
+                <Pencil
+                  {...decorativeIconAccessibility(Platform.OS)}
+                  size={14}
+                  color={amberCellar.colors.onPrimaryContainer}
+                />
+                <Text style={accountStyles.inquiryCreateCompactLabel}>
+                  문의 작성
+                </Text>
+              </SurfaceLink>
+            </View>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
             >
-              {INQUIRY_FILTERS.map((item) => (
-                <FilterChip
-                  key={item.key}
-                  label={item.label}
-                  selected={filter === item.key}
-                  onPress={() => setFilter(item.key)}
-                />
-              ))}
+              {INQUIRY_FILTERS.map((item) => {
+                const count = countFor(item.key);
+                return (
+                  <FilterChip
+                    key={item.key}
+                    compact
+                    label={
+                      allItems.length > 0
+                        ? `${item.label} (${count})`
+                        : item.label
+                    }
+                    selected={filter === item.key}
+                    onPress={() => setFilter(item.key)}
+                  />
+                );
+              })}
             </ScrollView>
           </View>
         }
@@ -1655,19 +1915,52 @@ export function InquiriesScreen() {
         renderItem={(item) => {
           const badgeMeta = inquiryStatusMeta(item.status);
           return (
-            <HistoryCard
+            <SurfaceLink
               href={`/my-page/inquiries/${item.id}`}
-              title={item.title ?? "문의 내역"}
-              eyebrow={date(item.createdAt)}
-              badge={
-                <StatusPill label={badgeMeta.label} tone={badgeMeta.tone} />
-              }
+              style={accountStyles.inquiryThreadCard}
             >
-              <View style={accountUI.divider} />
-              <Text style={accountUI.monoMeta}>
-                문의 #{item.id} · 대화 및 답변 확인
+              <View style={accountStyles.cardTopRow}>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <View style={accountStyles.inquiryIdChip}>
+                    <Text style={accountStyles.inquiryIdChipText}>
+                      #{item.id}
+                    </Text>
+                  </View>
+                  <StatusPill label={badgeMeta.label} tone={badgeMeta.tone} />
+                </View>
+                <Text style={accountUI.monoMeta}>{date(item.createdAt)}</Text>
+              </View>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 10,
+                }}
+              >
+                <Text
+                  numberOfLines={2}
+                  style={[accountStyles.inquiryThreadTitle, { flex: 1 }]}
+                >
+                  {item.title ?? "문의 내역"}
+                </Text>
+                <ChevronRight
+                  size={17}
+                  color={amberCellar.colors.outline}
+                  {...decorativeIconAccessibility(Platform.OS)}
+                />
+              </View>
+              <Text style={accountUI.caption}>
+                {item.answeredAt
+                  ? `답변 완료 · ${date(item.answeredAt)}`
+                  : "대화 및 답변 확인"}
               </Text>
-            </HistoryCard>
+            </SurfaceLink>
           );
         }}
       />
@@ -1756,20 +2049,19 @@ function InquiryDetail() {
 
       {inquiry ? (
         <SurfaceCard elevated style={accountStyles.inquiryMetaCard}>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 10,
-            }}
-          >
-            <EditorialEyebrow>INQUIRY THREAD</EditorialEyebrow>
-            <StatusPill label={badgeMeta.label} tone={badgeMeta.tone} />
+          <View style={accountStyles.cardTopRow}>
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+            >
+              <View style={accountStyles.inquiryIdChip}>
+                <Text style={accountStyles.inquiryIdChipText}>
+                  문의 #{inquiry.id}
+                </Text>
+              </View>
+              <StatusPill label={badgeMeta.label} tone={badgeMeta.tone} dot />
+            </View>
+            <Text style={accountUI.monoMeta}>{date(inquiry.createdAt)}</Text>
           </View>
-          <Text style={accountUI.monoMeta}>
-            문의 #{inquiry.id} · {date(inquiry.createdAt)}
-          </Text>
         </SurfaceCard>
       ) : null}
 
@@ -1783,26 +2075,31 @@ function InquiryDetail() {
               isAdmin ? accountStyles.adminMessageCard : null,
             ]}
           >
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 8,
-                flexWrap: "wrap",
-              }}
-            >
+            <View style={accountStyles.cardTopRow}>
               <View
-                style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 8,
+                  flexShrink: 1,
+                }}
               >
                 {isAdmin ? (
                   <>
-                    <ShieldCheck
-                      size={15}
-                      color={amberCellar.colors.tertiary}
-                      {...decorativeIconAccessibility(Platform.OS)}
-                    />
-                    <Badge label="WHISKYNAVI 공식 답변" tone="tertiary" />
+                    <View
+                      style={accountStyles.adminAvatarRing}
+                      aria-hidden
+                      accessibilityElementsHidden
+                    >
+                      <ShieldCheck
+                        size={14}
+                        color={amberCellar.colors.tertiary}
+                      />
+                    </View>
+                    <Text style={accountStyles.authorLabel}>
+                      {message.authorNickname || "위스키내비 고객센터"}
+                    </Text>
+                    <Badge label="공식 답변" tone="tertiary" />
                   </>
                 ) : (
                   <Text style={accountStyles.authorLabel}>
@@ -1812,9 +2109,6 @@ function InquiryDetail() {
               </View>
               <Text style={accountUI.monoMeta}>{date(message.createdAt)}</Text>
             </View>
-            {isAdmin && message.authorNickname ? (
-              <Text style={accountUI.caption}>{message.authorNickname}</Text>
-            ) : null}
             <View style={accountUI.divider} />
             <RichContent html={message.content} />
           </View>
@@ -1847,11 +2141,17 @@ function InquiryDetail() {
         </SurfaceCard>
       ) : null}
 
-      <View style={{ gap: 8, paddingTop: 4 }}>
-        <Action
-          secondary
-          size="compact"
-          title="문의 삭제"
+      <View style={accountStyles.detailFooterRow}>
+        <SurfaceLink
+          href="/my-page/inquiries"
+          accessibilityLabel="문의 목록"
+          style={accountStyles.detailFooterSecondaryBtn}
+        >
+          <Text style={accountStyles.detailFooterSecondaryText}>문의 목록</Text>
+        </SurfaceLink>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="문의 삭제"
           disabled={task.pending || !query.data}
           onPress={() =>
             confirmAction(
@@ -1864,52 +2164,132 @@ function InquiryDetail() {
                 }),
             )
           }
-        />
-        <View style={{ alignItems: "center" }}>
-          <NavLink href="/my-page/inquiries">문의 목록</NavLink>
-        </View>
+          style={({ pressed }) => [
+            accountStyles.detailFooterDangerBtn,
+            {
+              opacity: task.pending || !query.data ? 0.42 : pressed ? 0.78 : 1,
+            },
+          ]}
+        >
+          <Text style={accountStyles.detailFooterDangerText}>문의 삭제</Text>
+        </Pressable>
       </View>
     </Screen>
   );
 }
 
 const accountStyles = StyleSheet.create({
-  inquiryCreate: {
-    minHeight: 52,
+  authGateCard: {
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
     paddingHorizontal: 20,
-    paddingVertical: 14,
+    paddingVertical: 28,
+    gap: 10,
+    alignItems: "center",
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderWidth: 1,
+    borderColor: "#e0c29133",
+    borderRadius: amberCellar.radii.lg,
+    borderCurve: "continuous",
+  },
+  authGateIconRing: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#e0c29133",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  authGateTitle: {
+    fontFamily: "NaviSansBold",
+    fontSize: 20,
+    lineHeight: 28,
+    color: amberCellar.colors.onSurface,
+    textAlign: "center",
+  },
+  authGateDescription: {
+    fontFamily: "NaviSans",
+    fontSize: 13.5,
+    lineHeight: 21,
+    color: amberCellar.colors.onSurfaceVariant,
+    textAlign: "center",
+    marginBottom: 8,
+  },
+  authGateActions: {
+    width: "100%",
+    gap: 10,
+  },
+  authGateSecondaryBtn: {
+    width: "100%",
+    minHeight: 48,
+    borderRadius: amberCellar.radii.pill,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#e0c29159",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+  },
+  authGateSecondaryBtnText: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 14.5,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurface,
+  },
+  sectionLabel: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 13,
+    lineHeight: 18,
+    color: amberCellar.colors.onSurfaceVariant,
+    paddingHorizontal: 4,
+  },
+  signOutButton: {
+    width: "100%",
+    minHeight: 48,
+    borderRadius: amberCellar.radii.pill,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: "#53443855",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    borderRadius: amberCellar.radii.pill,
-    backgroundColor: amberCellar.colors.primaryContainer,
-    borderWidth: 1,
-    borderColor: "#ffb87740",
+    paddingHorizontal: 20,
   },
-  inquiryCreateLabel: {
-    fontFamily: "NaviSansBold",
-    fontSize: 15,
-    lineHeight: 22,
-    color: amberCellar.colors.onPrimaryContainer,
+  signOutLabel: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 14,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurfaceVariant,
+  },
+  cardTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    flexWrap: "wrap",
   },
   identity: {
     padding: 20,
     borderWidth: 1,
-    borderColor: "#53443855",
-    borderRadius: amberCellar.radii.xl,
+    borderColor: "#53443848",
+    borderRadius: amberCellar.radii.lg,
     borderCurve: "continuous",
     backgroundColor: amberCellar.colors.surfaceLow,
     overflow: "hidden",
   },
   avatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 18,
+    width: 52,
+    height: 52,
+    borderRadius: 16,
     borderCurve: "continuous",
-    backgroundColor: amberCellar.colors.surfaceContainer,
-    borderWidth: 1,
-    borderColor: "#e0c29144",
+    backgroundColor: amberCellar.colors.surfaceHigh,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1917,7 +2297,23 @@ const accountStyles = StyleSheet.create({
     fontFamily: amberCellar.fonts.mono,
     fontSize: 12,
     lineHeight: 18,
-    color: amberCellar.colors.outline,
+    color: amberCellar.colors.onSurfaceVariant,
+    ...tabularNums,
+  },
+  goldPill: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: amberCellar.radii.pill,
+    backgroundColor: "#e0c29124",
+    borderWidth: 1,
+    borderColor: "#e0c29148",
+  },
+  goldPillText: {
+    fontFamily: "NaviSansBold",
+    fontSize: 11,
+    lineHeight: 15,
+    color: amberCellar.colors.secondary,
   },
   meta: {
     fontFamily: "NaviSans",
@@ -1928,44 +2324,33 @@ const accountStyles = StyleSheet.create({
   rowLabel: {
     fontFamily: "NaviSansMedium",
     fontSize: 14.5,
-    lineHeight: 22,
+    lineHeight: 21,
     color: amberCellar.colors.onSurface,
   },
   shortcutLabel: {
     fontFamily: "NaviSansMedium",
-    fontSize: 13.5,
-    lineHeight: 20,
+    fontSize: 12.5,
+    lineHeight: 18,
     color: amberCellar.colors.onSurface,
   },
   shortcut: {
     flex: 1,
-    minHeight: 96,
+    minHeight: 92,
     paddingVertical: 14,
     paddingHorizontal: 10,
-    gap: 10,
+    gap: 8,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: amberCellar.colors.surfaceLow,
     borderWidth: 1,
-    borderColor: "#53443848",
+    borderColor: "#53443840",
     borderRadius: amberCellar.radii.lg,
     borderCurve: "continuous",
-  },
-  shortcutIconRing: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    borderCurve: "continuous",
-    backgroundColor: amberCellar.colors.surfaceContainer,
-    borderWidth: 1,
-    borderColor: "#53443855",
-    alignItems: "center",
-    justifyContent: "center",
   },
   group: {
     backgroundColor: amberCellar.colors.surfaceLow,
     borderWidth: 1,
-    borderColor: "#53443848",
+    borderColor: "#53443844",
     borderRadius: amberCellar.radii.lg,
     borderCurve: "continuous",
     overflow: "hidden",
@@ -1973,44 +2358,33 @@ const accountStyles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    minHeight: 60,
+    gap: 14,
+    minHeight: 58,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 13,
     borderBottomWidth: 1,
     borderBottomColor: "#53443838",
   },
   rowLast: {
     borderBottomWidth: 0,
   },
-  rowIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    borderCurve: "continuous",
-    backgroundColor: amberCellar.colors.surfaceContainer,
-    borderWidth: 1,
-    borderColor: "#53443844",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   membershipCard: {
     padding: 20,
-    gap: 16,
-    borderRadius: amberCellar.radii.xl,
+    gap: 14,
+    borderRadius: amberCellar.radii.lg,
     borderCurve: "continuous",
     backgroundColor: amberCellar.colors.surfaceLow,
     borderWidth: 1,
-    borderColor: "#53443848",
+    borderColor: "#53443855",
     overflow: "hidden",
   },
   membershipCardJoined: {
-    borderColor: "#e0c29180",
+    borderColor: "#e0c29166",
   },
   membershipIconRing: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     borderCurve: "continuous",
     backgroundColor: amberCellar.colors.surfaceContainer,
     borderWidth: 1,
@@ -2019,95 +2393,172 @@ const accountStyles = StyleSheet.create({
     justifyContent: "center",
   },
   membershipIconRingJoined: {
-    backgroundColor: "#e0c2911e",
-    borderColor: "#e0c29155",
+    backgroundColor: "#e0c2911a",
+    borderColor: "#e0c29148",
   },
   membershipTitle: {
     fontFamily: "NaviSansBold",
-    fontSize: 18,
-    lineHeight: 26,
+    fontSize: 17,
+    lineHeight: 24,
     color: amberCellar.colors.onSurface,
   },
-  membershipJoinHint: {
-    padding: 12,
+  membershipSubtitle: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 10.5,
+    lineHeight: 14,
+    letterSpacing: 1,
+    color: amberCellar.colors.outline,
+  },
+  membershipStatusInset: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 6,
     borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
     backgroundColor: amberCellar.colors.surfaceContainer,
     borderWidth: 1,
-    borderColor: "#53443844",
+    borderColor: "#53443840",
   },
-  membershipJoinHintText: {
+  membershipMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  membershipJoinLead: {
     fontFamily: "NaviSans",
-    fontSize: 12.5,
-    lineHeight: 19,
+    fontSize: 13.5,
+    lineHeight: 20,
     color: amberCellar.colors.onSurfaceVariant,
+  },
+  benefitBullet: {
+    fontFamily: "NaviSansBold",
+    fontSize: 16,
+    lineHeight: 20,
+  },
+  membershipInquiryBtn: {
+    width: "100%",
+    minHeight: 44,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#e0c29159",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    marginTop: 2,
+  },
+  membershipInquiryBtnText: {
+    fontFamily: "NaviSansBold",
+    fontSize: 13.5,
+    lineHeight: 18,
+    color: amberCellar.colors.secondary,
+  },
+  membershipNoticeCard: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 6,
   },
   noticeHeading: {
     fontFamily: "NaviSansBold",
-    fontSize: 13.5,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     color: amberCellar.colors.onSurface,
   },
-  supportBanner: {
+  searchBox: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    padding: 16,
-    backgroundColor: amberCellar.colors.surfaceContainer,
+    gap: 10,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceLow,
     borderWidth: 1,
     borderColor: "#53443855",
-    borderRadius: amberCellar.radii.lg,
-    borderCurve: "continuous",
   },
-  supportIconRing: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    borderCurve: "continuous",
-    backgroundColor: "#d98a3c1f",
+  searchInput: {
+    flex: 1,
+    fontFamily: "NaviSans",
+    fontSize: 14,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurface,
+    paddingVertical: 10,
+  },
+  faqCard: {
+    backgroundColor: amberCellar.colors.surfaceLow,
     borderWidth: 1,
-    borderColor: "#d98a3c44",
-    alignItems: "center",
-    justifyContent: "center",
+    borderColor: "#53443840",
+    borderRadius: 14,
+    borderCurve: "continuous",
+    overflow: "hidden",
   },
-  supportPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: amberCellar.radii.pill,
-    backgroundColor: amberCellar.colors.primaryContainer,
+  faqCardOpen: {
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderColor: "#d98a3c4d",
   },
-  supportPillText: {
-    fontFamily: "NaviSansBold",
-    fontSize: 12,
-    lineHeight: 16,
-    color: amberCellar.colors.onPrimaryContainer,
-  },
-  faqQBadge: {
-    width: 26,
-    height: 26,
-    borderRadius: 8,
-    backgroundColor: "#d98a3c24",
-    borderWidth: 1,
-    borderColor: "#d98a3c48",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  faqQText: {
-    fontFamily: amberCellar.fonts.mono,
-    fontSize: 12,
+  faqQPrefix: {
+    fontFamily: amberCellar.fonts.display,
+    fontSize: 15,
     fontWeight: "700",
-    color: amberCellar.colors.primary,
+    lineHeight: 20,
+    color: amberCellar.colors.primaryContainer,
   },
   faqAnswerBox: {
-    padding: 16,
-    backgroundColor: amberCellar.colors.surfaceContainer,
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+  },
+  faqAnswerInner: {
+    paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "#53443838",
+    borderTopColor: amberCellar.colors.surfaceHigh,
   },
   faqAnswerText: {
     fontFamily: "NaviSans",
     fontSize: 14,
+    lineHeight: 23,
+    color: amberCellar.colors.onSurface,
+  },
+  faqSupportCard: {
+    marginTop: 4,
+    padding: 20,
+    gap: 16,
+    borderRadius: amberCellar.radii.lg,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#53443848",
+  },
+  faqSupportTitle: {
+    fontFamily: "NaviSansBold",
+    fontSize: 16,
     lineHeight: 22,
+    color: amberCellar.colors.onSurface,
+  },
+  faqSupportDesc: {
+    fontFamily: "NaviSans",
+    fontSize: 13,
+    lineHeight: 19,
     color: amberCellar.colors.onSurfaceVariant,
+  },
+  faqSupportCta: {
+    width: "100%",
+    minHeight: 48,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.primaryContainer,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  faqSupportCtaText: {
+    fontFamily: "NaviSansBold",
+    fontSize: 15,
+    lineHeight: 20,
+    color: amberCellar.colors.onPrimaryContainer,
   },
   tealNoticeBanner: {
     flexDirection: "row",
@@ -2126,20 +2577,63 @@ const accountStyles = StyleSheet.create({
     lineHeight: 20,
     color: amberCellar.colors.tertiary,
   },
-  insetBox: {
-    padding: 14,
-    gap: 12,
-    borderRadius: amberCellar.radii.md,
+  inlineVerifyRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 8,
+  },
+  inlineVerifyBtn: {
+    minWidth: 104,
+  },
+  toggleGroup: {
     backgroundColor: amberCellar.colors.surfaceContainer,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
     borderWidth: 1,
     borderColor: "#53443844",
+    overflow: "hidden",
+  },
+  toggleRow: {
+    minHeight: 50,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#53443838",
+  },
+  switchTrack: {
+    width: 44,
+    height: 26,
+    borderRadius: 13,
+    padding: 3,
+    backgroundColor: amberCellar.colors.surfaceHigh,
+    borderWidth: 1,
+    borderColor: "#53443866",
+    justifyContent: "center",
+  },
+  switchTrackOn: {
+    backgroundColor: amberCellar.colors.primaryContainer,
+    borderColor: amberCellar.colors.primaryContainer,
+  },
+  switchThumb: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: amberCellar.colors.onSurfaceVariant,
+  },
+  switchThumbOn: {
+    alignSelf: "flex-end",
+    backgroundColor: amberCellar.colors.onPrimaryContainer,
   },
   summaryStrip: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 14,
     paddingHorizontal: 12,
-    borderRadius: amberCellar.radii.lg,
+    borderRadius: amberCellar.radii.md,
     borderCurve: "continuous",
     backgroundColor: amberCellar.colors.surfaceContainer,
     borderWidth: 1,
@@ -2159,35 +2653,98 @@ const accountStyles = StyleSheet.create({
     fontFamily: "NaviSans",
     fontSize: 11.5,
     lineHeight: 16,
-    color: amberCellar.colors.outline,
+    color: amberCellar.colors.onSurfaceVariant,
   },
   summaryValue: {
     fontFamily: amberCellar.fonts.mono,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
     lineHeight: 20,
     color: amberCellar.colors.onSurface,
     ...tabularNums,
   },
-  bottleThumb: {
-    width: 56,
-    height: 56,
-    borderRadius: 12,
-    borderCurve: "continuous",
-    backgroundColor: amberCellar.colors.surfaceContainer,
+  reservationCard: {
+    padding: 16,
+    gap: 14,
+    backgroundColor: amberCellar.colors.surfaceLow,
     borderWidth: 1,
     borderColor: "#53443844",
+    borderRadius: amberCellar.radii.lg,
+    borderCurve: "continuous",
+    marginBottom: 12,
+  },
+  reservationBodyRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 14,
+  },
+  bottleThumb: {
+    width: 64,
+    height: 84,
+    borderRadius: 12,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surface,
+    borderWidth: 1,
+    borderColor: "#53443840",
+    padding: 6,
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
   },
+  reservationTitle: {
+    fontFamily: "NaviSansBold",
+    fontSize: 15,
+    lineHeight: 21,
+    color: amberCellar.colors.onSurface,
+  },
   reservationPrice: {
     fontFamily: amberCellar.fonts.mono,
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: "700",
     lineHeight: 20,
     color: amberCellar.colors.onSurface,
+    marginTop: 2,
     ...tabularNums,
+  },
+  reservationFooter: {
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#53443838",
+    alignItems: "flex-end",
+  },
+  reservationActionText: {
+    fontFamily: "NaviSansBold",
+    fontSize: 12.5,
+    lineHeight: 18,
+  },
+  businessStatusCard: {
+    padding: 18,
+    gap: 10,
+  },
+  businessStatusMeta: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 12.5,
+    lineHeight: 19,
+    color: amberCellar.colors.onSurface,
+    ...tabularNums,
+  },
+  dangerCompactBtn: {
+    minHeight: 38,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: amberCellar.radii.sm,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderWidth: 1,
+    borderColor: "#ffb4ab4d",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dangerCompactBtnText: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: amberCellar.colors.error,
   },
   rejectBanner: {
     flexDirection: "row",
@@ -2206,47 +2763,96 @@ const accountStyles = StyleSheet.create({
     lineHeight: 19,
     color: amberCellar.colors.error,
   },
+  fieldSubLabel: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 13,
+    lineHeight: 18,
+    color: amberCellar.colors.outline,
+  },
   uploadBox: {
-    minHeight: 112,
-    padding: 18,
-    gap: 8,
+    minHeight: 96,
+    padding: 16,
+    gap: 6,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: amberCellar.radii.md,
     borderCurve: "continuous",
     borderWidth: 1.5,
     borderStyle: "dashed",
-    borderColor: "#53443899",
-    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderColor: "#e0c29159",
+    backgroundColor: amberCellar.colors.surface,
   },
   uploadBoxSelected: {
     borderColor: "#62d5f066",
     backgroundColor: "#62d5f00d",
   },
-  uploadIconRing: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#d98a3c20",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  uploadIconRingSelected: {
-    backgroundColor: "#62d5f022",
-  },
   uploadTitle: {
     fontFamily: "NaviSansMedium",
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 19,
     color: amberCellar.colors.onSurface,
     textAlign: "center",
   },
-  inquiryMetaCard: {
+  inquiryToolbarRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  inquiryCreateCompact: {
+    minHeight: 40,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: amberCellar.radii.pill,
+    backgroundColor: amberCellar.colors.primaryContainer,
+    borderWidth: 1,
+    borderColor: "#ffb87740",
+  },
+  inquiryCreateCompactLabel: {
+    fontFamily: "NaviSansBold",
+    fontSize: 13,
+    lineHeight: 18,
+    color: amberCellar.colors.onPrimaryContainer,
+  },
+  inquiryThreadCard: {
     padding: 16,
-    gap: 8,
+    gap: 10,
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderWidth: 1,
+    borderColor: "#53443844",
+    borderRadius: amberCellar.radii.lg,
+    borderCurve: "continuous",
+    marginBottom: 12,
+  },
+  inquiryIdChip: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: amberCellar.radii.pill,
+    backgroundColor: amberCellar.colors.surfaceHigh,
+  },
+  inquiryIdChipText: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 11,
+    lineHeight: 15,
+    color: amberCellar.colors.secondary,
+    ...tabularNums,
+  },
+  inquiryThreadTitle: {
+    fontFamily: "NaviSansBold",
+    fontSize: 15.5,
+    lineHeight: 22,
+    color: amberCellar.colors.onSurface,
+  },
+  inquiryMetaCard: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
   messageCard: {
-    padding: 16,
+    padding: 18,
     gap: 12,
     backgroundColor: amberCellar.colors.surfaceLow,
     borderWidth: 1,
@@ -2258,10 +2864,61 @@ const accountStyles = StyleSheet.create({
     backgroundColor: amberCellar.colors.surfaceContainer,
     borderColor: "#62d5f044",
   },
+  adminAvatarRing: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: amberCellar.colors.surface,
+    borderWidth: 1,
+    borderColor: "#53443866",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   authorLabel: {
     fontFamily: "NaviSansBold",
-    fontSize: 13.5,
+    fontSize: 14,
     lineHeight: 20,
     color: amberCellar.colors.onSurface,
+  },
+  detailFooterRow: {
+    flexDirection: "row",
+    gap: 10,
+    paddingTop: 4,
+  },
+  detailFooterSecondaryBtn: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: amberCellar.radii.pill,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#53443855",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+  },
+  detailFooterSecondaryText: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 14,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurface,
+  },
+  detailFooterDangerBtn: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: amberCellar.radii.pill,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderWidth: 1,
+    borderColor: "#ffb4ab4d",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 16,
+  },
+  detailFooterDangerText: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 14,
+    lineHeight: 20,
+    color: amberCellar.colors.error,
   },
 });

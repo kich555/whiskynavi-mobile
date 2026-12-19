@@ -7,9 +7,9 @@ import {
   Text,
   View,
 } from "react-native";
-import { Check, ChevronDown, SlidersHorizontal } from "lucide-react-native";
+import { Check, ChevronDown } from "lucide-react-native";
 import { amberCellar } from "@/constants/amber-cellar";
-import { Sheet } from "@/components/native/ui";
+import { FilterChip, Sheet } from "@/components/native/ui";
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 
 const orderTypes = [
@@ -18,8 +18,8 @@ const orderTypes = [
   ["ticket", "이용권 내역"],
 ] as const;
 const statuses = [
-  [undefined, "전체 상태"],
-  ["WAITING", "주문·결제 대기"],
+  [undefined, "전체"],
+  ["WAITING", "결제 대기"],
   ["PREPARING", "준비 중"],
   ["IN_PROGRESS", "배송·수령 중"],
   ["COMPLETED", "완료"],
@@ -30,6 +30,12 @@ const historyModes = [
   ["exclude", "과거 주문 제외"],
   ["only", "과거 주문만"],
 ] as const;
+
+const compactHistoryLabels: Record<OrderHistoryMode, string> = {
+  all: "과거 포함",
+  exclude: "과거 제외",
+  only: "과거 주문만",
+};
 
 export type OrderType = (typeof orderTypes)[number][0];
 export type OrderStatusGroup = (typeof statuses)[number][0];
@@ -52,93 +58,71 @@ export function OrderFilters({
   onStatusChange: (value: OrderStatusGroup) => void;
   onManualChange: (value: OrderHistoryMode) => void;
 }) {
-  const [open, setOpen] = useState<"status" | "manual">();
-  const statusRef = useRef<ComponentRef<typeof View>>(null);
+  const [open, setOpen] = useState<"manual">();
   const manualRef = useRef<ComponentRef<typeof View>>(null);
   const isTicket = ticketOnly || orderType === "ticket";
-  const statusLabel = statuses.find(([value]) => value === statusGroup)![1];
   const historyLabel = historyModes.find(([value]) => value === manual)![1];
-  const statusActive = Boolean(statusGroup);
+  const compactHistoryLabel = statusGroup
+    ? "과거 제외"
+    : compactHistoryLabels[manual];
   const manualActive = !statusGroup && manual !== "all";
 
   return (
     <View testID="order-filters" style={filters.container}>
       {!ticketOnly ? (
-        <View accessibilityRole="tablist" accessibilityLabel="주문 종류">
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={filters.tabs}
-          >
-            {orderTypes.map(([value, label]) => {
-              const selected = orderType === value;
-              return (
-                <Pressable
-                  key={value}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected }}
-                  aria-selected={selected}
-                  onPress={() => onTypeChange(value)}
-                  style={({ pressed }) => [
-                    filters.pillTab,
-                    selected && filters.pillTabActive,
-                    pressed && filters.pressed,
+        <View
+          accessibilityRole="tablist"
+          accessibilityLabel="주문 종류"
+          style={filters.segmentedTrack}
+        >
+          {orderTypes.map(([value, label]) => {
+            const selected = orderType === value;
+            return (
+              <Pressable
+                key={value}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                aria-selected={selected}
+                onPress={() => onTypeChange(value)}
+                style={({ pressed }) => [
+                  filters.segmentedTab,
+                  selected && filters.segmentedTabActive,
+                  pressed && filters.pressed,
+                ]}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    filters.segmentedTabText,
+                    selected && filters.segmentedTabTextActive,
                   ]}
                 >
-                  <Text
-                    style={[
-                      filters.pillTabText,
-                      selected && filters.pillTabTextActive,
-                    ]}
-                  >
-                    {label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       ) : null}
 
       {!isTicket ? (
-        <View style={filters.toolbar}>
-          <Pressable
-            ref={statusRef}
-            accessibilityRole="button"
-            accessibilityLabel={`주문 상태: ${statusLabel}`}
-            accessibilityState={{ expanded: open === "status" }}
-            onPress={() => setOpen("status")}
-            style={({ pressed }) => [
-              filters.selector,
-              statusActive && filters.selectorActive,
-              pressed && filters.pressed,
-            ]}
+        <View style={filters.filterStrip}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={filters.statusScroll}
+            contentContainerStyle={filters.statusChips}
           >
-            <SlidersHorizontal
-              size={14}
-              color={
-                statusActive
-                  ? amberCellar.colors.primary
-                  : amberCellar.colors.outline
-              }
-              {...decorativeIconAccessibility(Platform.OS)}
-            />
-            <Text
-              numberOfLines={1}
-              style={[filters.value, statusActive && filters.valueActive]}
-            >
-              {statusLabel}
-            </Text>
-            <ChevronDown
-              size={15}
-              color={
-                statusActive
-                  ? amberCellar.colors.primary
-                  : amberCellar.colors.outline
-              }
-              {...decorativeIconAccessibility(Platform.OS)}
-            />
-          </Pressable>
+            {statuses.map(([value, label]) => (
+              <FilterChip
+                key={value ?? "all"}
+                compact
+                label={label}
+                selected={statusGroup === value}
+                onPress={() => onStatusChange(value)}
+              />
+            ))}
+          </ScrollView>
 
           <Pressable
             ref={manualRef}
@@ -156,24 +140,24 @@ export function OrderFilters({
             disabled={Boolean(statusGroup)}
             onPress={() => setOpen("manual")}
             style={({ pressed }) => [
-              filters.selector,
-              manualActive && filters.selectorActive,
-              statusGroup && filters.selectorDisabled,
+              filters.historyPill,
+              manualActive && filters.historyPillActive,
+              statusGroup && filters.historyPillDisabled,
               pressed && filters.pressed,
             ]}
           >
             <Text
               numberOfLines={1}
               style={[
-                filters.value,
-                manualActive && filters.valueActive,
+                filters.historyText,
+                manualActive && filters.historyTextActive,
                 statusGroup && filters.disabled,
               ]}
             >
-              {statusGroup ? "과거 주문 제외" : historyLabel}
+              {compactHistoryLabel}
             </Text>
             <ChevronDown
-              size={15}
+              size={14}
               color={
                 manualActive
                   ? amberCellar.colors.primary
@@ -184,58 +168,6 @@ export function OrderFilters({
           </Pressable>
         </View>
       ) : null}
-
-      <Sheet
-        visible={open === "status"}
-        title="주문 상태"
-        returnFocusRef={statusRef}
-        onDismiss={() => setOpen(undefined)}
-      >
-        <View style={filters.sheetList}>
-          {statuses.map(([value, label]) => {
-            const checked = statusGroup === value;
-            return (
-              <Pressable
-                key={value ?? "all"}
-                accessibilityRole="radio"
-                accessibilityLabel={label}
-                accessibilityState={{ checked }}
-                aria-checked={checked}
-                onPress={() => {
-                  onStatusChange(value);
-                  setOpen(undefined);
-                }}
-                style={({ pressed }) => [
-                  filters.option,
-                  checked && filters.optionActive,
-                  pressed && filters.pressed,
-                ]}
-              >
-                <Text
-                  style={[
-                    filters.optionText,
-                    checked && filters.optionTextActive,
-                  ]}
-                >
-                  {label}
-                </Text>
-                {checked ? (
-                  <Check
-                    size={18}
-                    color={amberCellar.colors.primary}
-                    {...decorativeIconAccessibility(Platform.OS)}
-                  />
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
-        <View style={filters.sheetNote}>
-          <Text style={filters.sheetNoteText}>
-            진행 상태를 선택하면 과거에 별도로 등록된 주문은 제외됩니다.
-          </Text>
-        </View>
-      </Sheet>
 
       <Sheet
         visible={open === "manual"}
@@ -282,6 +214,12 @@ export function OrderFilters({
             );
           })}
         </View>
+        <View style={filters.sheetNote}>
+          <Text style={filters.sheetNoteText}>
+            진행 상태를 선택하면 과거에 별도로 등록된 주문은 자동으로
+            제외됩니다.
+          </Text>
+        </View>
       </Sheet>
     </View>
   );
@@ -291,49 +229,61 @@ const filters = StyleSheet.create({
   container: {
     gap: 10,
   },
-  tabs: {
+  segmentedTrack: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    paddingVertical: 2,
-  },
-  pillTab: {
-    minHeight: 44,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: amberCellar.radii.pill,
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderRadius: amberCellar.radii.md,
     borderCurve: "continuous",
-    backgroundColor: amberCellar.colors.surfaceContainer,
     borderWidth: 1,
-    borderColor: amberCellar.colors.hairline,
+    borderColor: "#53443840",
+    padding: 4,
+    gap: 4,
+  },
+  segmentedTab: {
+    flex: 1,
+    minHeight: 38,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    borderRadius: amberCellar.radii.sm,
+    borderCurve: "continuous",
     justifyContent: "center",
     alignItems: "center",
   },
-  pillTabActive: {
+  segmentedTabActive: {
     backgroundColor: amberCellar.colors.primaryContainer,
-    borderColor: "#ffb87744",
   },
-  pillTabText: {
+  segmentedTabText: {
     fontFamily: amberCellar.fonts.medium,
     fontSize: 13,
     lineHeight: 18,
     color: amberCellar.colors.onSurfaceVariant,
   },
-  pillTabTextActive: {
+  segmentedTabTextActive: {
     fontFamily: amberCellar.fonts.bold,
     color: amberCellar.colors.onPrimaryContainer,
   },
-  toolbar: {
+  filterStrip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
-  selector: {
+  statusScroll: {
     flex: 1,
     minWidth: 0,
-    minHeight: 44,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+  },
+  statusChips: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 2,
+  },
+  historyPill: {
+    flexShrink: 0,
+    minHeight: 36,
+    paddingVertical: 7,
+    paddingLeft: 11,
+    paddingRight: 9,
     borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
     backgroundColor: amberCellar.colors.surfaceContainer,
@@ -342,23 +292,22 @@ const filters = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: 4,
   },
-  selectorActive: {
+  historyPillActive: {
     backgroundColor: "#d98a3c20",
     borderColor: "#d98a3c70",
   },
-  selectorDisabled: {
-    opacity: 0.55,
+  historyPillDisabled: {
+    opacity: 0.5,
   },
-  value: {
-    flexShrink: 1,
+  historyText: {
     fontFamily: amberCellar.fonts.medium,
-    fontSize: 13,
-    lineHeight: 18,
-    color: amberCellar.colors.onSurface,
+    fontSize: 12,
+    lineHeight: 16,
+    color: amberCellar.colors.onSurfaceVariant,
   },
-  valueActive: {
+  historyTextActive: {
     fontFamily: amberCellar.fonts.bold,
     color: amberCellar.colors.primary,
   },

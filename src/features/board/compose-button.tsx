@@ -45,7 +45,7 @@ export function ComposeButton({
         />
         <Pencil
           {...decorativeIconAccessibility(Platform.OS)}
-          size={18}
+          size={16}
           strokeWidth={2.2}
           color={amberCellar.colors.onPrimaryContainer}
           pointerEvents="none"
@@ -65,10 +65,10 @@ export function ComposeButton({
 const s = StyleSheet.create({
   button: {
     position: "absolute",
-    bottom: 24,
+    bottom: 20,
     right: 16,
-    height: 52,
-    paddingHorizontal: 18,
+    height: 46,
+    paddingHorizontal: 16,
     borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
     backgroundColor: amberCellar.colors.primaryContainer,
@@ -77,14 +77,14 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 6,
     overflow: "hidden",
-    boxShadow: "0 12px 28px rgba(0, 0, 0, 0.5)",
+    boxShadow: "0 10px 24px rgba(0, 0, 0, 0.48)",
   },
   label: {
     fontFamily: amberCellar.fonts.bold,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     color: amberCellar.colors.onPrimaryContainer,
   },
 });

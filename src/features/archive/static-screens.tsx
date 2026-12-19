@@ -1,7 +1,6 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, useLocalSearchParams, type Href } from "expo-router";
-import { ArrowRight } from "lucide-react-native";
 import {
   Pressable,
   StyleSheet,
@@ -69,160 +68,166 @@ const houseBrands = [
 ];
 
 export function AboutScreen() {
-  const { height } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
+  const isSingleColumn = fontScale > 1.3;
   const philosophy = [
     {
       index: "01",
       title: "DISCOVER",
       body: about[4],
-      image: require("../../../assets/brand/about/bg-barrel.png"),
     },
     {
       index: "02",
       title: "TASTE",
       body: about[6],
-      image: require("../../../assets/brand/about/bg-glass.png"),
     },
     {
       index: "03",
       title: "NAVIGATE",
       body: about[8],
-      image: require("../../../assets/brand/about/bg-compass.png"),
     },
   ];
   const services = [
     {
-      title: "SPIRIT SOURCING",
+      title: "SPIRIT\nSOURCING",
+      summary: "원액 선별 및 소싱",
       body: about[11],
-      image: require("../../../assets/brand/about/spirit-sourcing.png"),
     },
     {
-      title: "CASK CURATION",
+      title: "CASK\nCURATION",
+      summary: "최적 캐스크 엄선 및 숙성 관리",
       body: about[13],
-      image: require("../../../assets/brand/about/cask-curation.png"),
     },
     {
       title: "IMPORT",
+      summary: "해외 브랜드 공식 수입 및 유통",
       body: about[15],
-      image: require("../../../assets/brand/about/cask-import.png"),
     },
     {
       title: "OEM",
+      summary: "맞춤형 위스키 제조 솔루션",
       body: about[17],
-      image: require("../../../assets/brand/about/cask-oem.png"),
     },
   ];
+  const serviceRows = isSingleColumn
+    ? services.map((service) => [service])
+    : [services.slice(0, 2), services.slice(2, 4)];
   return (
     <Screen contentStyle={{ padding: 0, gap: 0 }}>
-      <View
-        style={{
-          minHeight: Math.min(height - 128, 560),
-          justifyContent: "center",
-          alignItems: "center",
-          paddingHorizontal: 24,
-          paddingVertical: 48,
-          gap: 18,
-          backgroundColor: amberCellar.colors.surfaceLowest,
-          borderBottomWidth: 1,
-          borderBottomColor: "#53443838",
-          overflow: "hidden",
-        }}
-      >
-        <LinearGradient
-          pointerEvents="none"
-          colors={["#1c1b1b", "#131313", "#0e0e0e"]}
-          style={StyleSheet.absoluteFill}
-        />
-        <EditorialEyebrow>ABOUT WHISKYNAVI</EditorialEyebrow>
-        <Image
-          source={require("../../../assets/brand/about/mobile-logo.png")}
-          contentFit="contain"
-          style={{ width: 156, height: 196, marginVertical: 4 }}
-        />
-        <Text
-          accessibilityRole="header"
+      <View style={{ overflow: "hidden" }}>
+        <View style={{ height: 268, width: "100%", position: "relative" }}>
+          <Image
+            source={require("../../../assets/brand/about/bg-barrel.png")}
+            contentFit="cover"
+            style={[StyleSheet.absoluteFill, { opacity: 0.7 }]}
+          />
+          <LinearGradient
+            pointerEvents="none"
+            colors={["#13131340", "#131313a6", "#131313"]}
+            locations={[0, 0.58, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: 24,
+              right: 20,
+              opacity: 0.85,
+            }}
+          >
+            <Image
+              source={require("../../../assets/brand/about/mobile-logo.png")}
+              contentFit="contain"
+              style={{ width: 84, height: 106 }}
+            />
+          </View>
+        </View>
+        <View
           style={{
-            fontFamily: "NaviSansBold",
-            fontSize: 18,
-            lineHeight: 28,
-            color: amberCellar.colors.onSurface,
-            textAlign: "center",
+            marginTop: -116,
+            paddingHorizontal: 16,
+            paddingBottom: 24,
+            gap: 10,
           }}
         >
-          {about[0]}
-        </Text>
-        <View style={{ gap: 10, maxWidth: 460 }}>
-          {about.slice(1, 3).map((text) => (
-            <Text
-              key={text}
-              style={{
-                fontFamily: "NaviSans",
-                fontSize: 14,
-                lineHeight: 23,
-                color: amberCellar.colors.onSurfaceVariant,
-                textAlign: "center",
-              }}
-            >
-              {text}
-            </Text>
-          ))}
+          <EditorialEyebrow>EST. 2020 · INDEPENDENT BOTTLER</EditorialEyebrow>
+          <Text
+            accessibilityRole="header"
+            style={{
+              fontFamily: "NaviSansBold",
+              fontSize: 23,
+              lineHeight: 32,
+              color: amberCellar.colors.onSurface,
+            }}
+          >
+            {about[0]}
+          </Text>
+          <View style={{ gap: 8 }}>
+            {about.slice(1, 3).map((text) => (
+              <Text
+                key={text}
+                style={{
+                  fontFamily: "NaviSans",
+                  fontSize: 14,
+                  lineHeight: 22,
+                  color: amberCellar.colors.onSurfaceVariant,
+                }}
+              >
+                {text}
+              </Text>
+            ))}
+          </View>
         </View>
       </View>
 
-      <View style={{ padding: 16, paddingTop: 28, gap: 28 }}>
-        <View style={{ gap: 14 }}>
-          <View style={{ gap: 4, paddingHorizontal: 4 }}>
-            <EditorialEyebrow>OUR PHILOSOPHY</EditorialEyebrow>
-            <Heading>위스키내비의 항해 철학</Heading>
-          </View>
+      <View style={{ paddingHorizontal: 16, paddingBottom: 32, gap: 28 }}>
+        <View style={{ gap: 12 }}>
           {philosophy.map((item) => (
             <SurfaceCard
               key={item.title}
               style={{
-                minHeight: 220,
-                justifyContent: "flex-end",
-                padding: 22,
-                gap: 10,
+                padding: 18,
+                gap: 8,
+                borderColor: "#5344384d",
               }}
             >
-              <Image
-                source={item.image}
-                contentFit="cover"
-                style={[StyleSheet.absoluteFill, { opacity: 0.3 }]}
-              />
-              <LinearGradient
-                pointerEvents="none"
-                colors={["#13131366", "#1c1b1bd9", "#131313f2"]}
-                style={StyleSheet.absoluteFill}
-              />
-              <Text
+              <View
                 style={{
-                  fontFamily: amberCellar.fonts.mono,
-                  fontSize: 11,
-                  letterSpacing: 1.8,
-                  color: amberCellar.colors.secondary,
-                  ...tabularNums,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
                 }}
               >
-                {item.index} · PHILOSOPHY
-              </Text>
-              <Text
-                style={{
-                  fontFamily: amberCellar.fonts.display,
-                  fontSize: 28,
-                  lineHeight: 34,
-                  fontWeight: "700",
-                  letterSpacing: 0.8,
-                  color: amberCellar.colors.onSurface,
-                }}
-              >
-                {item.title}
-              </Text>
+                <Text
+                  style={{
+                    fontFamily: amberCellar.fonts.display,
+                    fontSize: 18,
+                    lineHeight: 24,
+                    fontWeight: "700",
+                    letterSpacing: 1.4,
+                    color: amberCellar.colors.secondary,
+                  }}
+                >
+                  {item.title}
+                </Text>
+                <Text
+                  style={{
+                    fontFamily: amberCellar.fonts.mono,
+                    fontSize: 12,
+                    color: amberCellar.colors.outline,
+                    ...tabularNums,
+                  }}
+                >
+                  {item.index}
+                </Text>
+              </View>
               <Text
                 style={{
                   fontFamily: "NaviSans",
-                  fontSize: 14,
-                  lineHeight: 23,
+                  fontSize: 13.5,
+                  lineHeight: 22,
                   color: amberCellar.colors.onSurfaceVariant,
                 }}
               >
@@ -233,71 +238,107 @@ export function AboutScreen() {
         </View>
 
         <View style={{ gap: 14 }}>
-          <View style={{ gap: 4, paddingHorizontal: 4 }}>
-            <EditorialEyebrow>WHAT WE DO</EditorialEyebrow>
-            <Heading>WHAT WE DO</Heading>
-          </View>
-          {services.map((item) => (
-            <SurfaceCard key={item.title}>
-              <Image
-                source={item.image}
-                contentFit="cover"
-                style={{ width: "100%", aspectRatio: 1.6 }}
-              />
-              <View style={{ padding: 18, gap: 8 }}>
-                <Text
-                  style={{
-                    fontFamily: amberCellar.fonts.display,
-                    fontSize: 18,
-                    lineHeight: 24,
-                    fontWeight: "700",
-                    letterSpacing: 0.6,
-                    color: amberCellar.colors.onSurface,
-                  }}
-                >
-                  {item.title}
-                </Text>
-                <Text
-                  style={{
-                    fontFamily: "NaviSans",
-                    fontSize: 13.5,
-                    lineHeight: 22,
-                    color: amberCellar.colors.onSurfaceVariant,
-                  }}
-                >
-                  {item.body}
-                </Text>
+          <Text
+            accessibilityRole="header"
+            style={{
+              fontFamily: amberCellar.fonts.display,
+              fontSize: 17,
+              lineHeight: 24,
+              fontWeight: "700",
+              letterSpacing: 2.2,
+              color: amberCellar.colors.secondary,
+              paddingHorizontal: 2,
+            }}
+          >
+            WHAT WE DO
+          </Text>
+          <View style={{ gap: 12 }}>
+            {serviceRows.map((row, rowIndex) => (
+              <View
+                key={row[0]?.title ?? rowIndex}
+                style={{ flexDirection: "row", gap: 12 }}
+              >
+                {row.map((item) => (
+                  <SurfaceCard
+                    key={item.title}
+                    style={{
+                      flex: 1,
+                      padding: 16,
+                      minHeight: 148,
+                      justifyContent: "space-between",
+                      gap: 12,
+                      borderColor: "#5344384d",
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: amberCellar.fonts.display,
+                        fontSize: 14,
+                        lineHeight: 19,
+                        fontWeight: "700",
+                        letterSpacing: 1.1,
+                        color: amberCellar.colors.secondary,
+                      }}
+                    >
+                      {item.title}
+                    </Text>
+                    <View style={{ gap: 4 }}>
+                      <Text
+                        style={{
+                          fontFamily: "NaviSansMedium",
+                          fontSize: 12.5,
+                          lineHeight: 18,
+                          color: amberCellar.colors.onSurface,
+                        }}
+                      >
+                        {item.summary}
+                      </Text>
+                      <Text
+                        numberOfLines={3}
+                        style={{
+                          fontFamily: "NaviSans",
+                          fontSize: 11.5,
+                          lineHeight: 17,
+                          color: amberCellar.colors.outline,
+                        }}
+                      >
+                        {item.body}
+                      </Text>
+                    </View>
+                  </SurfaceCard>
+                ))}
               </View>
-            </SurfaceCard>
-          ))}
+            ))}
+          </View>
         </View>
 
-        <View style={{ gap: 14 }}>
-          <View style={{ gap: 4, paddingHorizontal: 4 }}>
+        <View style={{ gap: 12 }}>
+          <View style={{ gap: 4, paddingHorizontal: 2 }}>
             <EditorialEyebrow>HOUSE BRANDS</EditorialEyebrow>
             <Heading>하우스 브랜드</Heading>
           </View>
-          <View style={{ gap: 12 }}>
+          <View style={{ gap: 10 }}>
             {houseBrands.map((brand) => (
               <SurfaceCard
                 key={brand.name}
                 style={{
-                  padding: 16,
+                  padding: 14,
                   flexDirection: "row",
                   alignItems: "center",
                   gap: 14,
+                  borderColor: "#5344384d",
                 }}
               >
                 <View
                   style={{
-                    width: 60,
-                    height: 60,
+                    width: 54,
+                    height: 54,
                     borderRadius: 14,
                     borderCurve: "continuous",
                     backgroundColor: amberCellar.colors.surfaceContainer,
                     borderWidth: 1,
                     borderColor: "#53443844",
-                    padding: 8,
+                    padding: 7,
                     alignItems: "center",
                     justifyContent: "center",
                   }}
@@ -308,15 +349,15 @@ export function AboutScreen() {
                     style={{ width: "100%", height: "100%" }}
                   />
                 </View>
-                <View style={{ flex: 1, gap: 4 }}>
+                <View style={{ flex: 1, gap: 3 }}>
                   <EditorialEyebrow color={amberCellar.colors.secondary}>
                     {brand.en}
                   </EditorialEyebrow>
                   <Text
                     style={{
                       fontFamily: "NaviSansBold",
-                      fontSize: 15,
-                      lineHeight: 21,
+                      fontSize: 14.5,
+                      lineHeight: 20,
                       color: amberCellar.colors.onSurface,
                     }}
                   >
@@ -326,7 +367,7 @@ export function AboutScreen() {
                     style={{
                       fontFamily: "NaviSans",
                       fontSize: 12.5,
-                      lineHeight: 19,
+                      lineHeight: 18,
                       color: amberCellar.colors.onSurfaceVariant,
                     }}
                   >
@@ -336,56 +377,9 @@ export function AboutScreen() {
               </SurfaceCard>
             ))}
           </View>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            {[
-              { href: "/brand", label: "브랜드 알아보기" },
-              { href: "/archive", label: "발매 위스키 둘러보기" },
-            ].map((cta) => (
-              <Link key={cta.href} href={cta.href as Href} asChild>
-                <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel={cta.label}
-                  style={({ pressed }) => ({
-                    flex: 1,
-                    minHeight: 48,
-                    paddingHorizontal: 14,
-                    paddingVertical: 12,
-                    borderRadius: amberCellar.radii.pill,
-                    backgroundColor: pressed
-                      ? amberCellar.colors.surfaceHigh
-                      : amberCellar.colors.surfaceContainer,
-                    borderWidth: 1,
-                    borderColor: amberCellar.colors.subtleBorder,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: 6,
-                    opacity: pressed ? 0.85 : 1,
-                  })}
-                >
-                  <Text
-                    style={{
-                      fontFamily: "NaviSansMedium",
-                      fontSize: 13,
-                      color: amberCellar.colors.onSurface,
-                    }}
-                  >
-                    {cta.label}
-                  </Text>
-                  <View
-                    accessibilityElementsHidden
-                    importantForAccessibility="no-hide-descendants"
-                    aria-hidden
-                  >
-                    <ArrowRight size={14} color={amberCellar.colors.primary} />
-                  </View>
-                </Pressable>
-              </Link>
-            ))}
-          </View>
         </View>
 
-        <SurfaceCard style={{ padding: 20, gap: 14 }}>
+        <SurfaceCard style={{ padding: 18, gap: 12, borderColor: "#5344384d" }}>
           <View style={{ gap: 4 }}>
             <EditorialEyebrow>CONTACT & BUSINESS</EditorialEyebrow>
             <Heading>회사 및 문의 정보</Heading>
@@ -435,6 +429,65 @@ export function AboutScreen() {
             ))}
           </View>
         </SurfaceCard>
+
+        <View style={{ gap: 10, paddingTop: 4 }}>
+          <Link href={"/archive" as Href} asChild>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel="발매 위스키 둘러보기"
+              style={({ pressed }) => ({
+                minHeight: 52,
+                paddingHorizontal: 24,
+                paddingVertical: 14,
+                borderRadius: amberCellar.radii.pill,
+                backgroundColor: amberCellar.colors.primaryContainer,
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: pressed ? 0.86 : 1,
+              })}
+            >
+              <Text
+                style={{
+                  fontFamily: "NaviSansBold",
+                  fontSize: 14.5,
+                  color: amberCellar.colors.onPrimaryContainer,
+                }}
+              >
+                발매 위스키 둘러보기
+              </Text>
+            </Pressable>
+          </Link>
+          <Link href={"/brand" as Href} asChild>
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel="브랜드 알아보기"
+              style={({ pressed }) => ({
+                minHeight: 52,
+                paddingHorizontal: 24,
+                paddingVertical: 14,
+                borderRadius: amberCellar.radii.pill,
+                backgroundColor: pressed
+                  ? amberCellar.colors.surfaceHigh
+                  : amberCellar.colors.surfaceContainer,
+                borderWidth: 1,
+                borderColor: "#5344384d",
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: pressed ? 0.86 : 1,
+              })}
+            >
+              <Text
+                style={{
+                  fontFamily: "NaviSansBold",
+                  fontSize: 14.5,
+                  color: amberCellar.colors.onSurface,
+                }}
+              >
+                브랜드 알아보기
+              </Text>
+            </Pressable>
+          </Link>
+        </View>
       </View>
     </Screen>
   );

@@ -53,9 +53,9 @@ function Carousel({
   const [expanded, setExpanded] = useState<string>();
   const viewportWidth = measuredWidth || windowWidth;
   const baseWidth = Math.min(240, viewportWidth * 0.62);
-  const stageWidth = Math.max(1, viewportWidth - 72);
+  const stageWidth = Math.max(1, viewportWidth - 32);
   const extraHeight = Math.max(0, fontScale - 1) * 100;
-  const stageHeight = Math.ceil(baseWidth * 1.25) + 24 + extraHeight;
+  const stageHeight = Math.ceil(baseWidth * 1.25) + 20 + extraHeight;
   const choose = useCallback(
     (next: number) => {
       setIndex(((next % bottles.length) + bottles.length) % bottles.length);
@@ -89,7 +89,7 @@ function Carousel({
       <GestureHandlerRootView
         style={{
           height: stageHeight,
-          marginHorizontal: 36,
+          marginHorizontal: 16,
           overflow: "hidden",
         }}
       >
@@ -146,13 +146,13 @@ function Carousel({
             >
               <View
                 style={{
-                  width: index === item ? 24 : 6,
-                  height: 5,
+                  width: index === item ? 20 : 6,
+                  height: 6,
                   borderRadius: amberCellar.radii.pill,
                   backgroundColor:
                     index === item
                       ? amberCellar.colors.primaryContainer
-                      : "#a08d7e66",
+                      : "#53443899",
                 }}
               />
             </Pressable>
@@ -239,18 +239,8 @@ function CarouselCard({
       }
       contentFit="contain"
       contentPosition="center"
-      style={StyleSheet.absoluteFill}
+      style={s.pictureImage}
     />
-  );
-  const copy = (
-    <>
-      <Text numberOfLines={1} style={s.badge}>
-        {bottle.series}
-      </Text>
-      <Text numberOfLines={2} style={s.name}>
-        {bottle.name}
-      </Text>
-    </>
   );
   return (
     <Animated.View
@@ -264,18 +254,23 @@ function CarouselCard({
       style={[
         s.card,
         {
-          borderColor: center ? "#d98a3c66" : "#53443844",
-          backgroundColor: center
-            ? amberCellar.colors.surfaceLow
-            : amberCellar.colors.surfaceContainer,
-          padding: center ? 16 : Math.abs(position.relative) === 1 ? 14 : 10,
+          borderColor: center ? "#53443866" : "#53443833",
+          backgroundColor: amberCellar.colors.surfaceContainer,
+          padding: center ? 14 : Math.abs(position.relative) === 1 ? 12 : 10,
           boxShadow: center
-            ? "0px 12px 32px rgba(0, 0, 0, 0.55)"
+            ? "0px 14px 36px rgba(0, 0, 0, 0.55)"
             : "0px 6px 20px rgba(0, 0, 0, 0.35)",
         },
         animatedStyle,
       ]}
     >
+      {bottle.series ? (
+        <View style={s.badgeWrap}>
+          <Text numberOfLines={1} style={s.badge}>
+            {bottle.series}
+          </Text>
+        </View>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${bottle.name ?? "제품"} 이미지 확대`}
@@ -294,9 +289,11 @@ function CarouselCard({
           accessible={center}
           aria-hidden={!center}
           disabled={!center}
-          style={{ minHeight: 44 }}
+          style={s.titleLink}
         >
-          {copy}
+          <Text numberOfLines={2} style={s.name}>
+            {bottle.name}
+          </Text>
         </Pressable>
       </Link>
       <Pressable
@@ -324,34 +321,48 @@ const s = StyleSheet.create({
     borderRadius: amberCellar.radii.lg,
     borderCurve: "continuous",
     overflow: "hidden",
+    justifyContent: "space-between",
+  },
+  badgeWrap: {
+    alignSelf: "flex-start",
+    maxWidth: "100%",
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: amberCellar.radii.pill,
+    backgroundColor: "#e0c29124",
+    borderWidth: 1,
+    borderColor: "#e0c2914d",
+  },
+  badge: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 10.5,
+    lineHeight: 14,
+    color: amberCellar.colors.secondary,
   },
   picture: {
     flex: 1,
     minHeight: 0,
-    marginBottom: 10,
-    backgroundColor: amberCellar.colors.surfaceContainer,
+    marginVertical: 10,
+    padding: 8,
+    backgroundColor: amberCellar.colors.surfaceLow,
     borderRadius: 12,
     borderCurve: "continuous",
     overflow: "hidden",
   },
-  badge: {
-    alignSelf: "flex-start",
-    maxWidth: "100%",
-    fontFamily: "NaviSansBold",
-    fontSize: 10.5,
-    lineHeight: 14,
-    color: amberCellar.colors.onSecondary,
-    backgroundColor: "#e0c291eb",
-    borderRadius: amberCellar.radii.pill,
-    overflow: "hidden",
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    marginBottom: 6,
+  pictureImage: {
+    width: "100%",
+    height: "100%",
+  },
+  titleLink: {
+    minHeight: 38,
+    justifyContent: "center",
+    alignItems: "center",
   },
   name: {
     fontFamily: "NaviSansBold",
     fontSize: 13.5,
-    lineHeight: 19,
+    lineHeight: 18,
+    textAlign: "center",
     color: amberCellar.colors.onSurface,
   },
 });

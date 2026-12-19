@@ -21,7 +21,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react-native";
 import { useQuery } from "@tanstack/react-query";
-import { useLocalSearchParams } from "expo-router";
+import { Link, router, useLocalSearchParams, type Href } from "expo-router";
 import { useRef, useState } from "react";
 import { Image } from "expo-image";
 import { BottleCard, ChevronDown } from "@/components/native/brand";
@@ -46,13 +46,11 @@ import {
 } from "@/apis/generated/api";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import {
-  Badge,
   ChoiceRow,
   EditorialEyebrow,
   FilterChip,
   Action,
   Field,
-  Heading,
   Label,
   Loading,
   Message,
@@ -878,23 +876,25 @@ export function BottleScreen() {
   const specMetrics = bottle
     ? [
         { label: "증류소", value: bottle.distillery || "-", mono: false },
+        { label: "몰트 타입", value: bottle.maltType || "-", mono: false },
         {
-          label: "도수(ABV)",
+          label: "도수",
           value: bottle.abv == null ? "-" : `${bottle.abv}%`,
           mono: true,
         },
+        {
+          label: "용량",
+          value: bottle.capacity == null ? "-" : `${bottle.capacity}ml`,
+          mono: true,
+        },
+        { label: "캐스크", value: bottle.caskType || "-", mono: false },
+        { label: "캐스크 No.", value: bottle.caskNumber || "-", mono: true },
         {
           label: "증류일",
           value: bottle.distillationDate || "-",
           mono: true,
         },
         { label: "병입일", value: bottle.bottledDate || "-", mono: true },
-        { label: "캐스크", value: bottle.caskType || "-", mono: false },
-        {
-          label: "용량",
-          value: bottle.capacity == null ? "-" : `${bottle.capacity}ml`,
-          mono: true,
-        },
       ]
     : [];
   const isSingleColumn = fontScale > 1.3;
@@ -903,18 +903,27 @@ export function BottleScreen() {
     : Array.from({ length: Math.ceil(specMetrics.length / 2) }, (_, idx) =>
         specMetrics.slice(idx * 2, idx * 2 + 2),
       );
+  const brandLine = bottle
+    ? [bottle.company, bottle.brand]
+        .filter((v, i, arr) => Boolean(v) && arr.indexOf(v) === i)
+        .join(" · ")
+    : "";
+  const quickSummary = bottle
+    ? [
+        bottle.distillery ? bottle.distillery.toUpperCase() : null,
+        bottle.abv != null ? `${bottle.abv}%` : null,
+        bottle.capacity != null ? `${bottle.capacity}ml` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
   const hasB2bPricing =
     bottle != null &&
     (bottle.supplyPrice != null || bottle.consumerPrice != null);
-  const extraRows = bottle
-    ? ([
-        ["브랜드", bottle.brand],
-        ["몰트 타입", bottle.maltType],
-        ["캐스크 No.", bottle.caskNumber],
-      ] as const)
-    : [];
+  const hasBothPrices =
+    bottle?.supplyPrice != null && bottle?.consumerPrice != null;
   return (
-    <Screen>
+    <Screen contentStyle={{ paddingTop: 10, gap: 18 }}>
       <Message
         error={!valid ? "보틀 번호가 올바르지 않습니다." : query.error}
       />
@@ -924,38 +933,134 @@ export function BottleScreen() {
           <ArchiveImageCarousel
             images={[bottle.imgUrl, ...(bottle.imageUrls ?? [])]}
             label={bottle.name ?? "위스키"}
+            badge={bottle.series}
             onImagePress={setExpandedImage}
           />
-          <View style={{ gap: 10, paddingHorizontal: 2 }}>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 8,
-              }}
-            >
-              {bottle.series ? (
-                <Badge label={bottle.series} tone="secondary" />
-              ) : null}
-              {bottle.brand ? (
-                <EditorialEyebrow color={amberCellar.colors.primary}>
-                  {bottle.brand}
-                </EditorialEyebrow>
-              ) : null}
-            </View>
+          <View style={{ gap: 6, paddingHorizontal: 2 }}>
+            {brandLine ? (
+              <Text
+                style={{
+                  fontFamily: "NaviSansMedium",
+                  fontSize: 12.5,
+                  lineHeight: 18,
+                  color: amberCellar.colors.secondary,
+                }}
+              >
+                {brandLine}
+              </Text>
+            ) : null}
             <Text
               accessibilityRole="header"
               style={{
                 fontFamily: "NaviSansBold",
-                fontSize: 22,
-                lineHeight: 30,
+                fontSize: 20,
+                lineHeight: 28,
                 color: amberCellar.colors.onSurface,
               }}
             >
               {bottle.name}
             </Text>
+            {quickSummary ? (
+              <Text
+                style={{
+                  fontFamily: amberCellar.fonts.mono,
+                  fontSize: 12,
+                  lineHeight: 18,
+                  letterSpacing: 0.4,
+                  color: amberCellar.colors.onSurfaceVariant,
+                  marginTop: 2,
+                  ...tabularNums,
+                }}
+              >
+                {quickSummary}
+              </Text>
+            ) : null}
           </View>
+          {hasB2bPricing ? (
+            <SurfaceCard
+              style={{
+                padding: 16,
+                flexDirection: isSingleColumn ? "column" : "row",
+                alignItems: isSingleColumn ? "stretch" : "center",
+                gap: isSingleColumn ? 12 : 0,
+              }}
+            >
+              {bottle.supplyPrice != null ? (
+                <View
+                  style={{
+                    flex: hasBothPrices && !isSingleColumn ? 1 : undefined,
+                    paddingRight: hasBothPrices && !isSingleColumn ? 16 : 0,
+                    gap: 4,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontFamily: "NaviSansMedium",
+                      fontSize: 12,
+                      color: amberCellar.colors.onSurfaceVariant,
+                    }}
+                  >
+                    공급가
+                  </Text>
+                  <Text
+                    selectable
+                    style={{
+                      fontFamily: amberCellar.fonts.mono,
+                      fontSize: 16,
+                      fontWeight: "600",
+                      color: amberCellar.colors.onSurfaceVariant,
+                      ...tabularNums,
+                    }}
+                  >
+                    {money(bottle.supplyPrice)}
+                  </Text>
+                </View>
+              ) : null}
+              {hasBothPrices && !isSingleColumn ? (
+                <View
+                  style={{
+                    width: 1,
+                    alignSelf: "stretch",
+                    backgroundColor: "#53443866",
+                  }}
+                />
+              ) : null}
+              {bottle.consumerPrice != null ? (
+                <View
+                  style={{
+                    flex: hasBothPrices && !isSingleColumn ? 1 : undefined,
+                    paddingLeft: hasBothPrices && !isSingleColumn ? 16 : 0,
+                    paddingTop: hasBothPrices && isSingleColumn ? 12 : 0,
+                    borderTopWidth: hasBothPrices && isSingleColumn ? 1 : 0,
+                    borderTopColor: "#53443844",
+                    gap: 4,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontFamily: "NaviSansMedium",
+                      fontSize: 12,
+                      color: amberCellar.colors.onSurfaceVariant,
+                    }}
+                  >
+                    권장소매가
+                  </Text>
+                  <Text
+                    selectable
+                    style={{
+                      fontFamily: amberCellar.fonts.mono,
+                      fontSize: 18,
+                      fontWeight: "700",
+                      color: amberCellar.colors.primary,
+                      ...tabularNums,
+                    }}
+                  >
+                    {money(bottle.consumerPrice)}
+                  </Text>
+                </View>
+              ) : null}
+            </SurfaceCard>
+          ) : null}
           <View style={{ gap: 10 }}>
             {specRows.map((row, rowIndex) => (
               <View
@@ -969,27 +1074,28 @@ export function BottleScreen() {
                       flex: 1,
                       paddingHorizontal: 14,
                       paddingVertical: 13,
-                      gap: 5,
+                      gap: 4,
                     }}
                   >
                     <Text
                       style={{
                         fontFamily: "NaviSansMedium",
-                        fontSize: 11,
-                        lineHeight: 15,
-                        color: amberCellar.colors.outline,
+                        fontSize: 11.5,
+                        lineHeight: 16,
+                        color: amberCellar.colors.onSurfaceVariant,
                       }}
                     >
                       {metric.label}
                     </Text>
                     <Text
                       selectable
+                      numberOfLines={2}
                       style={{
                         fontFamily: metric.mono
                           ? amberCellar.fonts.mono
                           : "NaviSansBold",
-                        fontSize: 14,
-                        lineHeight: 20,
+                        fontSize: 13.5,
+                        lineHeight: 19,
                         fontWeight: "600",
                         color: amberCellar.colors.onSurface,
                         ...tabularNums,
@@ -1002,129 +1108,56 @@ export function BottleScreen() {
               </View>
             ))}
           </View>
-          {hasB2bPricing ? (
-            <SurfaceCard style={{ padding: 16, gap: 12 }}>
-              <EditorialEyebrow>PRICING</EditorialEyebrow>
-              <View style={{ gap: 10 }}>
-                {bottle.supplyPrice != null ? (
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 12,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontFamily: "NaviSansMedium",
-                        fontSize: 13,
-                        color: amberCellar.colors.onSurfaceVariant,
-                      }}
-                    >
-                      공급가
-                    </Text>
-                    <Text
-                      selectable
-                      style={{
-                        fontFamily: amberCellar.fonts.mono,
-                        fontSize: 15,
-                        fontWeight: "700",
-                        color: amberCellar.colors.primary,
-                        ...tabularNums,
-                      }}
-                    >
-                      {money(bottle.supplyPrice)}
-                    </Text>
-                  </View>
-                ) : null}
-                {bottle.consumerPrice != null ? (
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 12,
-                      paddingTop: bottle.supplyPrice != null ? 10 : 0,
-                      borderTopWidth: bottle.supplyPrice != null ? 1 : 0,
-                      borderTopColor: "#53443838",
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontFamily: "NaviSansMedium",
-                        fontSize: 13,
-                        color: amberCellar.colors.onSurfaceVariant,
-                      }}
-                    >
-                      권장소매가
-                    </Text>
-                    <Text
-                      selectable
-                      style={{
-                        fontFamily: amberCellar.fonts.mono,
-                        fontSize: 15,
-                        fontWeight: "700",
-                        color: amberCellar.colors.onSurface,
-                        ...tabularNums,
-                      }}
-                    >
-                      {money(bottle.consumerPrice)}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            </SurfaceCard>
-          ) : null}
-          <SurfaceCard style={{ padding: 18, gap: 12 }}>
-            <View style={{ gap: 4 }}>
-              <EditorialEyebrow>TASTING NOTES</EditorialEyebrow>
-              <Heading>테이스팅 노트</Heading>
+          <SurfaceCard style={{ padding: 16, gap: 10 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 8,
+              }}
+            >
+              <Text
+                accessibilityRole="header"
+                style={{
+                  fontFamily: "NaviSansBold",
+                  fontSize: 14.5,
+                  lineHeight: 20,
+                  color: amberCellar.colors.onSurface,
+                }}
+              >
+                상세 정보
+              </Text>
+              <Text
+                style={{
+                  fontFamily: "NaviSansMedium",
+                  fontSize: 11.5,
+                  lineHeight: 16,
+                  color: amberCellar.colors.secondary,
+                }}
+              >
+                테이스팅 노트
+              </Text>
             </View>
             <RichContent html={bottle.description} />
           </SurfaceCard>
-          <SurfaceCard style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
-            {extraRows.map(([label, value], rowIndex) => (
-              <View
-                key={label}
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: 12,
-                  paddingVertical: 12,
-                  borderTopWidth: rowIndex > 0 ? 1 : 0,
-                  borderTopColor: "#53443838",
-                }}
-              >
-                <Text
-                  style={{
-                    fontFamily: "NaviSansMedium",
-                    fontSize: 13,
-                    color: amberCellar.colors.outline,
-                  }}
-                >
-                  {label}
-                </Text>
-                <Text
-                  selectable
-                  style={{
-                    flex: 1,
-                    textAlign: "right",
-                    fontFamily:
-                      label === "캐스크 No."
-                        ? amberCellar.fonts.mono
-                        : "NaviSansMedium",
-                    fontSize: 13.5,
-                    color: amberCellar.colors.onSurface,
-                    ...tabularNums,
-                  }}
-                >
-                  {value || "-"}
-                </Text>
-              </View>
-            ))}
-          </SurfaceCard>
+          <View style={{ flexDirection: "row", gap: 10, paddingTop: 4 }}>
+            <View style={{ flex: 1 }}>
+              <Action
+                secondary
+                title="아카이브 목록으로"
+                onPress={() =>
+                  router.canGoBack() ? router.back() : go("/archive")
+                }
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Action
+                title="관련 예약 확인"
+                onPress={() => go("/reservation")}
+              />
+            </View>
+          </View>
         </View>
       ) : null}
       {expandedImage ? (
@@ -1187,8 +1220,9 @@ export function BrandScreen() {
   });
   const { width: windowWidth } = useWindowDimensions();
   const [gridWidth, setGridWidth] = useState<number>();
-  // Screen has 16px side padding; the grid has 8px padding and a 16px gap.
-  const cardSize = Math.max(1, ((gridWidth ?? windowWidth - 32) - 32) / 2);
+  const [activeBrand, setActiveBrand] = useState(brandAssets[0].name);
+  // Screen has 16px side padding; the 2x2 grid has a 12px gap.
+  const cardSize = Math.max(1, ((gridWidth ?? windowWidth - 32) - 12) / 2);
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const positions = useRef<Record<string, number>>({});
   return (
@@ -1198,55 +1232,33 @@ export function BrandScreen() {
       refresh={() => void query.refetch()}
       refreshing={query.isFetching}
     >
-      <View style={{ gap: 16 }}>
-        <View style={{ gap: 6, paddingHorizontal: 4 }}>
-          <EditorialEyebrow>HOUSE BRANDS</EditorialEyebrow>
-          <Text
-            style={{
-              fontFamily: "NaviSansBold",
-              fontSize: 22,
-              lineHeight: 30,
-              color: amberCellar.colors.onSurface,
-            }}
-          >
-            위스키내비 하우스 브랜드
-          </Text>
-          <Text
-            style={{
-              fontFamily: "NaviSans",
-              fontSize: 13.5,
-              lineHeight: 20,
-              color: amberCellar.colors.onSurfaceVariant,
-            }}
-          >
-            브랜드 엠블럼을 선택하면 해당 브랜드의 시리즈와 대표 보틀로
-            이동합니다.
-          </Text>
-        </View>
-        <View
-          onLayout={({ nativeEvent }) => {
-            if (nativeEvent.layout.width > 0)
-              setGridWidth(nativeEvent.layout.width);
-          }}
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            gap: 16,
-            padding: 8,
-          }}
-        >
-          {brandAssets.map((item) => (
+      <View
+        onLayout={({ nativeEvent }) => {
+          if (nativeEvent.layout.width > 0)
+            setGridWidth(nativeEvent.layout.width);
+        }}
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          gap: 12,
+        }}
+      >
+        {brandAssets.map((item) => {
+          const selected = activeBrand === item.name;
+          return (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={item.name}
+              accessibilityState={{ selected }}
               testID={`brand-shortcut-${item.match}`}
               key={item.name}
-              onPress={() =>
+              onPress={() => {
+                setActiveBrand(item.name);
                 ref.current?.scrollTo({
                   y: positions.current[item.name] ?? 0,
                   animated: true,
-                })
-              }
+                });
+              }}
               style={({ pressed }) => ({
                 width: cardSize,
                 height: cardSize,
@@ -1254,15 +1266,18 @@ export function BrandScreen() {
                 borderRadius: amberCellar.radii.lg,
                 borderCurve: "continuous",
                 borderWidth: 1,
-                borderColor: pressed
-                  ? "#d98a3c80"
-                  : amberCellar.colors.hairline,
+                borderColor: selected
+                  ? amberCellar.colors.primaryContainer
+                  : pressed
+                    ? "#d98a3c80"
+                    : "#5344384d",
                 backgroundColor: pressed
                   ? amberCellar.colors.surfaceContainer
                   : amberCellar.colors.surfaceLow,
                 alignItems: "center",
                 justifyContent: "center",
-                opacity: pressed ? 0.88 : 1,
+                position: "relative",
+                opacity: pressed ? 0.9 : 1,
               })}
             >
               <Image
@@ -1275,13 +1290,32 @@ export function BrandScreen() {
                   flexShrink: 0,
                 }}
               />
+              <Text
+                pointerEvents="none"
+                numberOfLines={1}
+                style={{
+                  position: "absolute",
+                  bottom: 8,
+                  left: 10,
+                  right: 10,
+                  textAlign: "center",
+                  fontFamily: selected ? "NaviSansBold" : "NaviSansMedium",
+                  fontSize: 11.5,
+                  lineHeight: 15,
+                  color: selected
+                    ? amberCellar.colors.primary
+                    : amberCellar.colors.onSurfaceVariant,
+                }}
+              >
+                {item.name}
+              </Text>
             </Pressable>
-          ))}
-        </View>
+          );
+        })}
       </View>
       <Message error={query.error} />
       {query.isPending ? <Loading variant="rows" /> : null}
-      {brandAssets.map((item) => (
+      {brandAssets.map((item, idx) => (
         <View
           key={item.name}
           onLayout={(e) => {
@@ -1290,6 +1324,7 @@ export function BrandScreen() {
         >
           <BrandSection
             visual={item}
+            showTopDivider={idx > 0}
             data={query.data?.data.find((b) =>
               b.brand?.replace(/\s/g, "").includes(item.match),
             )}
@@ -1301,9 +1336,11 @@ export function BrandScreen() {
 }
 function BrandSection({
   visual,
+  showTopDivider,
   data,
 }: {
   visual: (typeof brandAssets)[number];
+  showTopDivider?: boolean;
   data?: import("@/apis/generated/api").BottleBrandSeriesResponse;
 }) {
   const [selected, setSelected] = useState<string>();
@@ -1321,53 +1358,36 @@ function BrandSection({
     enabled: Boolean(data?.brand && series?.name),
   });
   return (
-    <SurfaceCard
+    <View
       style={{
         marginHorizontal: -16,
-        borderRadius: 24,
-        borderColor: "#53443844",
-        paddingVertical: 28,
-        gap: 16,
+        overflow: "hidden",
+        paddingTop: 28,
+        paddingBottom: 24,
+        gap: 12,
+        borderTopWidth: showTopDivider ? 1 : 0,
+        borderTopColor: "#53443833",
+        position: "relative",
       }}
     >
       <Image
         source={series?.imgUrl ? { uri: series.imgUrl } : visual.background}
         contentFit="cover"
-        style={[StyleSheet.absoluteFill, { opacity: 0.24 }]}
+        style={[StyleSheet.absoluteFill, { opacity: 0.2 }]}
       />
       <LinearGradient
         pointerEvents="none"
-        colors={["#131313bf", "#1c1b1bd9", "#131313f2"]}
+        colors={["#131313", "#13131399", "#131313f2", "#131313"]}
+        locations={[0, 0.3, 0.78, 1]}
         style={StyleSheet.absoluteFill}
       />
-      <View style={{ paddingHorizontal: 24, gap: 10, alignItems: "center" }}>
-        <View
-          style={{
-            width: 56,
-            height: 56,
-            borderRadius: 16,
-            borderCurve: "continuous",
-            backgroundColor: "#201f1fe6",
-            borderWidth: 1,
-            borderColor: "#53443855",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 8,
-            marginBottom: 2,
-          }}
-        >
-          <Image
-            source={visual.icon}
-            contentFit="contain"
-            style={{ width: "100%", height: "100%" }}
-          />
-        </View>
-        <EditorialEyebrow>{visual.en}</EditorialEyebrow>
+      <View style={{ paddingHorizontal: 20, alignItems: "center" }}>
         <Text
+          accessibilityRole="header"
           style={{
             fontFamily: "NaviSansBold",
-            fontSize: 26,
-            lineHeight: 34,
+            fontSize: 24,
+            lineHeight: 32,
             color: amberCellar.colors.onSurface,
             textAlign: "center",
           }}
@@ -1376,8 +1396,9 @@ function BrandSection({
         </Text>
         <Text
           style={{
+            marginTop: 4,
             fontFamily: "NaviSansMedium",
-            fontSize: 13,
+            fontSize: 13.5,
             lineHeight: 20,
             color: amberCellar.colors.secondary,
             textAlign: "center",
@@ -1386,13 +1407,15 @@ function BrandSection({
           {visual.subtitle}
         </Text>
         <Text
-          style={[
-            styles.text,
-            {
-              textAlign: "center",
-              color: amberCellar.colors.onSurfaceVariant,
-            },
-          ]}
+          style={{
+            marginTop: 8,
+            maxWidth: 300,
+            fontFamily: "NaviSans",
+            fontSize: 12.5,
+            lineHeight: 20,
+            color: amberCellar.colors.onSurfaceVariant,
+            textAlign: "center",
+          }}
         >
           {visual.description}
         </Text>
@@ -1423,7 +1446,7 @@ function BrandSection({
         ))}
       </Sheet>
       {products.isLoading ? (
-        <View style={{ paddingHorizontal: 24 }}>
+        <View style={{ paddingHorizontal: 20 }}>
           <Loading
             variant="cards"
             columns={2}
@@ -1434,7 +1457,7 @@ function BrandSection({
       ) : null}
       <Message error={products.error} />
       {products.isError ? (
-        <View style={{ paddingHorizontal: 24 }}>
+        <View style={{ paddingHorizontal: 20 }}>
           <Action
             secondary
             title="브랜드 상품 다시 불러오기"
@@ -1448,25 +1471,41 @@ function BrandSection({
         label={visual.name}
       />
       {data?.brand ? (
-        <View style={{ alignItems: "center", paddingHorizontal: 24 }}>
-          <View
-            style={{
-              paddingHorizontal: 18,
-              borderRadius: amberCellar.radii.pill,
-              backgroundColor: amberCellar.colors.surfaceContainer,
-              borderWidth: 1,
-              borderColor: "#53443855",
-            }}
+        <View style={{ alignItems: "center", paddingHorizontal: 20 }}>
+          <Link
+            href={
+              `/archive?brand=${encodeURIComponent(data.brand)}&series=${encodeURIComponent(series?.name ?? "")}` as Href
+            }
+            asChild
           >
-            <NavLink
-              href={`/archive?brand=${encodeURIComponent(data.brand)}&series=${encodeURIComponent(series?.name ?? "")}`}
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={`${series?.name ?? visual.name} 제품 보러가기`}
+              style={({ pressed }) => ({
+                minHeight: 40,
+                paddingHorizontal: 14,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 5,
+                opacity: pressed ? 0.72 : 1,
+              })}
             >
-              {series?.name} 제품 보러가기
-            </NavLink>
-          </View>
+              <Text
+                style={{
+                  fontFamily: "NaviSansMedium",
+                  fontSize: 13,
+                  lineHeight: 18,
+                  color: amberCellar.colors.primary,
+                }}
+              >
+                {series?.name} 제품 보러가기
+              </Text>
+              <ArrowRight size={14} color={amberCellar.colors.primary} />
+            </Pressable>
+          </Link>
         </View>
       ) : null}
-    </SurfaceCard>
+    </View>
   );
 }
 

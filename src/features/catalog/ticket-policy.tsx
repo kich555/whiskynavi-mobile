@@ -22,8 +22,10 @@ import {
   Heading,
   Label,
   Message,
+  NavLink,
   Screen,
   SurfaceCard,
+  money,
   useTask,
 } from "@/components/native/ui";
 import { TERMS_SECTIONS, TERMS_CONTACT_EMAIL } from "@/lib/terms";
@@ -41,34 +43,57 @@ export function adultAllowed(birthDate?: string) {
 export function TicketAdultGate({
   member,
   saleId,
+  preview,
 }: {
   member: boolean;
   saleId: number;
+  preview?: {
+    name?: string;
+    salePrice?: number;
+    availableQuantity?: number;
+  };
 }) {
   const task = useTask();
   return (
     <Screen title="성인 전용 이용권">
+      {preview?.name ? (
+        <SurfaceCard style={policyStyles.previewCard}>
+          <View style={policyStyles.badgeRow}>
+            <Badge label="성인 전용 이용권" tone="secondary" />
+            <Badge label="만 19세 이상" tone="neutral" />
+          </View>
+          <Text style={policyStyles.previewTitle} numberOfLines={2}>
+            {preview.name}
+          </Text>
+          <Text style={policyStyles.previewMeta}>
+            {money(preview.salePrice)}
+            {preview.availableQuantity != null
+              ? ` · ${preview.availableQuantity}매 남음`
+              : ""}
+          </Text>
+        </SurfaceCard>
+      ) : null}
+
       <SurfaceCard style={policyStyles.gateCard}>
-        <View style={policyStyles.gateHeader}>
-          <View
-            style={policyStyles.shieldRing}
-            {...decorativeIconAccessibility(Platform.OS)}
-          >
-            <ShieldCheck
-              size={28}
-              strokeWidth={1.7}
-              color={amberCellar.colors.secondary}
-            />
-          </View>
-          <View style={policyStyles.gateTitleBlock}>
-            <EditorialEyebrow>ADULT VERIFICATION</EditorialEyebrow>
-            <Badge label="만 19세 이상 전용" tone="secondary" />
-          </View>
+        <View
+          style={policyStyles.shieldRing}
+          {...decorativeIconAccessibility(Platform.OS)}
+        >
+          <ShieldCheck
+            size={30}
+            strokeWidth={1.8}
+            color={amberCellar.colors.primaryContainer}
+          />
         </View>
 
         <View style={policyStyles.gateCopy}>
-          <Heading>성인인증이 필요한 이용권입니다</Heading>
-          <Label muted>성인 여부를 확인한 후 상세 내용을 볼 수 있습니다.</Label>
+          <EditorialEyebrow>ADULT VERIFICATION</EditorialEyebrow>
+          <Text accessibilityRole="header" style={policyStyles.gateTitle}>
+            성인인증이 필요한 이용권입니다
+          </Text>
+          <Text style={policyStyles.gateDescription}>
+            만 19세 이상 성인 여부를 확인한 후 상세 내용을 볼 수 있습니다.
+          </Text>
         </View>
 
         {member ? (
@@ -84,16 +109,7 @@ export function TicketAdultGate({
             </View>
           </View>
         ) : (
-          <>
-            <View style={policyStyles.niceNotice}>
-              <View {...decorativeIconAccessibility(Platform.OS)}>
-                <Info size={16} color={amberCellar.colors.secondary} />
-              </View>
-              <Text style={policyStyles.niceNoticeText}>
-                NICE 휴대폰 본인인증을 통해 성인 여부를 확인합니다. 인증 완료 후
-                이용권 상세 확인 및 구매가 가능합니다.
-              </Text>
-            </View>
+          <View style={policyStyles.gateActionGroup}>
             <Action
               title="휴대폰 본인인증"
               leading={
@@ -133,10 +149,21 @@ export function TicketAdultGate({
                 })
               }
             />
-          </>
+            <View style={policyStyles.niceCaptionRow}>
+              <View {...decorativeIconAccessibility(Platform.OS)}>
+                <Info size={14} color={amberCellar.colors.outline} />
+              </View>
+              <Text style={policyStyles.niceCaptionText}>
+                NICE 휴대폰 본인인증으로 이동하며, 인증 완료 후 이용권 상세 확인
+                및 구매가 가능합니다.
+              </Text>
+            </View>
+          </View>
         )}
         <Message error={task.error} />
       </SurfaceCard>
+
+      <TicketPolicy />
     </Screen>
   );
 }
@@ -194,39 +221,94 @@ export function TicketPolicy() {
           전달해 주세요.
         </Text>
       </View>
+
+      <View style={policyStyles.policyFooter}>
+        <NavLink href="/terms">이용약관 전문 보기 →</NavLink>
+      </View>
     </SurfaceCard>
   );
 }
 
 const policyStyles = StyleSheet.create({
-  gateCard: {
-    padding: 24,
-    gap: 20,
-    borderRadius: amberCellar.radii.xl,
+  previewCard: {
+    padding: 16,
+    gap: 8,
   },
-  gateHeader: {
+  badgeRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
+    gap: 8,
+    flexWrap: "wrap",
+  },
+  previewTitle: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 16,
+    lineHeight: 22,
+    color: amberCellar.colors.onSurface,
+  },
+  previewMeta: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 13,
+    lineHeight: 19,
+    color: amberCellar.colors.onSurfaceVariant,
+    ...tabularNums,
+  },
+  gateCard: {
+    padding: 24,
+    gap: 18,
+    borderRadius: amberCellar.radii.xl,
+    borderColor: "#d98a3c66",
+    alignItems: "center",
   },
   shieldRing: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     backgroundColor: amberCellar.colors.surfaceContainer,
     borderWidth: 1,
-    borderColor: "#e0c29144",
+    borderColor: "#d98a3c55",
     alignItems: "center",
     justifyContent: "center",
   },
-  gateTitleBlock: {
-    flex: 1,
+  gateCopy: {
+    alignItems: "center",
     gap: 8,
   },
-  gateCopy: {
+  gateTitle: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 18,
+    lineHeight: 26,
+    color: amberCellar.colors.onSurface,
+    textAlign: "center",
+  },
+  gateDescription: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 13,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurfaceVariant,
+    textAlign: "center",
+  },
+  gateActionGroup: {
+    width: "100%",
+    gap: 10,
+  },
+  niceCaptionRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "center",
     gap: 6,
+    paddingHorizontal: 8,
+  },
+  niceCaptionText: {
+    flex: 1,
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 12,
+    lineHeight: 18,
+    color: amberCellar.colors.outline,
+    textAlign: "center",
   },
   memberNotice: {
+    width: "100%",
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 10,
@@ -236,24 +318,6 @@ const policyStyles = StyleSheet.create({
     backgroundColor: amberCellar.colors.surfaceContainer,
     borderWidth: 1,
     borderColor: "#d98a3c44",
-  },
-  niceNotice: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-    padding: 14,
-    borderRadius: amberCellar.radii.md,
-    borderCurve: "continuous",
-    backgroundColor: amberCellar.colors.surfaceContainer,
-    borderWidth: 1,
-    borderColor: amberCellar.colors.hairline,
-  },
-  niceNoticeText: {
-    flex: 1,
-    fontFamily: amberCellar.fonts.body,
-    fontSize: 13,
-    lineHeight: 20,
-    color: amberCellar.colors.onSurfaceVariant,
   },
   policyCard: {
     padding: 20,
@@ -332,5 +396,10 @@ const policyStyles = StyleSheet.create({
   contactEmail: {
     fontFamily: amberCellar.fonts.mono,
     color: amberCellar.colors.secondary,
+  },
+  policyFooter: {
+    borderTopWidth: 1,
+    borderTopColor: amberCellar.colors.hairline,
+    paddingTop: 4,
   },
 });

@@ -38,6 +38,26 @@ function inline(n: Node, i: number): ReactNode {
   );
 }
 
+function renderQuoteChild(n: Node, i: number): ReactNode {
+  if (n.type === "text")
+    return n.data.trim() ? (
+      <Text key={i} selectable style={css.quoteText}>
+        {n.data}
+      </Text>
+    ) : null;
+  if (
+    !("name" in n) ||
+    !("children" in n) ||
+    ["script", "iframe", "style", "img"].includes(n.name)
+  )
+    return null;
+  return (
+    <Text key={i} selectable style={css.quoteText}>
+      {n.children.map(inline)}
+    </Text>
+  );
+}
+
 function render(n: Node, i: number): ReactNode {
   if (n.type === "text")
     return n.data.trim() ? (
@@ -106,7 +126,7 @@ function render(n: Node, i: number): ReactNode {
   if (n.name === "blockquote")
     return (
       <View key={i} style={css.quote}>
-        {n.children.map(render)}
+        {n.children.map(renderQuoteChild)}
       </View>
     );
   if (n.name === "hr") return <View key={i} style={css.rule} />;
@@ -136,15 +156,15 @@ export function StoryMarkup({ html }: { html: string }) {
 const css = StyleSheet.create({
   text: {
     fontFamily: amberCellar.fonts.body,
-    fontSize: 16.5,
-    lineHeight: 30,
-    color: "#e5e2e1e6",
+    fontSize: 16,
+    lineHeight: 29,
+    color: "#e5e2e1eb",
     marginVertical: 7,
   },
   subheading: {
     fontFamily: amberCellar.fonts.bold,
-    fontSize: 20,
-    lineHeight: 30,
+    fontSize: 19,
+    lineHeight: 28,
     color: amberCellar.colors.secondary,
     marginTop: 22,
     marginBottom: 8,
@@ -209,20 +229,29 @@ const css = StyleSheet.create({
   listMarker: {
     fontFamily: amberCellar.fonts.mono,
     fontSize: 14,
-    lineHeight: 30,
+    lineHeight: 29,
     color: amberCellar.colors.primaryContainer,
     marginTop: 7,
     ...tabularNums,
   },
   quote: {
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    marginVertical: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    marginVertical: 12,
     backgroundColor: amberCellar.colors.surfaceLow,
     borderLeftWidth: 3,
     borderLeftColor: amberCellar.colors.primaryContainer,
-    borderRadius: amberCellar.radii.md,
+    borderTopRightRadius: amberCellar.radii.md,
+    borderBottomRightRadius: amberCellar.radii.md,
     borderCurve: "continuous",
+    gap: 6,
+  },
+  quoteText: {
+    fontFamily: amberCellar.fonts.display,
+    fontStyle: "italic",
+    fontSize: 16.5,
+    lineHeight: 27,
+    color: amberCellar.colors.onSurface,
   },
   rule: {
     height: 1,

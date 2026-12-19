@@ -1,11 +1,19 @@
 import { AnimatedDisclosure } from "@/components/native/disclosure";
 import { ComposeButton } from "./compose-button";
 import { memo, useMemo, useRef, useState, type ComponentRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { Image } from "expo-image";
 import { SafeAreaView as NativeSafeAreaView } from "react-native-screens/experimental";
 import { useQuery } from "@tanstack/react-query";
 import {
+  ArrowLeft,
   ChevronRight,
   Eye,
   MessageSquare,
@@ -19,10 +27,8 @@ import {
   type PostResponse,
 } from "@/apis/generated/api";
 import {
-  Action,
   Badge,
   EditorialEyebrow,
-  Field,
   InfiniteList,
   Label,
   Loading,
@@ -58,6 +64,8 @@ const FeedRow = memo(function FeedRow({
     [item.content],
   );
   const author = item.authorNickname || (notice ? "위스키내비" : "작성자");
+  const official = Boolean(item.authorAdmin || notice);
+  const categoryLabel = notice ? "공지사항" : item.postType?.name || "이야기";
   const hasCounters = item.commentCount != null || item.viewCount != null;
   return (
     <SurfaceLink
@@ -67,24 +75,25 @@ const FeedRow = memo(function FeedRow({
     >
       <View style={feed.topMeta}>
         <View style={feed.byline}>
-          <Badge
-            label={notice ? "공지사항" : item.postType?.name || "이야기"}
-            tone={notice ? "primary" : "neutral"}
-          />
-          {item.authorAdmin || notice ? (
-            <Image
-              source={require("../../../assets/images/brand-icon.png")}
-              style={feed.avatar}
-              tintColor={amberCellar.colors.secondary}
-              contentFit="contain"
-              accessibilityElementsHidden
-            />
+          {official ? (
+            <View style={[feed.avatar, feed.avatarOfficial]} accessible={false}>
+              <Image
+                source={require("../../../assets/images/brand-icon.png")}
+                style={feed.avatarIcon}
+                tintColor={amberCellar.colors.secondary}
+                contentFit="contain"
+                accessibilityElementsHidden
+              />
+            </View>
           ) : (
             <View style={feed.avatar} accessible={false}>
               <Text style={feed.initial}>{Array.from(author)[0]}</Text>
             </View>
           )}
-          <Text style={feed.author} numberOfLines={1}>
+          <Text
+            style={[feed.author, official && feed.authorOfficial]}
+            numberOfLines={1}
+          >
             {author}
           </Text>
         </View>
@@ -104,8 +113,9 @@ const FeedRow = memo(function FeedRow({
           {preview}
         </Text>
       ) : null}
-      {hasCounters ? (
-        <View style={feed.footer}>
+      <View style={feed.footer}>
+        <Badge label={categoryLabel} tone={notice ? "primary" : "neutral"} />
+        {hasCounters ? (
           <View style={feed.counters}>
             {item.commentCount != null ? (
               <View style={feed.counter}>
@@ -139,8 +149,8 @@ const FeedRow = memo(function FeedRow({
               </View>
             ) : null}
           </View>
-        </View>
-      ) : null}
+        ) : null}
+      </View>
     </SurfaceLink>
   );
 });
@@ -149,6 +159,7 @@ export function BoardScreen({ board }: { board: Board }) {
   const [keyword, setKeyword] = useState("");
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
   const [postTypeCode, setPostTypeCode] = useState<string>();
   const [resource, setResource] = useState<"posts" | "announcements">("posts");
   const searchButton = useRef<ComponentRef<typeof View>>(null);
@@ -206,15 +217,24 @@ export function BoardScreen({ board }: { board: Board }) {
         header={
           resource === "announcements" ? (
             <View style={feed.noticeHeader}>
-              <EditorialEyebrow>BOARD NOTICES</EditorialEyebrow>
-              <Text accessibilityRole="header" style={feed.noticeHeaderTitle}>
-                {board === "news" ? "소식 공지사항" : "커뮤니티 공지사항"}
-              </Text>
-              <Action
-                title={`${allLabel}로 돌아가기`}
+              <View style={feed.noticeHeaderCopy}>
+                <EditorialEyebrow>BOARD NOTICES</EditorialEyebrow>
+                <Text accessibilityRole="header" style={feed.noticeHeaderTitle}>
+                  {board === "news" ? "소식 공지사항" : "커뮤니티 공지사항"}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${allLabel}로 돌아가기`}
                 onPress={() => setResource("posts")}
-                secondary
-              />
+                style={({ pressed }) => [
+                  feed.noticeBackPill,
+                  pressed && feed.pressed,
+                ]}
+              >
+                <ArrowLeft size={14} color={amberCellar.colors.secondary} />
+                <Text style={feed.noticeBackText}>{allLabel}로 돌아가기</Text>
+              </Pressable>
             </View>
           ) : (
             <View testID="board-feed-tools" style={feed.tools}>
@@ -309,6 +329,7 @@ export function BoardScreen({ board }: { board: Board }) {
                 </ScrollView>
                 <Pressable
                   ref={searchButton}
+                  hitSlop={4}
                   accessibilityRole="button"
                   accessibilityLabel={`${searchLabel} ${searchOpen ? "닫기" : "열기"}`}
                   accessibilityState={{ expanded: searchOpen }}
@@ -322,10 +343,10 @@ export function BoardScreen({ board }: { board: Board }) {
                   ]}
                 >
                   {searchOpen ? (
-                    <X size={18} color={amberCellar.colors.primary} />
+                    <X size={16} color={amberCellar.colors.primary} />
                   ) : (
                     <Search
-                      size={18}
+                      size={16}
                       color={
                         search
                           ? amberCellar.colors.primary
@@ -337,25 +358,53 @@ export function BoardScreen({ board }: { board: Board }) {
               </View>
               <AnimatedDisclosure expanded={searchOpen}>
                 <View style={feed.search}>
-                  <Field
-                    autoFocus
-                    label={searchLabel}
-                    placeholder="제목으로 검색"
-                    value={keyword}
-                    onChangeText={setKeyword}
-                    returnKeyType="search"
-                    onSubmitEditing={submitSearch}
-                    trailing={
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="검색"
-                        onPress={submitSearch}
-                        style={feed.iconButton}
-                      >
-                        <Search size={18} color={amberCellar.colors.primary} />
-                      </Pressable>
-                    }
-                  />
+                  <View
+                    style={[
+                      feed.searchBox,
+                      searchFocused && feed.searchBoxFocused,
+                    ]}
+                  >
+                    <Search
+                      size={16}
+                      color={
+                        searchFocused
+                          ? amberCellar.colors.primary
+                          : amberCellar.colors.outline
+                      }
+                    />
+                    <TextInput
+                      autoFocus
+                      accessibilityLabel={searchLabel}
+                      placeholder={
+                        board === "news"
+                          ? "소식 제목으로 검색..."
+                          : "게시글 제목으로 검색..."
+                      }
+                      placeholderTextColor={amberCellar.colors.outline}
+                      value={keyword}
+                      onChangeText={setKeyword}
+                      onFocus={() => setSearchFocused(true)}
+                      onBlur={() => setSearchFocused(false)}
+                      returnKeyType="search"
+                      onSubmitEditing={submitSearch}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      selectionColor={amberCellar.colors.primary}
+                      underlineColorAndroid="transparent"
+                      style={feed.searchInput}
+                    />
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="검색"
+                      onPress={submitSearch}
+                      style={({ pressed }) => [
+                        feed.searchSubmit,
+                        pressed && feed.pressed,
+                      ]}
+                    >
+                      <Text style={feed.searchSubmitText}>검색</Text>
+                    </Pressable>
+                  </View>
                   {search ? (
                     <Text
                       accessibilityLiveRegion="polite"
@@ -400,8 +449,8 @@ const feed = StyleSheet.create({
   screenOverlay: { flex: 1 },
   tools: {
     gap: 10,
-    paddingTop: 8,
-    paddingBottom: 6,
+    paddingTop: 6,
+    paddingBottom: 4,
   },
   noticeStrip: {
     flexDirection: "row",
@@ -415,7 +464,7 @@ const feed = StyleSheet.create({
     overflow: "hidden",
   },
   noticeAccentBar: {
-    width: 3,
+    width: 4,
     alignSelf: "stretch",
     backgroundColor: amberCellar.colors.primaryContainer,
   },
@@ -485,15 +534,41 @@ const feed = StyleSheet.create({
     color: amberCellar.colors.primary,
   },
   noticeHeader: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
     gap: 10,
-    paddingTop: 12,
+    paddingTop: 10,
     paddingBottom: 6,
+  },
+  noticeHeaderCopy: {
+    gap: 4,
   },
   noticeHeaderTitle: {
     fontFamily: amberCellar.fonts.bold,
-    fontSize: 22,
-    lineHeight: 30,
+    fontSize: 20,
+    lineHeight: 28,
     color: amberCellar.colors.onSurface,
+  },
+  noticeBackPill: {
+    minHeight: 36,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: amberCellar.radii.pill,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  noticeBackText: {
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    color: amberCellar.colors.secondary,
   },
   toolbar: {
     flexDirection: "row",
@@ -508,9 +583,9 @@ const feed = StyleSheet.create({
   },
   filterPill: {
     minWidth: 48,
-    minHeight: 38,
+    minHeight: 36,
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingVertical: 7,
     borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
     backgroundColor: amberCellar.colors.surfaceContainer,
@@ -534,8 +609,8 @@ const feed = StyleSheet.create({
     color: amberCellar.colors.onPrimaryContainer,
   },
   searchToggle: {
-    width: 40,
-    height: 40,
+    width: 36,
+    height: 36,
     borderRadius: amberCellar.radii.pill,
     backgroundColor: amberCellar.colors.surfaceContainer,
     borderWidth: 1,
@@ -547,13 +622,48 @@ const feed = StyleSheet.create({
     borderColor: "#d98a3c66",
     backgroundColor: "#d98a3c1f",
   },
-  iconButton: {
-    minWidth: 44,
-    minHeight: 44,
-    justifyContent: "center",
+  search: { paddingTop: 2, paddingBottom: 4, gap: 6 },
+  searchBox: {
+    flexDirection: "row",
     alignItems: "center",
+    gap: 8,
+    minHeight: 44,
+    paddingLeft: 14,
+    paddingRight: 6,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderWidth: 1,
+    borderColor: amberCellar.colors.subtleBorder,
   },
-  search: { paddingVertical: 4, gap: 8 },
+  searchBoxFocused: {
+    borderColor: amberCellar.colors.primaryContainer,
+    backgroundColor: amberCellar.colors.surfaceContainer,
+  },
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 42,
+    paddingVertical: 8,
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 14,
+    color: amberCellar.colors.onSurface,
+  },
+  searchSubmit: {
+    minHeight: 32,
+    paddingHorizontal: 12,
+    borderRadius: amberCellar.radii.pill,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.primaryContainer,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  searchSubmitText: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 12,
+    lineHeight: 16,
+    color: amberCellar.colors.onPrimaryContainer,
+  },
   searchSummary: {
     fontFamily: amberCellar.fonts.medium,
     fontSize: 12,
@@ -562,7 +672,7 @@ const feed = StyleSheet.create({
   },
   card: {
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 11,
     gap: 5,
     backgroundColor: amberCellar.colors.surfaceLow,
     borderRadius: amberCellar.radii.lg,
@@ -584,12 +694,22 @@ const feed = StyleSheet.create({
     gap: 6,
   },
   avatar: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: amberCellar.colors.surfaceContainer,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: amberCellar.colors.surfaceHigh,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+  },
+  avatarOfficial: {
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#e0c29166",
+  },
+  avatarIcon: {
+    width: 14,
+    height: 14,
   },
   initial: {
     fontFamily: amberCellar.fonts.bold,
@@ -602,6 +722,10 @@ const feed = StyleSheet.create({
     lineHeight: 16,
     color: amberCellar.colors.onSurfaceVariant,
     flexShrink: 1,
+  },
+  authorOfficial: {
+    fontFamily: amberCellar.fonts.bold,
+    color: amberCellar.colors.secondary,
   },
   date: {
     fontFamily: amberCellar.fonts.mono,
@@ -626,7 +750,9 @@ const feed = StyleSheet.create({
   footer: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "flex-end",
+    justifyContent: "space-between",
+    gap: 8,
+    paddingTop: 2,
   },
   counters: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   counter: { flexDirection: "row", alignItems: "center", gap: 4 },

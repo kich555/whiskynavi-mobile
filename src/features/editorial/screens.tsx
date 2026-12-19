@@ -15,6 +15,7 @@ import {
 import {
   FlatList,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -27,15 +28,15 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, Stack, useLocalSearchParams } from "expo-router";
 import {
+  ArrowRight,
   ArrowUp,
-  ArrowUpRight,
+  Bookmark,
   BookOpen,
   ChevronDown,
-  ChevronRight,
-  Clock,
   X,
   Search,
   Share2,
+  ZoomIn,
 } from "lucide-react-native";
 import { Badge, EditorialEyebrow, colors } from "@/components/native/ui";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
@@ -60,6 +61,78 @@ const StoryCard = memo(function StoryCard({
 }) {
   const [coverFailed, setCoverFailed] = useState(false);
   const cover = story.cover ? editorialImages[story.cover] : undefined;
+  const hasCover = Boolean(cover && !coverFailed);
+  if (featured) {
+    return (
+      <Link
+        href={{ pathname: "/stories/[slug]", params: { slug: story.slug } }}
+        asChild
+      >
+        <Pressable
+          testID={`story-card-${story.slug}`}
+          style={({ pressed }) => [css.heroCard, pressed && css.cardPressed]}
+          accessibilityRole="link"
+        >
+          {hasCover ? (
+            <View style={css.heroMediaFrame}>
+              <Image
+                testID="story-cover"
+                source={cover}
+                onError={() => setCoverFailed(true)}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                recyclingKey={story.id}
+                style={css.heroCover}
+              />
+              <LinearGradient
+                pointerEvents="none"
+                colors={["#13131308", "#1313138c", "#131313f2"]}
+                style={StyleSheet.absoluteFill}
+              />
+              <View style={css.featuredPillWrap} pointerEvents="none">
+                <View style={css.featuredPill}>
+                  <Text style={css.featuredPillText}>
+                    FEATURED · {story.categoryLabel}
+                  </Text>
+                </View>
+              </View>
+              <View testID="story-body" style={css.heroOverlayBody}>
+                <Text numberOfLines={2} style={css.heroTitle}>
+                  {story.title}
+                </Text>
+                <Text numberOfLines={1} style={css.heroDescription}>
+                  {story.description || "다음 이야기를 준비하고 있습니다."}
+                </Text>
+                <Text style={css.heroMeta}>
+                  읽기 {story.readingMinutes}분
+                  {story.status === "draft" ? " · 검토 중" : ""}
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <View testID="story-body" style={css.heroFallbackBody}>
+              <View style={css.heroFallbackTop}>
+                <View style={css.featuredPill}>
+                  <Text style={css.featuredPillText}>
+                    FEATURED · {story.categoryLabel}
+                  </Text>
+                </View>
+                <BookOpen color={amberCellar.colors.outline} size={18} />
+              </View>
+              <Text style={css.heroTitle}>{story.title}</Text>
+              <Text numberOfLines={2} style={css.heroDescription}>
+                {story.description || "다음 이야기를 준비하고 있습니다."}
+              </Text>
+              <Text style={css.heroMeta}>
+                읽기 {story.readingMinutes}분
+                {story.status === "draft" ? " · 검토 중" : ""}
+              </Text>
+            </View>
+          )}
+        </Pressable>
+      </Link>
+    );
+  }
   return (
     <Link
       href={{ pathname: "/stories/[slug]", params: { slug: story.slug } }}
@@ -67,15 +140,11 @@ const StoryCard = memo(function StoryCard({
     >
       <Pressable
         testID={`story-card-${story.slug}`}
-        style={({ pressed }) => [
-          css.card,
-          featured && css.heroCard,
-          pressed && css.cardPressed,
-        ]}
+        style={({ pressed }) => [css.rowCard, pressed && css.cardPressed]}
         accessibilityRole="link"
       >
-        {cover && !coverFailed ? (
-          <View style={css.mediaFrame}>
+        <View style={css.thumbFrame}>
+          {hasCover ? (
             <Image
               testID="story-cover"
               source={cover}
@@ -83,70 +152,30 @@ const StoryCard = memo(function StoryCard({
               contentFit="cover"
               cachePolicy="memory-disk"
               recyclingKey={story.id}
-              style={featured ? css.heroCover : css.cover}
+              style={css.thumbImage}
             />
-            <LinearGradient
-              pointerEvents="none"
-              colors={
-                featured
-                  ? ["#13131300", "#13131380", "#1c1b1b"]
-                  : ["#13131300", "#1c1b1b88"]
-              }
-              style={css.coverGradient}
-            />
-            {featured ? (
-              <View style={css.featuredPillWrap} pointerEvents="none">
-                <View style={css.featuredPill}>
-                  <Text style={css.featuredPillText}>FEATURED</Text>
-                </View>
-              </View>
-            ) : null}
-          </View>
-        ) : (
-          <View style={[css.placeholder, featured && css.heroPlaceholder]}>
-            <BookOpen color={amberCellar.colors.outline} size={22} />
-            {featured ? (
-              <View style={css.featuredPill}>
-                <Text style={css.featuredPillText}>FEATURED</Text>
-              </View>
-            ) : null}
-          </View>
-        )}
-        <View
-          testID="story-body"
-          style={[css.cardBody, featured && css.heroBody]}
-        >
-          <View style={css.cardTopMeta}>
-            <Badge
-              label={story.categoryLabel}
-              tone={featured ? "secondary" : "neutral"}
-            />
-            <View style={css.readingTimeRow}>
-              <Clock size={12} color={amberCellar.colors.outline} />
-              <Text style={css.meta}>
-                약 {story.readingMinutes}분
-                {story.status === "draft" ? " · 검토 중" : ""}
-              </Text>
+          ) : (
+            <View style={css.thumbPlaceholder}>
+              <BookOpen color={amberCellar.colors.outline} size={20} />
             </View>
-          </View>
-          <Text style={[css.cardTitle, featured && css.heroTitle]}>
-            {story.title}
-          </Text>
-          <Text style={css.cardDescription} numberOfLines={2}>
-            {story.description || "다음 이야기를 준비하고 있습니다."}
-          </Text>
-          <View style={css.cardFooter}>
-            <Text style={featured ? css.heroReadCta : css.readCta}>
-              {featured ? "이달의 칼럼 읽기" : "이야기 읽기"}
+          )}
+        </View>
+        <View testID="story-body" style={css.rowBody}>
+          <View style={css.rowTop}>
+            <Text style={css.rowCategory}>{story.categoryLabel}</Text>
+            <Text numberOfLines={2} style={css.rowTitle}>
+              {story.title}
             </Text>
-            <ChevronRight
-              size={18}
-              color={
-                featured
-                  ? amberCellar.colors.primary
-                  : amberCellar.colors.outline
-              }
-            />
+            <Text numberOfLines={1} style={css.rowDescription}>
+              {story.description || "다음 이야기를 준비하고 있습니다."}
+            </Text>
+          </View>
+          <View style={css.rowFooter}>
+            <Text style={css.meta}>
+              읽기 {story.readingMinutes}분
+              {story.status === "draft" ? " · 검토 중" : ""}
+            </Text>
+            <ArrowRight size={15} color={amberCellar.colors.outline} />
           </View>
         </View>
       </Pressable>
@@ -188,22 +217,10 @@ export function StoriesScreen() {
         contentContainerStyle={[css.container, css.listContainer]}
         keyboardDismissMode="on-drag"
         ListHeaderComponent={
-          <View>
-            <View style={css.listIntro}>
-              <EditorialEyebrow>EDITORIAL JOURNAL</EditorialEyebrow>
-              <Text
-                accessibilityRole="header"
-                style={[css.title, css.listTitle]}
-              >
-                칼럼
-              </Text>
-              <Text style={css.description}>
-                위스키를 만드는 사람과 장소, 그리고 한 잔에 담긴 생각들.
-              </Text>
-            </View>
+          <View style={css.listHeader}>
             <View style={[css.search, searchFocused && css.searchFocused]}>
               <Search
-                size={18}
+                size={17}
                 color={
                   searchFocused
                     ? amberCellar.colors.primary
@@ -213,14 +230,17 @@ export function StoriesScreen() {
               <TextInput
                 ref={searchRef}
                 accessibilityLabel="제목과 소개로 검색"
-                placeholder="제목, 소개로 칼럼 검색"
+                placeholder="제목과 소개로 검색"
                 placeholderTextColor={amberCellar.colors.outline}
                 value={query}
                 onChangeText={setQuery}
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => setSearchFocused(false)}
                 maxLength={100}
-                style={css.input}
+                style={[
+                  css.input,
+                  Platform.OS === "web" ? { outlineWidth: 0 } : null,
+                ]}
                 returnKeyType="search"
                 autoCorrect={false}
                 autoCapitalize="none"
@@ -241,7 +261,7 @@ export function StoriesScreen() {
                     pressed && css.controlPressed,
                   ]}
                 >
-                  <X size={18} color={amberCellar.colors.onSurface} />
+                  <X size={16} color={amberCellar.colors.onSurface} />
                 </Pressable>
               ) : null}
             </View>
@@ -372,8 +392,8 @@ function ImageBlock({ block }: { block: Block }) {
           onError={() => setFailed(true)}
         />
         <View style={css.imageAction}>
-          <ArrowUpRight color={amberCellar.colors.secondary} size={14} />
-          <Text style={css.imageActionText}>크게 보기</Text>
+          <ZoomIn color={amberCellar.colors.onSurface} size={13} />
+          <Text style={css.imageActionText}>확대 보기</Text>
         </View>
       </Pressable>
       {failed ? (
@@ -396,6 +416,7 @@ export function StoryScreen() {
   const [toc, setToc] = useState(false);
   const [shareError, setShareError] = useState("");
   const [resume, setResume] = useState(0);
+  const [progress, setProgress] = useState(0);
   const [heroCoverFailed, setHeroCoverFailed] = useState(false);
   const readingKey = `editorial-position-${slug}`;
   useEffect(() => {
@@ -429,6 +450,7 @@ export function StoryScreen() {
       </View>
     );
   const heroCover = story.cover ? editorialImages[story.cover] : undefined;
+  const hasHeroCover = Boolean(heroCover && !heroCoverFailed);
   const handleShare = () => {
     setShareError("");
     void Share.share({
@@ -440,11 +462,29 @@ export function StoryScreen() {
     );
   };
   return (
-    <>
+    <View style={css.list}>
       <Stack.Screen options={{ headerTitle: story.categoryLabel }} />
+      <View style={css.progressTrack} pointerEvents="none">
+        <View
+          style={[
+            css.progressFill,
+            { width: `${Math.round(progress * 100)}%` },
+          ]}
+        />
+      </View>
       <ScrollView
         ref={scroll}
         style={css.list}
+        scrollEventThrottle={32}
+        onScroll={(event) => {
+          const { contentOffset, contentSize, layoutMeasurement } =
+            event.nativeEvent;
+          const scrollable = Math.max(
+            1,
+            contentSize.height - layoutMeasurement.height,
+          );
+          setProgress(Math.max(0, Math.min(1, contentOffset.y / scrollable)));
+        }}
         onScrollEndDrag={(event) =>
           savePosition(event.nativeEvent.contentOffset.y)
         }
@@ -454,7 +494,7 @@ export function StoryScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={css.readerContainer}
       >
-        {heroCover && !heroCoverFailed ? (
+        {hasHeroCover ? (
           <View style={css.readerHero}>
             <Image
               source={heroCover}
@@ -465,33 +505,37 @@ export function StoryScreen() {
             />
             <LinearGradient
               pointerEvents="none"
-              colors={["#13131333", "#13131377", "#131313"]}
+              colors={["#1313131a", "#1313138c", "#131313"]}
               style={StyleSheet.absoluteFill}
             />
-            <View style={css.readerHeroOverlay}>
-              <View style={css.readerHeroMeta}>
-                <Badge label={story.categoryLabel} tone="secondary" />
-                <View style={css.readingTimeRow}>
-                  <Clock size={12} color={amberCellar.colors.secondary} />
-                  <Text style={css.readerHeroMinutes}>
-                    약 {story.readingMinutes}분
-                    {story.status === "draft" ? " · 검토 중 원고" : ""}
-                  </Text>
-                </View>
-              </View>
-            </View>
           </View>
         ) : null}
 
         <View
-          style={css.readerBody}
+          style={[css.readerBody, hasHeroCover && css.readerBodyOverlap]}
           onLayout={(e) => {
             bodyOffsetY.current = e.nativeEvent.layout.y;
           }}
         >
-          <Link href="/stories" style={css.back}>
-            전체 이야기
-          </Link>
+          <View style={css.readerTopMeta}>
+            <Badge label={story.categoryLabel} tone="primary" />
+            <Text style={css.readerMinutes}>
+              읽기 {story.readingMinutes}분
+              {story.status === "draft" ? " · 검토 중 원고" : ""}
+            </Text>
+          </View>
+
+          <Text accessibilityRole="header" style={css.title}>
+            {story.title}
+          </Text>
+          <Text style={css.readerDescription}>{story.description}</Text>
+
+          <View style={css.readerBylineRow}>
+            <EditorialEyebrow>WHISKYNAVI EDITORIAL</EditorialEyebrow>
+            <Link href="/stories" style={css.back}>
+              전체 이야기
+            </Link>
+          </View>
 
           {resume > 0 ? (
             <Pressable
@@ -504,26 +548,13 @@ export function StoryScreen() {
                 scroll.current?.scrollTo({ y: resume, animated: false })
               }
             >
-              <BookOpen size={16} color={amberCellar.colors.secondary} />
-              <Text style={css.resumeText}>읽던 곳부터 이어 읽기</Text>
-              <ChevronRight size={16} color={amberCellar.colors.secondary} />
+              <View style={css.resumeLeft}>
+                <Bookmark size={17} color={amberCellar.colors.secondary} />
+                <Text style={css.resumeText}>읽던 곳부터 이어 읽기</Text>
+              </View>
+              <Text style={css.resumeAction}>이동</Text>
             </Pressable>
           ) : null}
-
-          {!heroCover || heroCoverFailed ? (
-            <View style={css.readerFallbackMeta}>
-              <Badge label={story.categoryLabel} tone="secondary" />
-              <Text style={css.meta}>
-                약 {story.readingMinutes}분
-                {story.status === "draft" ? " · 검토 중 원고" : ""}
-              </Text>
-            </View>
-          ) : null}
-
-          <Text accessibilityRole="header" style={css.title}>
-            {story.title}
-          </Text>
-          <Text style={css.readerDescription}>{story.description}</Text>
 
           {story.toc.length > 0 ? (
             <View style={css.tocCard}>
@@ -594,12 +625,9 @@ export function StoryScreen() {
                 style={css.block}
               >
                 {block.type === "heading" ? (
-                  <View style={css.headingWrap}>
-                    <View style={css.headingAccent} />
-                    <Text accessibilityRole="header" style={css.heading}>
-                      {block.text}
-                    </Text>
-                  </View>
+                  <Text accessibilityRole="header" style={css.heading}>
+                    {block.text}
+                  </Text>
                 ) : block.type === "image" ? (
                   <ImageBlock block={block} />
                 ) : block.type === "missing" ? (
@@ -616,22 +644,20 @@ export function StoryScreen() {
           </View>
 
           <View style={css.end}>
-            <EditorialEyebrow>WHISKYNAVI EDITORIAL</EditorialEyebrow>
-            <Text style={css.endTitle}>한 잔을 더 깊이 이해하는 시간.</Text>
-            <Link href="/stories" style={css.endLink}>
-              다음 이야기 찾아보기
-            </Link>
             <View style={css.footerButtons}>
               <Pressable
                 accessibilityRole="button"
                 onPress={handleShare}
                 style={({ pressed }) => [
-                  css.footerPill,
+                  css.footerPrimaryPill,
                   pressed && css.controlPressed,
                 ]}
               >
-                <Share2 size={16} color={amberCellar.colors.secondary} />
-                <Text style={css.footerPillText}>이야기 공유</Text>
+                <Share2
+                  size={16}
+                  color={amberCellar.colors.onPrimaryContainer}
+                />
+                <Text style={css.footerPrimaryText}>이야기 공유</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -643,13 +669,13 @@ export function StoryScreen() {
                   pressed && css.controlPressed,
                 ]}
               >
-                <ArrowUp
-                  size={16}
-                  color={amberCellar.colors.onSurfaceVariant}
-                />
+                <ArrowUp size={16} color={amberCellar.colors.onSurface} />
                 <Text style={css.footerPillText}>맨 위로</Text>
               </Pressable>
             </View>
+            <Link href="/stories" style={css.endLink}>
+              다음 이야기 찾아보기
+            </Link>
             {shareError ? (
               <Text accessibilityRole="alert" style={css.shareError}>
                 {shareError}
@@ -658,7 +684,7 @@ export function StoryScreen() {
           </View>
         </View>
       </ScrollView>
-    </>
+    </View>
   );
 }
 
@@ -676,38 +702,29 @@ const css = StyleSheet.create({
   },
   listContainer: {
     paddingHorizontal: 16,
-    paddingTop: 18,
+    paddingTop: 10,
   },
-  listIntro: {
-    gap: 6,
+  listHeader: {
+    gap: 10,
+    paddingBottom: 8,
   },
   title: {
     fontFamily: amberCellar.fonts.bold,
-    fontSize: 28,
-    lineHeight: 39,
+    fontSize: 25,
+    lineHeight: 34,
     color: amberCellar.colors.onSurface,
-    marginBottom: 14,
-  },
-  listTitle: {
-    marginBottom: 2,
-  },
-  description: {
-    fontFamily: amberCellar.fonts.body,
-    fontSize: 15,
-    lineHeight: 24,
-    color: amberCellar.colors.onSurfaceVariant,
+    marginBottom: 10,
   },
   search: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     borderWidth: 1,
-    borderColor: amberCellar.colors.subtleBorder,
-    borderRadius: amberCellar.radii.lg,
+    borderColor: "#53443855",
+    borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
     paddingLeft: 16,
-    paddingRight: 4,
-    marginTop: 18,
+    paddingRight: 6,
     backgroundColor: amberCellar.colors.surfaceLow,
   },
   searchFocused: {
@@ -715,33 +732,33 @@ const css = StyleSheet.create({
     backgroundColor: amberCellar.colors.surfaceContainer,
   },
   clearSearch: {
-    minWidth: 44,
-    minHeight: 44,
+    width: 34,
+    height: 34,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
+    borderRadius: amberCellar.radii.pill,
   },
   input: {
     flex: 1,
     minWidth: 0,
-    paddingVertical: 13,
+    paddingVertical: 10,
     color: amberCellar.colors.onSurface,
     fontFamily: amberCellar.fonts.body,
-    fontSize: 15,
-    minHeight: 48,
+    fontSize: 14,
+    minHeight: 42,
   },
-  tabs: { marginTop: 14 },
-  tabContent: { gap: 8 },
+  tabs: {},
+  tabContent: { gap: 8, paddingVertical: 2 },
   tab: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+    paddingVertical: 7,
+    paddingHorizontal: 14,
     borderWidth: 1,
     borderColor: "#53443840",
     borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
-    minHeight: 42,
+    minHeight: 36,
     justifyContent: "center",
-    backgroundColor: amberCellar.colors.surfaceContainer,
+    backgroundColor: amberCellar.colors.surfaceLow,
   },
   selected: {
     borderColor: "#ffb87740",
@@ -749,14 +766,14 @@ const css = StyleSheet.create({
   },
   selectedText: {
     fontFamily: amberCellar.fonts.bold,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 12.5,
+    lineHeight: 18,
     color: amberCellar.colors.onPrimaryContainer,
   },
   tabText: {
     fontFamily: amberCellar.fonts.medium,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 12.5,
+    lineHeight: 18,
     color: amberCellar.colors.onSurfaceVariant,
   },
   controlPressed: { opacity: 0.72 },
@@ -767,21 +784,20 @@ const css = StyleSheet.create({
   resultBar: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    minHeight: 52,
-    paddingVertical: 6,
+    gap: 10,
+    minHeight: 28,
+    paddingHorizontal: 2,
   },
   resultCount: {
     flex: 1,
     fontFamily: amberCellar.fonts.mono,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 11.5,
+    lineHeight: 16,
     color: amberCellar.colors.outline,
     ...tabularNums,
   },
   reset: {
-    minHeight: 44,
-    minWidth: 48,
+    minHeight: 32,
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 8,
@@ -789,143 +805,162 @@ const css = StyleSheet.create({
   },
   resetText: {
     fontFamily: amberCellar.fonts.medium,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 16,
     color: amberCellar.colors.secondary,
     textDecorationLine: "underline",
   },
-  card: {
-    marginBottom: 18,
-    borderWidth: 1,
-    borderColor: "#53443840",
+  heroCard: {
+    marginBottom: 14,
     borderRadius: amberCellar.radii.lg,
     borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: "#53443840",
     backgroundColor: amberCellar.colors.surfaceLow,
     overflow: "hidden",
   },
-  heroCard: {
-    marginBottom: 22,
-    borderRadius: amberCellar.radii.xl,
-    borderColor: "#d98a3c44",
-  },
-  cardPressed: {
-    backgroundColor: amberCellar.colors.surfaceContainer,
-    borderColor: amberCellar.colors.subtleBorder,
-  },
-  mediaFrame: {
+  heroMediaFrame: {
     width: "100%",
+    aspectRatio: 1.6,
     position: "relative",
-    overflow: "hidden",
     backgroundColor: amberCellar.colors.surfaceContainer,
   },
   heroCover: {
     width: "100%",
-    aspectRatio: 1.6,
+    height: "100%",
     backgroundColor: amberCellar.colors.surfaceContainer,
-  },
-  cover: {
-    width: "100%",
-    aspectRatio: 1.85,
-    backgroundColor: amberCellar.colors.surfaceContainer,
-  },
-  coverGradient: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: "58%",
   },
   featuredPillWrap: {
     position: "absolute",
-    top: 14,
-    left: 14,
+    top: 12,
+    left: 12,
   },
   featuredPill: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: amberCellar.radii.pill,
-    backgroundColor: amberCellar.colors.secondary,
+    backgroundColor: "#131313c4",
+    borderWidth: 1,
+    borderColor: "#e0c29133",
+    alignSelf: "flex-start",
   },
   featuredPillText: {
-    fontFamily: amberCellar.fonts.display,
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1.4,
-    color: amberCellar.colors.onSecondary,
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 10.5,
+    lineHeight: 14,
+    letterSpacing: 0.4,
+    color: amberCellar.colors.secondary,
   },
-  placeholder: {
-    width: "100%",
-    paddingHorizontal: 18,
-    paddingTop: 18,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  heroOverlayBody: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    padding: 16,
+    gap: 5,
   },
-  heroPlaceholder: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-  },
-  cardBody: {
-    width: "100%",
+  heroFallbackBody: {
     padding: 18,
-    gap: 10,
+    gap: 8,
   },
-  heroBody: {
-    padding: 20,
-    gap: 11,
-  },
-  cardTopMeta: {
+  heroFallbackTop: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
   },
-  readingTimeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  cardTitle: {
+  heroTitle: {
     fontFamily: amberCellar.fonts.bold,
-    fontSize: 19,
-    lineHeight: 27,
+    fontSize: 20,
+    lineHeight: 26,
     color: amberCellar.colors.onSurface,
   },
-  heroTitle: {
-    fontSize: 22,
-    lineHeight: 31,
-  },
-  cardDescription: {
+  heroDescription: {
     fontFamily: amberCellar.fonts.body,
-    fontSize: 14,
-    lineHeight: 22,
+    fontSize: 12.5,
+    lineHeight: 18,
     color: amberCellar.colors.onSurfaceVariant,
   },
-  cardFooter: {
+  heroMeta: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 11,
+    lineHeight: 16,
+    color: amberCellar.colors.secondary,
+    paddingTop: 2,
+    ...tabularNums,
+  },
+  rowCard: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: 14,
+    padding: 12,
+    marginBottom: 12,
+    borderRadius: amberCellar.radii.lg,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: "#53443840",
+    backgroundColor: amberCellar.colors.surfaceLow,
+    overflow: "hidden",
+  },
+  thumbFrame: {
+    width: 96,
+    height: 96,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    overflow: "hidden",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    flexShrink: 0,
+  },
+  thumbImage: {
+    width: "100%",
+    height: "100%",
+  },
+  thumbPlaceholder: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rowBody: {
+    flex: 1,
+    minWidth: 0,
+    justifyContent: "space-between",
+    paddingVertical: 2,
+  },
+  rowTop: {
+    gap: 3,
+  },
+  rowCategory: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 10.5,
+    lineHeight: 14,
+    color: amberCellar.colors.primary,
+  },
+  rowTitle: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 14.5,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurface,
+  },
+  rowDescription: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 12,
+    lineHeight: 17,
+    color: amberCellar.colors.onSurfaceVariant,
+  },
+  rowFooter: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderTopWidth: 1,
-    borderTopColor: "#53443833",
-    paddingTop: 12,
-    marginTop: 2,
+    paddingTop: 6,
   },
-  readCta: {
-    fontFamily: amberCellar.fonts.medium,
-    fontSize: 12,
-    lineHeight: 18,
-    color: amberCellar.colors.outline,
-  },
-  heroReadCta: {
-    fontFamily: amberCellar.fonts.bold,
-    fontSize: 13,
-    lineHeight: 18,
-    color: amberCellar.colors.primary,
+  cardPressed: {
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderColor: amberCellar.colors.subtleBorder,
   },
   meta: {
     fontFamily: amberCellar.fonts.mono,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 11,
+    lineHeight: 16,
     color: amberCellar.colors.outline,
     ...tabularNums,
   },
@@ -954,104 +989,124 @@ const css = StyleSheet.create({
     textAlign: "center",
   },
   emptyAction: {
-    minHeight: 46,
+    minHeight: 44,
     paddingHorizontal: 22,
-    paddingVertical: 12,
+    paddingVertical: 11,
     borderRadius: amberCellar.radii.pill,
     backgroundColor: amberCellar.colors.primaryContainer,
     justifyContent: "center",
     marginTop: 4,
   },
+  progressTrack: {
+    height: 2,
+    width: "100%",
+    backgroundColor: "#2a2a2a99",
+  },
+  progressFill: {
+    height: "100%",
+    backgroundColor: amberCellar.colors.primaryContainer,
+  },
   readerContainer: {
-    paddingBottom: 72,
+    paddingBottom: 64,
     width: "100%",
     maxWidth: 760,
     alignSelf: "center",
   },
   readerHero: {
     width: "100%",
-    aspectRatio: 1.5,
+    aspectRatio: 4 / 3,
     position: "relative",
-    backgroundColor: amberCellar.colors.surfaceLow,
+    backgroundColor: amberCellar.colors.surfaceLowest,
     overflow: "hidden",
   },
   readerHeroImage: {
     width: "100%",
     height: "100%",
   },
-  readerHeroOverlay: {
-    position: "absolute",
-    left: 20,
-    right: 20,
-    bottom: 16,
-  },
-  readerHeroMeta: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-  },
-  readerHeroMinutes: {
-    fontFamily: amberCellar.fonts.mono,
-    fontSize: 12,
-    lineHeight: 18,
-    color: amberCellar.colors.secondary,
-    ...tabularNums,
-  },
   readerBody: {
     paddingHorizontal: 20,
-    paddingTop: 12,
+    paddingTop: 18,
   },
-  readerFallbackMeta: {
+  readerBodyOverlap: {
+    marginTop: -68,
+    paddingTop: 8,
+  },
+  readerTopMeta: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    marginBottom: 14,
+    marginBottom: 12,
+  },
+  readerMinutes: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 12,
+    lineHeight: 16,
+    color: amberCellar.colors.onSurfaceVariant,
+    ...tabularNums,
   },
   readerDescription: {
     fontFamily: amberCellar.fonts.body,
-    fontSize: 16,
-    lineHeight: 26,
+    fontSize: 14.5,
+    lineHeight: 23,
     color: amberCellar.colors.onSurfaceVariant,
-    marginBottom: 22,
+    marginBottom: 14,
+  },
+  readerBylineRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    marginBottom: 20,
   },
   back: {
     color: amberCellar.colors.primary,
     fontFamily: amberCellar.fonts.medium,
-    fontSize: 14,
-    lineHeight: 22,
-    paddingVertical: 10,
-    marginBottom: 8,
-    alignSelf: "flex-start",
+    fontSize: 12.5,
+    lineHeight: 18,
+    paddingVertical: 4,
   },
   resumeBanner: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     gap: 10,
     minHeight: 48,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    marginBottom: 18,
+    marginBottom: 22,
     borderRadius: amberCellar.radii.md,
     borderCurve: "continuous",
     backgroundColor: amberCellar.colors.surfaceContainer,
     borderWidth: 1,
     borderColor: "#e0c2914d",
   },
+  resumeLeft: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minWidth: 0,
+  },
   resumeText: {
     flex: 1,
-    fontFamily: amberCellar.fonts.bold,
-    fontSize: 14,
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 13.5,
     lineHeight: 20,
-    color: amberCellar.colors.secondary,
+    color: amberCellar.colors.onSurface,
+  },
+  resumeAction: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 13,
+    lineHeight: 18,
+    color: amberCellar.colors.primaryContainer,
   },
   tocCard: {
     backgroundColor: amberCellar.colors.surfaceLow,
-    borderRadius: amberCellar.radii.lg,
+    borderRadius: amberCellar.radii.md,
     borderCurve: "continuous",
     borderWidth: 1,
     borderColor: "#53443840",
-    marginBottom: 24,
+    marginBottom: 22,
     overflow: "hidden",
   },
   tocTrigger: {
@@ -1059,7 +1114,7 @@ const css = StyleSheet.create({
   },
   tocTitle: {
     fontFamily: amberCellar.fonts.medium,
-    fontSize: 14,
+    fontSize: 13.5,
     lineHeight: 20,
     color: amberCellar.colors.onSurface,
   },
@@ -1067,14 +1122,14 @@ const css = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "#53443833",
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 6,
   },
   tocItem: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    minHeight: 44,
-    paddingVertical: 8,
+    minHeight: 42,
+    paddingVertical: 7,
   },
   tocNumber: {
     fontFamily: amberCellar.fonts.mono,
@@ -1085,60 +1140,43 @@ const css = StyleSheet.create({
   tocItemText: {
     flex: 1,
     fontFamily: amberCellar.fonts.body,
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 13.5,
+    lineHeight: 20,
     color: amberCellar.colors.onSurfaceVariant,
   },
   articleContent: {
     gap: 4,
   },
-  tool: { minHeight: 48, paddingVertical: 12, justifyContent: "center" },
+  tool: { minHeight: 46, paddingVertical: 11, justifyContent: "center" },
   between: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     gap: 12,
   },
-  block: { marginBottom: 14 },
-  headingWrap: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-    marginTop: 34,
-    paddingTop: 22,
-    borderTopWidth: 1,
-    borderTopColor: amberCellar.colors.hairline,
-    marginBottom: 8,
-  },
-  headingAccent: {
-    width: 3,
-    height: 22,
-    marginTop: 5,
-    borderRadius: 2,
-    backgroundColor: amberCellar.colors.primaryContainer,
-  },
+  block: { marginBottom: 12 },
   heading: {
-    flex: 1,
     fontFamily: amberCellar.fonts.bold,
-    fontSize: 22,
-    lineHeight: 32,
+    fontSize: 20,
+    lineHeight: 28,
     color: amberCellar.colors.secondary,
+    marginTop: 24,
+    marginBottom: 4,
   },
-  figure: { marginVertical: 16 },
+  figure: { marginVertical: 14 },
   figureFrame: {
     borderRadius: amberCellar.radii.md,
     borderCurve: "continuous",
     overflow: "hidden",
     backgroundColor: amberCellar.colors.surfaceLow,
     borderWidth: 1,
-    borderColor: "#53443840",
+    borderColor: "#53443866",
   },
   caption: {
     fontFamily: amberCellar.fonts.body,
-    fontSize: 13,
-    lineHeight: 21,
-    color: amberCellar.colors.outline,
-    textAlign: "center",
+    fontSize: 12.5,
+    lineHeight: 19,
+    color: amberCellar.colors.onSurfaceVariant,
     marginTop: 10,
   },
   imageAction: {
@@ -1150,7 +1188,7 @@ const css = StyleSheet.create({
     gap: 5,
     backgroundColor: "#131313cc",
     borderWidth: 1,
-    borderColor: "#53443866",
+    borderColor: "#53443880",
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: amberCellar.radii.pill,
@@ -1158,7 +1196,7 @@ const css = StyleSheet.create({
   imageActionText: {
     fontFamily: amberCellar.fonts.medium,
     fontSize: 11,
-    lineHeight: 16,
+    lineHeight: 15,
     color: amberCellar.colors.onSurface,
   },
   modalScreen: {
@@ -1172,59 +1210,67 @@ const css = StyleSheet.create({
     alignSelf: "flex-end",
   },
   end: {
-    marginTop: 36,
-    padding: 20,
-    gap: 12,
-    backgroundColor: amberCellar.colors.surfaceLow,
-    borderRadius: amberCellar.radii.xl,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: "#53443840",
-  },
-  endTitle: {
-    fontFamily: amberCellar.fonts.bold,
-    fontSize: 20,
-    lineHeight: 28,
-    color: amberCellar.colors.onSurface,
-  },
-  endLink: {
-    color: amberCellar.colors.primary,
-    fontFamily: amberCellar.fonts.medium,
-    fontSize: 15,
-    lineHeight: 22,
-    paddingVertical: 4,
-    alignSelf: "flex-start",
+    marginTop: 32,
+    paddingTop: 24,
+    borderTopWidth: 1,
+    borderTopColor: "#5344384d",
+    gap: 14,
   },
   footerButtons: {
     flexDirection: "row",
-    gap: 10,
-    marginTop: 6,
+    gap: 12,
   },
-  footerPill: {
+  footerPrimaryPill: {
     flex: 1,
-    minHeight: 46,
+    height: 48,
     paddingHorizontal: 16,
-    paddingVertical: 12,
     borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
-    backgroundColor: amberCellar.colors.surfaceContainer,
-    borderWidth: 1,
-    borderColor: amberCellar.colors.hairline,
+    backgroundColor: amberCellar.colors.primaryContainer,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
+  footerPrimaryText: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 14,
+    lineHeight: 18,
+    color: amberCellar.colors.onPrimaryContainer,
+  },
+  footerPill: {
+    flex: 1,
+    height: 48,
+    paddingHorizontal: 16,
+    borderRadius: amberCellar.radii.pill,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#53443866",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+  },
   footerPillText: {
     fontFamily: amberCellar.fonts.medium,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
     color: amberCellar.colors.onSurface,
+  },
+  endLink: {
+    color: amberCellar.colors.secondary,
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 13.5,
+    lineHeight: 20,
+    paddingVertical: 4,
+    alignSelf: "center",
   },
   shareError: {
     fontFamily: amberCellar.fonts.body,
     fontSize: 13,
     lineHeight: 20,
     color: amberCellar.colors.error,
+    textAlign: "center",
   },
 });

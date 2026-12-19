@@ -36,9 +36,11 @@ const tones: Record<
 export function StatusPill({
   label,
   tone = "neutral",
+  dot = false,
 }: {
   label: string;
   tone?: StatusTone;
+  dot?: boolean;
 }) {
   const palette = tones[tone];
   return (
@@ -51,6 +53,13 @@ export function StatusPill({
         },
       ]}
     >
+      {dot ? (
+        <View
+          accessibilityElementsHidden
+          aria-hidden
+          style={[accountUI.pillDot, { backgroundColor: palette.text }]}
+        />
+      ) : null}
       <Text
         style={[
           accountUI.pillText,
@@ -291,10 +300,18 @@ export const accountUI = StyleSheet.create({
   divider: { height: 1, backgroundColor: "#53443840" },
   pill: {
     alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
     paddingHorizontal: 10,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: amberCellar.radii.pill,
     borderWidth: 1,
+  },
+  pillDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   pillText: {
     fontFamily: "NaviSansBold",

@@ -66,9 +66,7 @@ export function SeriesPickerButton({
               : Platform.OS === "ios"
                 ? amberCellar.colors.surfaceContainer
                 : "#201f1fe6",
-          borderColor: focused
-            ? amberCellar.colors.primary
-            : amberCellar.colors.subtleBorder,
+          borderColor: focused ? amberCellar.colors.primary : "#53443899",
         },
       ]}
     >
@@ -84,11 +82,13 @@ export function SeriesPickerButton({
       ) : null}
       <View pointerEvents="none" style={s.content}>
         <View style={s.copy}>
-          <Text style={s.name}>{name}</Text>
+          <Text numberOfLines={1} style={s.name}>
+            {name}
+          </Text>
         </View>
         <ChevronDown
           size={16}
-          color={amberCellar.colors.secondary}
+          color={amberCellar.colors.primaryContainer}
           style={{ transform: [{ rotate: expanded ? "180deg" : "0deg" }] }}
         />
       </View>
@@ -99,26 +99,26 @@ const s = StyleSheet.create({
   button: {
     alignSelf: "center",
     maxWidth: "100%",
-    minHeight: 44,
+    minHeight: 40,
     borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
     borderWidth: 1,
     overflow: "hidden",
-    marginTop: 8,
+    marginTop: 14,
   },
   glass: { borderRadius: amberCellar.radii.pill },
   content: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 8,
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 8,
   },
   copy: { flexShrink: 1 },
   name: {
     color: colors.text,
-    fontFamily: "NaviSansBold",
-    fontSize: 14,
-    lineHeight: 22,
+    fontFamily: "NaviSansMedium",
+    fontSize: 13,
+    lineHeight: 18,
   },
 });
