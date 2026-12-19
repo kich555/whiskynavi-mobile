@@ -1,17 +1,5 @@
-import {
-  GlassView,
-  isGlassEffectAPIAvailable,
-  isLiquidGlassAvailable,
-} from "expo-glass-effect";
-import { LinearGradient } from "expo-linear-gradient";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  AccessibilityInfo,
-  Platform,
-  StyleSheet,
-  View,
-  type ViewStyle,
-} from "react-native";
+import { useEffect, useRef, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -33,39 +21,9 @@ const SPRING_CONFIG = {
   reduceMotion: ReduceMotion.System,
 };
 
-function useGlassEnabled() {
-  const [opaque, setOpaque] = useState(false);
-  useEffect(() => {
-    if (Platform.OS === "web") {
-      if (typeof window === "undefined" || !window.matchMedia) return;
-      const media = window.matchMedia("(prefers-reduced-transparency: reduce)");
-      const update = () => setOpaque(media.matches);
-      update();
-      media.addEventListener("change", update);
-      return () => media.removeEventListener("change", update);
-    }
-    if (Platform.OS !== "ios") return;
-    let active = true;
-    void AccessibilityInfo.isReduceTransparencyEnabled()
-      .then((value) => {
-        if (active) setOpaque(value);
-      })
-      .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener(
-      "reduceTransparencyChanged",
-      setOpaque,
-    );
-    return () => {
-      active = false;
-      sub.remove();
-    };
-  }, []);
-  return !opaque;
-}
-
 /**
- * Cross-platform sliding segmented pill track with native iOS Liquid Glass
- * glassmorphism (expo-glass-effect) and 120fps Reanimated sliding thumb.
+ * Cross-platform (iOS / Android / Web) sliding segmented pill track
+ * powered by Reanimated spring physics.
  */
 export function SegmentedPillTrack({
   activeRect,
@@ -74,13 +32,6 @@ export function SegmentedPillTrack({
   activeRect?: SegmentRect;
   children: ReactNode;
 }) {
-  const glassEnabled = useGlassEnabled();
-  const isIosLiquidGlass =
-    glassEnabled &&
-    Platform.OS === "ios" &&
-    isGlassEffectAPIAvailable() &&
-    isLiquidGlassAvailable();
-
   const initialized = useRef(false);
   const translateX = useSharedValue(activeRect?.x ?? 0);
   const pillWidth = useSharedValue(activeRect?.width ?? 0);
@@ -110,85 +61,14 @@ export function SegmentedPillTrack({
     opacity: pillOpacity.get(),
   }));
 
-  const webGlass: ViewStyle & { backdropFilter?: string } =
-    Platform.OS === "web" && glassEnabled
-      ? { backdropFilter: "blur(20px) saturate(135%)" }
-      : {};
-
   return (
-    <View
-      style={[
-        styles.track,
-        {
-          backgroundColor: isIosLiquidGlass
-            ? "#1c1b1b66"
-            : Platform.OS === "web" && glassEnabled
-              ? "#201f1fcc"
-              : amberCellar.colors.surfaceContainer,
-          borderColor: isIosLiquidGlass ? "#e0c2913d" : "#53443855",
-        },
-        webGlass,
-      ]}
-    >
-      {/* iOS Liquid Glass frosted backdrop */}
-      {isIosLiquidGlass ? (
-        <GlassView
-          pointerEvents="none"
-          glassEffectStyle="regular"
-          colorScheme="dark"
-          tintColor="#201f1f88"
-          style={[StyleSheet.absoluteFill, styles.glassRadius]}
-        />
-      ) : null}
-
-      {/* Specular glass rim sheen */}
-      <LinearGradient
-        pointerEvents="none"
-        colors={
-          isIosLiquidGlass
-            ? ["#ffffff24", "#ffffff08", "#ffffff00"]
-            : ["#ffffff0e", "#ffffff03", "#ffffff00"]
-        }
-        locations={[0, 0.45, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-
-      {/* Inner coordinate space matching each tab's onLayout x/width */}
+    <View style={styles.track}>
       <View style={styles.innerRow}>
         <Animated.View
           pointerEvents="none"
           testID="section-tab-sliding-thumb"
           style={[styles.thumb, thumbStyle]}
-        >
-          {isIosLiquidGlass ? (
-            <GlassView
-              pointerEvents="none"
-              glassEffectStyle="clear"
-              colorScheme="dark"
-              tintColor="#d98a3ce8"
-              isInteractive
-              style={[StyleSheet.absoluteFill, styles.glassRadius]}
-            />
-          ) : (
-            <View
-              pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                { backgroundColor: amberCellar.colors.primaryContainer },
-              ]}
-            />
-          )}
-          <LinearGradient
-            pointerEvents="none"
-            colors={
-              isIosLiquidGlass
-                ? ["#ffffff45", "#ffffff10", "#00000014"]
-                : ["#ffffff26", "#ffffff05", "#00000010"]
-            }
-            locations={[0, 0.45, 1]}
-            style={StyleSheet.absoluteFill}
-          />
-        </Animated.View>
+        />
         {children}
       </View>
     </View>
@@ -201,8 +81,8 @@ const styles = StyleSheet.create({
     borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
     borderWidth: 1,
-    overflow: "hidden",
-    boxShadow: "0 4px 16px rgba(0, 0, 0, 0.34)",
+    borderColor: "#53443855",
+    backgroundColor: amberCellar.colors.surfaceContainer,
   },
   innerRow: {
     position: "relative",
@@ -216,13 +96,6 @@ const styles = StyleSheet.create({
     left: 0,
     borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: "#ffb87766",
-    overflow: "hidden",
-    boxShadow: "0 2px 10px rgba(217, 138, 60, 0.32)",
-  },
-  glassRadius: {
-    borderRadius: amberCellar.radii.pill,
-    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.primaryContainer,
   },
 });
