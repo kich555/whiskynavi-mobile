@@ -202,6 +202,7 @@ export function BottleCard({ bottle }: { bottle: BottleResponse }) {
                 uri={bottle.imgUrl}
                 label={bottle.name ?? "위스키"}
                 backgroundColor="transparent"
+                fill
               />
             ) : (
               <Image
@@ -294,7 +295,7 @@ export const brand = StyleSheet.create({
   },
   imageStage: {
     width: "100%",
-    aspectRatio: 1,
+    aspectRatio: 4 / 5,
     padding: 8,
     backgroundColor: amberCellar.colors.surfaceContainer,
     justifyContent: "center",

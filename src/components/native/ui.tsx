@@ -663,15 +663,29 @@ export function Photo({
   uri,
   label,
   backgroundColor = colors.background,
+  aspectRatio,
+  fill = false,
 }: {
   uri?: string;
   label: string;
   backgroundColor?: string;
+  aspectRatio?: number;
+  fill?: boolean;
 }) {
   const [failedUri, setFailedUri] = useState<string>();
   const [loadedUri, setLoadedUri] = useState<string>();
   return (
-    <View style={[styles.image, { backgroundColor }]}>
+    <View
+      style={[
+        styles.image,
+        fill
+          ? { width: "100%", height: "100%", aspectRatio: undefined }
+          : aspectRatio != null
+            ? { aspectRatio }
+            : null,
+        { backgroundColor },
+      ]}
+    >
       {!uri || failedUri === uri ? (
         <View
           accessibilityLabel={`${label} 이미지 없음`}
