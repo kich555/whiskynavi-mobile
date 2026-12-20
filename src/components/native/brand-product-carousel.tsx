@@ -2,7 +2,7 @@ import type { BottleResponse } from "@/apis/generated/api";
 import { brandCardPosition } from "@/lib/brand-carousel";
 import { Link } from "expo-router";
 import { Image } from "expo-image";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -17,8 +17,11 @@ import {
 } from "react-native-gesture-handler";
 import Animated, {
   Easing,
+  interpolateColor,
   ReduceMotion,
   useAnimatedStyle,
+  useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
@@ -144,17 +147,7 @@ function Carousel({
                 justifyContent: "center",
               }}
             >
-              <View
-                style={{
-                  width: index === item ? 20 : 6,
-                  height: 6,
-                  borderRadius: amberCellar.radii.pill,
-                  backgroundColor:
-                    index === item
-                      ? amberCellar.colors.primaryContainer
-                      : "#53443899",
-                }}
-              />
+              <CarouselDot active={index === item} />
             </Pressable>
           ))}
         </View>
@@ -366,3 +359,47 @@ const s = StyleSheet.create({
     color: amberCellar.colors.onSurface,
   },
 });
+
+function CarouselDot({ active }: { active: boolean }) {
+  const width = useSharedValue(active ? 20 : 6);
+  const progress = useSharedValue(active ? 1 : 0);
+
+  useEffect(() => {
+    width.set(
+      withSpring(active ? 20 : 6, {
+        damping: 22,
+        stiffness: 280,
+        mass: 0.75,
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+    progress.set(
+      withTiming(active ? 1 : 0, {
+        duration: 180,
+        easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+  }, [active, progress, width]);
+
+  const dotStyle = useAnimatedStyle(() => ({
+    width: width.get(),
+    backgroundColor: interpolateColor(
+      progress.get(),
+      [0, 1],
+      ["rgba(83, 68, 56, 0.6)", amberCellar.colors.primaryContainer],
+    ),
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        {
+          height: 6,
+          borderRadius: amberCellar.radii.pill,
+        },
+        dotStyle,
+      ]}
+    />
+  );
+}

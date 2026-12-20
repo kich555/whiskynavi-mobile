@@ -6,6 +6,7 @@ import {
 import Animated, {
   cancelAnimation,
   Easing,
+  interpolateColor,
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
@@ -50,6 +51,7 @@ import {
   View,
   type TextInputProps,
   type KeyDownEvent,
+  type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
@@ -58,6 +60,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
+import { SlidingPillContainer, useSlidingSegments } from "./segmented-pill";
 import { Skeleton, type SkeletonProps } from "./skeleton";
 import { useSession } from "@/lib/providers";
 
@@ -592,62 +595,126 @@ export function FilterChip({
   selected,
   onPress,
   compact = false,
+  onLayout,
+  hasSlidingThumb = false,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   compact?: boolean;
+  onLayout?: (event: LayoutChangeEvent) => void;
+  hasSlidingThumb?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
+  const progress = useSharedValue(selected ? 1 : 0);
+  const thumbMode = useSharedValue(hasSlidingThumb ? 1 : 0);
+  const scale = useSharedValue(1);
+
+  useEffect(() => {
+    thumbMode.set(hasSlidingThumb ? 1 : 0);
+  }, [hasSlidingThumb, thumbMode]);
+
+  useEffect(() => {
+    progress.set(
+      withTiming(selected ? 1 : 0, {
+        duration: 180,
+        easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+  }, [progress, selected]);
+
+  const animatedSurface = useAnimatedStyle(() => {
+    const activeFill =
+      thumbMode.get() === 1
+        ? "rgba(217, 138, 60, 0)"
+        : amberCellar.colors.primaryContainer;
+    const activeBorder =
+      thumbMode.get() === 1
+        ? "rgba(217, 138, 60, 0)"
+        : amberCellar.colors.primaryContainer;
+    return {
+      backgroundColor: interpolateColor(
+        progress.get(),
+        [0, 1],
+        [amberCellar.colors.surfaceContainer, activeFill],
+      ),
+      borderColor: interpolateColor(
+        progress.get(),
+        [0, 1],
+        ["rgba(83, 68, 56, 0.33)", activeBorder],
+      ),
+      transform: [{ scale: scale.get() }],
+    };
+  });
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       aria-pressed={selected}
+      onLayout={onLayout}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
+      onPressIn={() =>
+        scale.set(
+          withSpring(0.96, {
+            damping: 20,
+            stiffness: 360,
+            reduceMotion: ReduceMotion.System,
+          }),
+        )
+      }
+      onPressOut={() =>
+        scale.set(
+          withSpring(1, {
+            damping: 18,
+            stiffness: 320,
+            reduceMotion: ReduceMotion.System,
+          }),
+        )
+      }
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => ({
-        minHeight: compact ? 36 : 44,
-        paddingHorizontal: compact ? 14 : 16,
-        paddingVertical: compact ? 7 : 10,
-        borderRadius: amberCellar.radii.pill,
-        borderCurve: "continuous",
-        borderWidth: 1,
-        borderColor: focused
-          ? material.focus
-          : selected
-            ? amberCellar.colors.primaryContainer
-            : "#53443855",
-        boxShadow: focused ? "0 0 0 2px #ffb87744" : "none",
-        backgroundColor: selected
-          ? amberCellar.colors.primaryContainer
-          : amberCellar.colors.surfaceContainer,
-        overflow: "hidden",
-        alignItems: "center",
-        justifyContent: "center",
-        opacity: pressed ? 0.8 : 1,
-      })}
+      style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}
     >
-      <LinearGradient
-        pointerEvents="none"
-        colors={[selected ? "#ffffff20" : "#ffffff05", "#ffffff00"]}
-        style={StyleSheet.absoluteFill}
-      />
-      <Text
-        style={{
-          ...styles.text,
-          fontSize: compact ? 13 : 14,
-          lineHeight: compact ? 18 : 20,
-          fontFamily: selected ? "NaviSansBold" : "NaviSansMedium",
-          color: selected
-            ? amberCellar.colors.onPrimaryContainer
-            : amberCellar.colors.onSurfaceVariant,
-        }}
+      <Animated.View
+        style={[
+          {
+            minHeight: compact ? 36 : 44,
+            paddingHorizontal: compact ? 14 : 16,
+            paddingVertical: compact ? 7 : 10,
+            borderRadius: amberCellar.radii.pill,
+            borderCurve: "continuous",
+            borderWidth: 1,
+            boxShadow: focused ? "0 0 0 2px #ffb87744" : "none",
+            overflow: "hidden",
+            alignItems: "center",
+            justifyContent: "center",
+          },
+          animatedSurface,
+          focused ? { borderColor: material.focus } : null,
+        ]}
       >
-        {label}
-      </Text>
+        <LinearGradient
+          pointerEvents="none"
+          colors={[selected ? "#ffffff20" : "#ffffff05", "#ffffff00"]}
+          style={StyleSheet.absoluteFill}
+        />
+        <Text
+          style={{
+            ...styles.text,
+            fontSize: compact ? 13 : 14,
+            lineHeight: compact ? 18 : 20,
+            fontFamily: selected ? "NaviSansBold" : "NaviSansMedium",
+            color: selected
+              ? amberCellar.colors.onPrimaryContainer
+              : amberCellar.colors.onSurfaceVariant,
+          }}
+        >
+          {label}
+        </Text>
+      </Animated.View>
     </Pressable>
   );
 }
@@ -1612,13 +1679,11 @@ export function SheetSegmentControl<T extends string>({
   value: T;
   onChange: (next: T) => void;
 }) {
+  const { activeRect, hasThumb, onSegmentLayout } = useSlidingSegments(value);
   return (
     <View
       style={{
-        flexDirection: "row",
-        alignItems: "center",
         padding: 4,
-        gap: 4,
         borderRadius: 14,
         borderCurve: "continuous",
         backgroundColor: amberCellar.colors.surface,
@@ -1626,46 +1691,55 @@ export function SheetSegmentControl<T extends string>({
         borderColor: "#53443844",
       }}
     >
-      {options.map((opt) => {
-        const active = opt.value === value;
-        return (
-          <Pressable
-            key={opt.value}
-            accessibilityRole="radio"
-            accessibilityLabel={opt.label}
-            accessibilityState={{ checked: active }}
-            onPress={() => onChange(opt.value)}
-            style={({ pressed }) => ({
-              flex: 1,
-              minHeight: 40,
-              paddingHorizontal: 12,
-              paddingVertical: 9,
-              borderRadius: 10,
-              borderCurve: "continuous",
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: active
-                ? amberCellar.colors.primaryContainer
-                : pressed
-                  ? "#ffffff0d"
-                  : "transparent",
-            })}
-          >
-            <Text
-              style={{
-                fontFamily: active ? "NaviSansBold" : "NaviSansMedium",
-                fontSize: 13.5,
-                lineHeight: 18,
-                color: active
-                  ? amberCellar.colors.onPrimaryContainer
-                  : amberCellar.colors.onSurfaceVariant,
-              }}
+      <SlidingPillContainer
+        activeRect={activeRect}
+        thumbRadius={10}
+        testID="sheet-segment-sliding-thumb"
+        style={{ gap: 4 }}
+      >
+        {options.map((opt) => {
+          const active = opt.value === value;
+          return (
+            <Pressable
+              key={opt.value}
+              onLayout={onSegmentLayout(opt.value)}
+              accessibilityRole="radio"
+              accessibilityLabel={opt.label}
+              accessibilityState={{ checked: active }}
+              onPress={() => onChange(opt.value)}
+              style={({ pressed }) => ({
+                flex: 1,
+                minHeight: 40,
+                paddingHorizontal: 12,
+                paddingVertical: 9,
+                borderRadius: 10,
+                borderCurve: "continuous",
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor:
+                  active && !hasThumb
+                    ? amberCellar.colors.primaryContainer
+                    : pressed && !active
+                      ? "#ffffff0d"
+                      : "transparent",
+              })}
             >
-              {opt.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+              <Text
+                style={{
+                  fontFamily: active ? "NaviSansBold" : "NaviSansMedium",
+                  fontSize: 13.5,
+                  lineHeight: 18,
+                  color: active
+                    ? amberCellar.colors.onPrimaryContainer
+                    : amberCellar.colors.onSurfaceVariant,
+                }}
+              >
+                {opt.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </SlidingPillContainer>
     </View>
   );
 }

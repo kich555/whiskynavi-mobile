@@ -2,6 +2,10 @@ import {
   AnimatedDisclosure,
   DisclosureIndicator,
 } from "@/components/native/disclosure";
+import {
+  SlidingPillContainer,
+  useSlidingSegments,
+} from "@/components/native/segmented-pill";
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 import { EmptyState } from "@/components/native/empty-state";
 import { useInfiniteFeed } from "@/lib/infinite-feed";
@@ -746,6 +750,7 @@ const FAQ_CATEGORIES = [
 function FaqSection() {
   const [category, setCategory] =
     useState<(typeof FAQ_CATEGORIES)[number]["key"]>("ALL");
+  const categorySeg = useSlidingSegments(category);
   const [keyword, setKeyword] = useState("");
   const normalizedKeyword = keyword.trim().toLowerCase();
   const filtered = FAQ_DATA.filter((item) => {
@@ -795,17 +800,25 @@ function FaqSection() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+        contentContainerStyle={{ paddingVertical: 2 }}
       >
-        {FAQ_CATEGORIES.map((item) => (
-          <FilterChip
-            key={item.key}
-            compact
-            label={item.label}
-            selected={category === item.key}
-            onPress={() => setCategory(item.key)}
-          />
-        ))}
+        <SlidingPillContainer
+          activeRect={categorySeg.activeRect}
+          testID="faq-category-sliding-thumb"
+          style={{ gap: 8 }}
+        >
+          {FAQ_CATEGORIES.map((item) => (
+            <FilterChip
+              key={item.key}
+              compact
+              label={item.label}
+              selected={category === item.key}
+              hasSlidingThumb={categorySeg.hasThumb}
+              onLayout={categorySeg.onSegmentLayout(item.key)}
+              onPress={() => setCategory(item.key)}
+            />
+          ))}
+        </SlidingPillContainer>
       </ScrollView>
 
       {filtered.length === 0 ? (
@@ -1197,7 +1210,7 @@ function ProfileForm({ user }: { user: UserSelfResponse }) {
             })
           }
         />
-        {sent === email && sent ? (
+        <AnimatedDisclosure expanded={Boolean(sent === email && sent)}>
           <View style={accountStyles.inlineVerifyRow}>
             <View style={{ flex: 1 }}>
               <Field
@@ -1226,7 +1239,7 @@ function ProfileForm({ user }: { user: UserSelfResponse }) {
               />
             </View>
           </View>
-        ) : null}
+        </AnimatedDisclosure>
         <Action
           size="compact"
           secondary
@@ -1835,6 +1848,7 @@ export function InquiriesScreen() {
   });
 
   const allItems = query.feed.items;
+  const filterSeg = useSlidingSegments(filter);
   const countFor = (key: (typeof INQUIRY_FILTERS)[number]["key"]) => {
     if (key === "ALL") return allItems.length;
     if (key === "WAITING") {
@@ -1883,24 +1897,32 @@ export function InquiriesScreen() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+              contentContainerStyle={{ paddingVertical: 2 }}
             >
-              {INQUIRY_FILTERS.map((item) => {
-                const count = countFor(item.key);
-                return (
-                  <FilterChip
-                    key={item.key}
-                    compact
-                    label={
-                      allItems.length > 0
-                        ? `${item.label} (${count})`
-                        : item.label
-                    }
-                    selected={filter === item.key}
-                    onPress={() => setFilter(item.key)}
-                  />
-                );
-              })}
+              <SlidingPillContainer
+                activeRect={filterSeg.activeRect}
+                testID="inquiry-filter-sliding-thumb"
+                style={{ gap: 8 }}
+              >
+                {INQUIRY_FILTERS.map((item) => {
+                  const count = countFor(item.key);
+                  return (
+                    <FilterChip
+                      key={item.key}
+                      compact
+                      label={
+                        allItems.length > 0
+                          ? `${item.label} (${count})`
+                          : item.label
+                      }
+                      selected={filter === item.key}
+                      hasSlidingThumb={filterSeg.hasThumb}
+                      onLayout={filterSeg.onSegmentLayout(item.key)}
+                      onPress={() => setFilter(item.key)}
+                    />
+                  );
+                })}
+              </SlidingPillContainer>
             </ScrollView>
           </View>
         }

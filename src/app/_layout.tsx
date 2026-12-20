@@ -75,6 +75,7 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: colors.background },
             headerTintColor: colors.text,
             headerStyle: { backgroundColor: colors.background },
+            headerBackButtonMenuEnabled: false,
           }}
         >
           <Stack.Screen name="(main)" options={{ headerShown: false }} />

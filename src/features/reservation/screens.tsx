@@ -1,4 +1,5 @@
 import { AccountSection, accountUI } from "@/components/native/account";
+import { AnimatedDisclosure } from "@/components/native/disclosure";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 import { useInfiniteFeed } from "@/lib/infinite-feed";
@@ -1276,7 +1277,7 @@ function ReservationContent({ related }: { related: boolean }) {
                 error={businesses.error ?? locations.error ?? mine.error}
               />
 
-              {editing && active ? (
+              <AnimatedDisclosure expanded={Boolean(editing && active)}>
                 <View style={reservationStyles.editModeCard}>
                   <View style={reservationStyles.editHeaderRow}>
                     <Text
@@ -1330,7 +1331,8 @@ function ReservationContent({ related }: { related: boolean }) {
                     </View>
                   </View>
                 </View>
-              ) : (
+              </AnimatedDisclosure>
+              {!(editing && active) ? (
                 <Action
                   secondary
                   leading={
@@ -1344,7 +1346,7 @@ function ReservationContent({ related }: { related: boolean }) {
                     setEditing(true);
                   }}
                 />
-              )}
+              ) : null}
 
               <View style={{ gap: 8 }}>
                 <Pressable

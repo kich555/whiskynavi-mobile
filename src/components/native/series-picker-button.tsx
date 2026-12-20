@@ -14,6 +14,7 @@ import {
 } from "expo-glass-effect";
 import { ChevronDown } from "lucide-react-native";
 import { amberCellar } from "@/constants/amber-cellar";
+import { DisclosureIndicator } from "./disclosure";
 import { colors } from "./ui";
 
 /** A compact series selector; native glass stays confined to this control. */
@@ -86,11 +87,9 @@ export function SeriesPickerButton({
             {name}
           </Text>
         </View>
-        <ChevronDown
-          size={16}
-          color={amberCellar.colors.primaryContainer}
-          style={{ transform: [{ rotate: expanded ? "180deg" : "0deg" }] }}
-        />
+        <DisclosureIndicator expanded={expanded}>
+          <ChevronDown size={16} color={amberCellar.colors.primaryContainer} />
+        </DisclosureIndicator>
       </View>
     </Pressable>
   );

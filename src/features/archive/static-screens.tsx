@@ -10,6 +10,10 @@ import {
 } from "react-native";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import {
+  SlidingPillContainer,
+  useSlidingSegments,
+} from "@/components/native/segmented-pill";
+import {
   EditorialEyebrow,
   Heading,
   Label,
@@ -505,6 +509,17 @@ export function TermsScreen() {
     contactPhone: TERMS_CONTACT_PHONE,
     contactEmail: TERMS_CONTACT_EMAIL,
   };
+  const revisions = [
+    { href: "/terms", label: "최신 약관", active: !archived },
+    ...TERMS_HISTORY.map((item) => ({
+      href: `/terms?version=${item.version}`,
+      label: `${item.effectiveDate} 시행 약관`,
+      active: archived?.version === item.version,
+    })),
+  ];
+  const activeRevisionKey =
+    revisions.find((rev) => rev.active)?.href ?? "/terms";
+  const revSeg = useSlidingSegments(activeRevisionKey);
   if (version && !archived)
     return (
       <Screen>
@@ -520,14 +535,6 @@ export function TermsScreen() {
         </SurfaceCard>
       </Screen>
     );
-  const revisions = [
-    { href: "/terms", label: "최신 약관", active: !archived },
-    ...TERMS_HISTORY.map((item) => ({
-      href: `/terms?version=${item.version}`,
-      label: `${item.effectiveDate} 시행 약관`,
-      active: archived?.version === item.version,
-    })),
-  ];
   return (
     <Screen>
       <View style={{ gap: 6 }}>
@@ -537,9 +544,10 @@ export function TermsScreen() {
         </Text>
       </View>
 
-      <View
+      <SlidingPillContainer
+        activeRect={revSeg.activeRect}
+        testID="terms-revision-sliding-thumb"
         style={{
-          flexDirection: "row",
           flexWrap: "wrap",
           gap: 8,
         }}
@@ -547,6 +555,7 @@ export function TermsScreen() {
         {revisions.map((rev) => (
           <Link key={rev.href} href={rev.href as Href} asChild>
             <Pressable
+              onLayout={revSeg.onSegmentLayout(rev.href)}
               accessibilityRole="link"
               accessibilityLabel={rev.label}
               accessibilityState={{ selected: rev.active }}
@@ -558,10 +567,14 @@ export function TermsScreen() {
                 borderCurve: "continuous",
                 borderWidth: 1,
                 borderColor: rev.active
-                  ? amberCellar.colors.primaryContainer
+                  ? revSeg.hasThumb
+                    ? "transparent"
+                    : amberCellar.colors.primaryContainer
                   : amberCellar.colors.subtleBorder,
                 backgroundColor: rev.active
-                  ? amberCellar.colors.primaryContainer
+                  ? revSeg.hasThumb
+                    ? "transparent"
+                    : amberCellar.colors.primaryContainer
                   : pressed
                     ? amberCellar.colors.surfaceHigh
                     : amberCellar.colors.surfaceContainer,
@@ -585,7 +598,7 @@ export function TermsScreen() {
             </Pressable>
           </Link>
         ))}
-      </View>
+      </SlidingPillContainer>
 
       <SurfaceCard style={{ padding: 18, gap: 10 }}>
         <Text

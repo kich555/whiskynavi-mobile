@@ -3,6 +3,10 @@ import {
   DisclosureIndicator,
 } from "@/components/native/disclosure";
 import {
+  SlidingPillContainer,
+  useSlidingSegments,
+} from "@/components/native/segmented-pill";
+import {
   memo,
   type ComponentRef,
   useCallback,
@@ -186,6 +190,7 @@ const StoryCard = memo(function StoryCard({
 
 export function StoriesScreen() {
   const [category, setCategory] = useState("all");
+  const categorySeg = useSlidingSegments(category);
   const [query, setQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -272,29 +277,42 @@ export function StoriesScreen() {
               style={css.tabs}
               contentContainerStyle={css.tabContent}
               keyboardShouldPersistTaps="handled"
-              accessibilityRole="tablist"
-              accessibilityLabel="칼럼 분류"
             >
-              {categories.map((c) => {
-                const selected = category === c.id;
-                return (
-                  <Pressable
-                    key={c.id}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected }}
-                    onPress={() => setCategory(c.id)}
-                    style={({ pressed }) => [
-                      css.tab,
-                      selected && css.selected,
-                      pressed && css.controlPressed,
-                    ]}
-                  >
-                    <Text style={[css.tabText, selected && css.selectedText]}>
-                      {c.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              <SlidingPillContainer
+                accessibilityRole="tablist"
+                accessibilityLabel="칼럼 분류"
+                activeRect={categorySeg.activeRect}
+                testID="editorial-category-sliding-thumb"
+                style={{ gap: 8 }}
+              >
+                {categories.map((c) => {
+                  const selected = category === c.id;
+                  return (
+                    <Pressable
+                      key={c.id}
+                      onLayout={categorySeg.onSegmentLayout(c.id)}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected }}
+                      onPress={() => setCategory(c.id)}
+                      style={({ pressed }) => [
+                        css.tab,
+                        selected &&
+                          (categorySeg.hasThumb
+                            ? {
+                                backgroundColor: "transparent",
+                                borderColor: "transparent",
+                              }
+                            : css.selected),
+                        pressed && css.controlPressed,
+                      ]}
+                    >
+                      <Text style={[css.tabText, selected && css.selectedText]}>
+                        {c.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </SlidingPillContainer>
             </ScrollView>
             <View style={css.resultBar}>
               <Text accessibilityLiveRegion="polite" style={css.resultCount}>

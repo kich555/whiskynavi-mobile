@@ -9,6 +9,11 @@ import {
 } from "react-native";
 import { ChevronDown } from "lucide-react-native";
 import { amberCellar } from "@/constants/amber-cellar";
+import { DisclosureIndicator } from "@/components/native/disclosure";
+import {
+  SlidingPillContainer,
+  useSlidingSegments,
+} from "@/components/native/segmented-pill";
 import { FilterChip, Sheet, SheetOptionRow } from "@/components/native/ui";
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 
@@ -60,6 +65,8 @@ export function OrderFilters({
 }) {
   const [open, setOpen] = useState<"manual">();
   const manualRef = useRef<ComponentRef<typeof View>>(null);
+  const typeSeg = useSlidingSegments(orderType);
+  const statusSeg = useSlidingSegments(statusGroup ?? "all");
   const isTicket = ticketOnly || orderType === "ticket";
   const historyLabel = historyModes.find(([value]) => value === manual)![1];
   const compactHistoryLabel = statusGroup
@@ -70,38 +77,44 @@ export function OrderFilters({
   return (
     <View testID="order-filters" style={filters.container}>
       {!ticketOnly ? (
-        <View
-          accessibilityRole="tablist"
-          accessibilityLabel="주문 종류"
-          style={filters.segmentedTrack}
-        >
-          {orderTypes.map(([value, label]) => {
-            const selected = orderType === value;
-            return (
-              <Pressable
-                key={value}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                aria-selected={selected}
-                onPress={() => onTypeChange(value)}
-                style={({ pressed }) => [
-                  filters.segmentedTab,
-                  selected && filters.segmentedTabActive,
-                  pressed && filters.pressed,
-                ]}
-              >
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    filters.segmentedTabText,
-                    selected && filters.segmentedTabTextActive,
+        <View style={filters.segmentedTrack}>
+          <SlidingPillContainer
+            accessibilityRole="tablist"
+            accessibilityLabel="주문 종류"
+            activeRect={typeSeg.activeRect}
+            thumbRadius={amberCellar.radii.sm}
+            testID="order-type-sliding-thumb"
+            style={{ flex: 1, gap: 4 }}
+          >
+            {orderTypes.map(([value, label]) => {
+              const selected = orderType === value;
+              return (
+                <Pressable
+                  key={value}
+                  onLayout={typeSeg.onSegmentLayout(value)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  aria-selected={selected}
+                  onPress={() => onTypeChange(value)}
+                  style={({ pressed }) => [
+                    filters.segmentedTab,
+                    selected && !typeSeg.hasThumb && filters.segmentedTabActive,
+                    pressed && filters.pressed,
                   ]}
                 >
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      filters.segmentedTabText,
+                      selected && filters.segmentedTabTextActive,
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </SlidingPillContainer>
         </View>
       ) : null}
 
@@ -113,15 +126,23 @@ export function OrderFilters({
             style={filters.statusScroll}
             contentContainerStyle={filters.statusChips}
           >
-            {statuses.map(([value, label]) => (
-              <FilterChip
-                key={value ?? "all"}
-                compact
-                label={label}
-                selected={statusGroup === value}
-                onPress={() => onStatusChange(value)}
-              />
-            ))}
+            <SlidingPillContainer
+              activeRect={statusSeg.activeRect}
+              testID="order-status-sliding-thumb"
+              style={{ gap: 6 }}
+            >
+              {statuses.map(([value, label]) => (
+                <FilterChip
+                  key={value ?? "all"}
+                  compact
+                  label={label}
+                  selected={statusGroup === value}
+                  hasSlidingThumb={statusSeg.hasThumb}
+                  onLayout={statusSeg.onSegmentLayout(value ?? "all")}
+                  onPress={() => onStatusChange(value)}
+                />
+              ))}
+            </SlidingPillContainer>
           </ScrollView>
 
           <Pressable
@@ -156,15 +177,17 @@ export function OrderFilters({
             >
               {compactHistoryLabel}
             </Text>
-            <ChevronDown
-              size={14}
-              color={
-                manualActive
-                  ? amberCellar.colors.primary
-                  : amberCellar.colors.outline
-              }
-              {...decorativeIconAccessibility(Platform.OS)}
-            />
+            <DisclosureIndicator expanded={open === "manual"}>
+              <ChevronDown
+                size={14}
+                color={
+                  manualActive
+                    ? amberCellar.colors.primary
+                    : amberCellar.colors.outline
+                }
+                {...decorativeIconAccessibility(Platform.OS)}
+              />
+            </DisclosureIndicator>
           </Pressable>
         </View>
       ) : null}

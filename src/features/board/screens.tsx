@@ -156,7 +156,12 @@ function Comment({
             {formatCommentDate(comment.createdAt)}
           </Text>
         </View>
-        {editing ? (
+        {!editing ? (
+          <Text selectable style={boardStyles.commentBody}>
+            {comment.content}
+          </Text>
+        ) : null}
+        <AnimatedDisclosure expanded={editing}>
           <View style={boardStyles.editBlock}>
             <Field
               label="댓글 수정"
@@ -182,11 +187,7 @@ function Comment({
               }
             />
           </View>
-        ) : (
-          <Text selectable style={boardStyles.commentBody}>
-            {comment.content}
-          </Text>
-        )}
+        </AnimatedDisclosure>
         {hasFooterActions ? (
           <View style={boardStyles.commentFooter}>
             {userId ? (

@@ -64,6 +64,10 @@ import {
 import { readCart, readCartQuote } from "./cart";
 import { RichContent } from "@/components/native/rich-content";
 import {
+  SlidingPillContainer,
+  useSlidingSegments,
+} from "@/components/native/segmented-pill";
+import {
   colors,
   Action,
   Badge,
@@ -125,6 +129,7 @@ export function ShopScreen() {
     requestedChannel === "ticket" || requestedChannel === "smart"
       ? requestedChannel
       : "general";
+  const channelSeg = useSlidingSegments(channel);
   return (
     <CatalogScreen
       channel={channel}
@@ -133,17 +138,25 @@ export function ShopScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+          contentContainerStyle={{ paddingVertical: 2 }}
         >
-          {(["general", "ticket", "smart"] as const).map((key) => (
-            <FilterChip
-              key={key}
-              compact
-              label={titles[key]}
-              selected={channel === key}
-              onPress={() => router.setParams({ channel: key })}
-            />
-          ))}
+          <SlidingPillContainer
+            activeRect={channelSeg.activeRect}
+            testID="shop-channel-sliding-thumb"
+            style={{ gap: 8 }}
+          >
+            {(["general", "ticket", "smart"] as const).map((key) => (
+              <FilterChip
+                key={key}
+                compact
+                label={titles[key]}
+                selected={channel === key}
+                hasSlidingThumb={channelSeg.hasThumb}
+                onLayout={channelSeg.onSegmentLayout(key)}
+                onPress={() => router.setParams({ channel: key })}
+              />
+            ))}
+          </SlidingPillContainer>
         </ScrollView>
       }
     />

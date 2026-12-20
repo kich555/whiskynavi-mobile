@@ -20,6 +20,10 @@ import {
   postApiV2TicketProductOrdersTossTickets,
 } from "@/apis/generated/api";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
+import {
+  SlidingPillContainer,
+  useSlidingSegments,
+} from "@/components/native/segmented-pill";
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 import {
   Action,
@@ -56,21 +60,30 @@ function Language({
   locale: TicketLocale;
   onChange: (locale: TicketLocale) => void;
 }) {
+  const seg = useSlidingSegments(locale);
   return (
-    <View style={foreignStyles.langRow}>
+    <SlidingPillContainer
+      activeRect={seg.activeRect}
+      testID="foreign-language-sliding-thumb"
+      style={foreignStyles.langRow}
+    >
       <FilterChip
         compact
         label="English"
         selected={locale === "en"}
+        hasSlidingThumb={seg.hasThumb}
+        onLayout={seg.onSegmentLayout("en")}
         onPress={() => onChange("en")}
       />
       <FilterChip
         compact
         label="日本語"
         selected={locale === "ja"}
+        hasSlidingThumb={seg.hasThumb}
+        onLayout={seg.onSegmentLayout("ja")}
         onPress={() => onChange("ja")}
       />
-    </View>
+    </SlidingPillContainer>
   );
 }
 export function ForeignCatalog() {

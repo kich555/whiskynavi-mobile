@@ -1,4 +1,8 @@
 import { AnimatedDisclosure } from "@/components/native/disclosure";
+import {
+  SlidingPillContainer,
+  useSlidingSegments,
+} from "@/components/native/segmented-pill";
 import { ComposeButton } from "./compose-button";
 import { memo, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
@@ -162,6 +166,7 @@ export function BoardScreen({ board }: { board: Board }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [postTypeCode, setPostTypeCode] = useState<string>();
+  const postTypeSeg = useSlidingSegments(postTypeCode ?? "all");
   const [resource, setResource] = useState<"posts" | "announcements">("posts");
   const searchButton = useRef<ComponentRef<typeof View>>(null);
   const info = useQuery({
@@ -299,34 +304,49 @@ export function BoardScreen({ board }: { board: Board }) {
                   style={feed.filterScroll}
                   contentContainerStyle={feed.filters}
                 >
-                  {[{ code: undefined, name: allLabel }, ...postTypes].map(
-                    (type) => {
-                      const active = postTypeCode === type.code;
-                      return (
-                        <Pressable
-                          key={type.code ?? "all"}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: active }}
-                          aria-selected={active}
-                          onPress={() => setPostTypeCode(type.code)}
-                          style={({ pressed }) => [
-                            feed.filterPill,
-                            active && feed.filterPillActive,
-                            pressed && feed.pressed,
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              feed.filterText,
-                              active && feed.selectedText,
+                  <SlidingPillContainer
+                    activeRect={postTypeSeg.activeRect}
+                    testID="board-filter-sliding-thumb"
+                    style={{ gap: 8 }}
+                  >
+                    {[{ code: undefined, name: allLabel }, ...postTypes].map(
+                      (type) => {
+                        const active = postTypeCode === type.code;
+                        return (
+                          <Pressable
+                            key={type.code ?? "all"}
+                            onLayout={postTypeSeg.onSegmentLayout(
+                              type.code ?? "all",
+                            )}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: active }}
+                            aria-selected={active}
+                            onPress={() => setPostTypeCode(type.code)}
+                            style={({ pressed }) => [
+                              feed.filterPill,
+                              active &&
+                                (postTypeSeg.hasThumb
+                                  ? {
+                                      backgroundColor: "transparent",
+                                      borderColor: "transparent",
+                                    }
+                                  : feed.filterPillActive),
+                              pressed && feed.pressed,
                             ]}
                           >
-                            {type.name ?? type.code}
-                          </Text>
-                        </Pressable>
-                      );
-                    },
-                  )}
+                            <Text
+                              style={[
+                                feed.filterText,
+                                active && feed.selectedText,
+                              ]}
+                            >
+                              {type.name ?? type.code}
+                            </Text>
+                          </Pressable>
+                        );
+                      },
+                    )}
+                  </SlidingPillContainer>
                 </ScrollView>
                 <Pressable
                   ref={searchButton}
