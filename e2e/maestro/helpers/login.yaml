@@ -6,7 +6,7 @@ appId: ${APP_ID}
       LINK: whiskynavi-e2e://sign-in
 - tapOn:
     id: field-email
-- inputText: rn@example.test
+- inputText: ${E2E_USER_EMAIL}
 - runFlow: hide-keyboard.yaml
 - scrollUntilVisible:
     element:
@@ -14,7 +14,7 @@ appId: ${APP_ID}
     direction: DOWN
 - tapOn:
     id: field-password
-- inputText: mobile-e2e-123
+- inputText: ${E2E_USER_PASSWORD}
 - runFlow: hide-keyboard.yaml
 - scrollUntilVisible:
     element:

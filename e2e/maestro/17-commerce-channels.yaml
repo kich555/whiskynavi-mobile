@@ -1,0 +1,91 @@
+appId: ${APP_ID}
+name: Commerce channels (cart qty/remove, guest order lookup, ticket & smart order checkout)
+onFlowComplete:
+  - runScript: helpers/cleanup.js
+---
+- runScript: helpers/reset.js
+- runScript: helpers/seed-account.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: WHISKYNAVI
+    timeout: 20000
+
+# 1. Cart quantity increment/decrement and item removal
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://general-items/1
+- extendedWaitUntil:
+    visible: 위스키 테이스팅 글라스
+    timeout: 15000
+- scrollUntilVisible:
+    element: 장바구니 담기
+    direction: DOWN
+- tapOn: 장바구니 담기
+- extendedWaitUntil:
+    visible: 일반상품 장바구니
+    timeout: 15000
+- assertVisible: 위스키 테이스팅 글라스
+- assertVisible: "15,000원"
+- tapOn: 수량 늘리기
+- extendedWaitUntil:
+    visible: "30,000원"
+    timeout: 15000
+- tapOn: 수량 줄이기
+- extendedWaitUntil:
+    visible: "15,000원"
+    timeout: 15000
+- tapOn: 장바구니에서 삭제
+- extendedWaitUntil:
+    notVisible: 위스키 테이스팅 글라스
+    timeout: 15000
+- takeScreenshot: artifacts/cart-cleared
+
+# 2. Guest order lookup (error + valid lookup)
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://orders/guest
+- extendedWaitUntil:
+    visible: 비회원 주문 조회
+    timeout: 15000
+- tapOn: "예: WN-20261219-08421"
+- inputText: E2E-ORDER-1
+- runFlow: helpers/hide-keyboard.yaml
+- tapOn: "비회원 주문 조회 코드를 입력해 주세요"
+- inputText: wrong-token
+- runFlow: helpers/hide-keyboard.yaml
+- tapOn: 주문 조회
+- extendedWaitUntil:
+    visible: 요청한 정보를 찾을 수 없습니다.
+    timeout: 15000
+- tapOn: wrong-token
+- eraseText: 20
+- inputText: fixture-guest
+- runFlow: helpers/hide-keyboard.yaml
+- tapOn: 주문 조회
+- extendedWaitUntil:
+    visible: 위스키 테이스팅 글라스
+    timeout: 15000
+- takeScreenshot: artifacts/guest-order-found
+
+# 3. Ticket product checkout & Smart order pickup checkout (signed in)
+- runFlow: helpers/login.yaml
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://ticket-products/order?saleId=2&quantity=1
+- extendedWaitUntil:
+    visible: 위스키 테이스팅 이용권
+    timeout: 15000
+- takeScreenshot: artifacts/ticket-checkout
+
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://smart-order/3/order?quantity=1
+- extendedWaitUntil:
+    visible: 매장 픽업 위스키
+    timeout: 15000
+- takeScreenshot: artifacts/smart-order-checkout

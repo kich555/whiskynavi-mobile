@@ -80,3 +80,29 @@ it("native-e2e rejects unknown --flow before creating a lock", () => {
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+it("native-e2e rejects production API origin in --target qa mode", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "navi-native-qa-prod-"));
+  try {
+    mkdirSync(join(cwd, "e2e/maestro"), { recursive: true });
+    writeFileSync(join(cwd, "e2e/maestro/qa-live-smoke.yaml"), "name: qa\n");
+    const result = spawnSync(
+      process.execPath,
+      [nativeCli, "ios", "--target", "qa"],
+      {
+        cwd,
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          QA_E2E_API_URL: "https://api.whiskynavi.com",
+          E2E_USER_EMAIL: "test@example.com",
+          E2E_USER_PASSWORD: "secret",
+        },
+      },
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("QA_TARGET_PROD_REJECTED");
+    expect(existsSync(join(cwd, ".e2e-run.lock"))).toBe(false);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});

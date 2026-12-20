@@ -28,4 +28,38 @@ onFlowComplete:
     element: 예약 신청
     direction: DOWN
 - tapOn: 예약 신청
-- assertVisible: 예약 정보 수정
+- extendedWaitUntil:
+    visible: 예약 정보 수정
+    timeout: 15000
+- takeScreenshot: artifacts/reservation-applied
+
+- tapOn: 예약 정보 수정
+- extendedWaitUntil:
+    visible: 변경사항 저장
+    timeout: 15000
+- scrollUntilVisible:
+    element: 변경사항 저장
+    direction: DOWN
+- tapOn: 변경사항 저장
+- extendedWaitUntil:
+    visible: 예약 정보 수정
+    timeout: 15000
+- takeScreenshot: artifacts/reservation-updated
+
+- scrollUntilVisible:
+    element: 예약 취소
+    direction: DOWN
+    centerElement: true
+- tapOn: 예약 취소
+- extendedWaitUntil:
+    visible: 확인
+    timeout: 10000
+- tapOn: 확인
+- extendedWaitUntil:
+    notVisible: 예약 취소
+    timeout: 15000
+- scrollUntilVisible:
+    element: 예약 신청
+    direction: DOWN
+- assertVisible: 예약 신청
+- takeScreenshot: artifacts/reservation-cancelled

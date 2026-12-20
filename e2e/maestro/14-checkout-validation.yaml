@@ -1,0 +1,94 @@
+appId: ${APP_ID}
+name: Checkout validation, consent gate, payment boundary, and fail callback
+onFlowComplete:
+  - runScript: helpers/cleanup.js
+---
+- runScript: helpers/reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: WHISKYNAVI
+    timeout: 20000
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://general-items/1
+- extendedWaitUntil:
+    visible: 위스키 테이스팅 글라스
+    timeout: 15000
+- scrollUntilVisible:
+    element: 장바구니 담기
+    direction: DOWN
+    centerElement: true
+- tapOn: 장바구니 담기
+- extendedWaitUntil:
+    visible: 일반상품 장바구니
+    timeout: 15000
+- scrollUntilVisible:
+    element: 주문서 작성
+    direction: DOWN
+    centerElement: true
+- tapOn: 주문서 작성
+- extendedWaitUntil:
+    visible: 배송 주문서
+    timeout: 15000
+
+- scrollUntilVisible:
+    element: 결제 진행
+    direction: DOWN
+    centerElement: true
+- tapOn: 결제 진행
+- assertVisible: 결제 진행
+
+- scrollUntilVisible:
+    element:
+      id: field-customer-name
+    direction: UP
+    centerElement: true
+- tapOn:
+    id: field-customer-name
+- inputText: 모바일테스터
+- runFlow: helpers/hide-keyboard.yaml
+- tapOn:
+    id: field-customer-phone
+- inputText: "01012345678"
+- runFlow: helpers/hide-keyboard.yaml
+- tapOn:
+    id: field-customer-email
+- inputText: rn@example.test
+- runFlow: helpers/hide-keyboard.yaml
+
+- scrollUntilVisible:
+    element:
+      id: field-delivery-address
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: field-delivery-address
+- inputText: 서울시 강남구 테헤란로 123
+- runFlow: helpers/hide-keyboard.yaml
+
+- scrollUntilVisible:
+    element: 주문 정보와 판매·환불 정책을 확인하고 동의합니다.
+    direction: DOWN
+    centerElement: true
+- tapOn: 주문 정보와 판매·환불 정책을 확인하고 동의합니다.
+- scrollUntilVisible:
+    element: 결제 진행
+    direction: DOWN
+    centerElement: true
+- tapOn: 결제 진행
+- scrollUntilVisible:
+    element: 테스트에서는 실제 결제를 실행하지 않습니다.
+    direction: UP
+- assertVisible: 테스트에서는 실제 결제를 실행하지 않습니다.
+- takeScreenshot: artifacts/checkout-payment-boundary
+
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://orders/payment/fail?code=USER_CANCEL
+- extendedWaitUntil:
+    visible: 결제가 취소되었거나 인증에 실패했습니다.
+    timeout: 15000
+- takeScreenshot: artifacts/checkout-payment-fail

@@ -12,11 +12,13 @@ import { homedir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { digestTree, sourceDigest } from "./e2e-cache.mjs";
 import { nativeReport } from "./native-report.mjs";
+import { loadQaTargetConfig } from "./qa-env.mjs";
 const args = process.argv.slice(2);
 const platform = args[0] && !args[0].startsWith("-") ? args[0] : "android";
 if (!["android", "ios"].includes(platform))
   throw new Error("Choose android or ios.");
 const buildOnly = args.includes("--build-only");
+const rebuild = args.includes("--rebuild");
 const buildArch = args.find((arg) => arg.startsWith("--arch="))?.split("=")[1];
 if (
   buildOnly &&
@@ -26,20 +28,33 @@ if (
   throw new Error(
     "Android build-only requires --arch=x86_64 or --arch=arm64-v8a",
   );
+let target = "fixture";
 const flowPatterns = [];
 for (let i = 0; i < args.length; i++) {
   if (args[i] === "--flow" && args[i + 1]) {
     flowPatterns.push(...args[++i].split(",").filter(Boolean));
   } else if (args[i].startsWith("--flow=")) {
     flowPatterns.push(...args[i].slice("--flow=".length).split(",").filter(Boolean));
+  } else if (args[i] === "--target" && args[i + 1]) {
+    target = args[++i];
+  } else if (args[i].startsWith("--target=")) {
+    target = args[i].slice("--target=".length);
   }
 }
-const allFlows = readdirSync("e2e/maestro")
+if (!["fixture", "qa"].includes(target))
+  throw new Error(`Unsupported --target=${target}. Choose fixture or qa.`);
+const qaConfig = target === "qa" ? loadQaTargetConfig() : null;
+const apiBaseUrl = qaConfig ? qaConfig.apiOrigin : "http://127.0.0.1:8787";
+const allMaestroFiles = readdirSync("e2e/maestro")
   .filter((name) => name.endsWith(".yaml"))
   .sort()
   .map((name) => `e2e/maestro/${name}`);
+const defaultFlows =
+  target === "qa"
+    ? allMaestroFiles.filter((flow) => flow.startsWith("e2e/maestro/qa-"))
+    : allMaestroFiles.filter((flow) => !flow.startsWith("e2e/maestro/qa-"));
 const flows = flowPatterns.length
-  ? allFlows.filter((flow) =>
+  ? allMaestroFiles.filter((flow) =>
       flowPatterns.some((pattern) => {
         const normalized = pattern.endsWith(".yaml") ? pattern : `${pattern}.yaml`;
         return (
@@ -49,10 +64,10 @@ const flows = flowPatterns.length
         );
       }),
     )
-  : allFlows;
+  : defaultFlows;
 if (!buildOnly && !flows.length)
   throw new Error(
-    `No Maestro flows matched --flow=${flowPatterns.join(",")}. Available: ${allFlows.join(", ")}`,
+    `No Maestro flows matched --flow=${flowPatterns.join(",")}. Available: ${allMaestroFiles.join(", ")}`,
   );
 const maestroBin = join(homedir(), ".maestro", "bin");
 const env = {
@@ -60,7 +75,8 @@ const env = {
   PATH: [maestroBin, process.env.PATH ?? ""].filter(Boolean).join(delimiter),
   APP_VARIANT: "e2e",
   EXPO_PUBLIC_E2E_MODE: "1",
-  EXPO_PUBLIC_API_BASE_URL: "http://127.0.0.1:8787",
+  EXPO_PUBLIC_E2E_TARGET: target,
+  EXPO_PUBLIC_API_BASE_URL: apiBaseUrl,
   CI: "1",
   EXPO_NO_DOTENV: "1",
 };
@@ -131,22 +147,27 @@ try {
         throw new Error("Boot an available iOS simulator before running E2E.");
     }
   }
-  const existing = await fetch("http://127.0.0.1:8787/health", {
-    signal: AbortSignal.timeout(500),
-  }).catch(() => null);
-  if (existing)
-    throw new Error(
-      "Port 8787 is already in use. Stop the existing fixture process first.",
-    );
+  if (target === "fixture") {
+    const existing = await fetch("http://127.0.0.1:8787/health", {
+      signal: AbortSignal.timeout(500),
+    }).catch(() => null);
+    if (existing)
+      throw new Error(
+        "Port 8787 is already in use. Stop the existing fixture process first.",
+      );
+  }
 } catch (error) {
   releaseLock();
   throw error;
 }
-const server = spawn(process.execPath, ["e2e/fixtures/server.mjs"], {
-  stdio: "inherit",
-  env,
-});
-let ready = false;
+const server =
+  target === "fixture"
+    ? spawn(process.execPath, ["e2e/fixtures/server.mjs"], {
+        stdio: "inherit",
+        env,
+      })
+    : null;
+let ready = target !== "fixture";
 const startedAt = new Date().toISOString();
 let success = false;
 let flowReport;
@@ -154,7 +175,7 @@ const sourceFingerprint = sourceDigest();
 let interrupted = false;
 const interrupt = () => {
   interrupted = true;
-  server.kill("SIGTERM");
+  server?.kill("SIGTERM");
   if (activeChild) {
     try {
       if (process.platform === "win32") activeChild.kill("SIGTERM");
@@ -167,24 +188,27 @@ process.once("SIGTERM", interrupt);
 const deadline = setTimeout(interrupt, 50 * 60_000);
 
 try {
-  for (let i = 0; i < 60; i++) {
-    if (server.exitCode !== null)
-      throw new Error(
-        "Fixture server failed to start; port 8787 must be free.",
-      );
-    try {
-      const response = await fetch("http://127.0.0.1:8787/health");
-      if (
-        response.ok &&
-        (await response.json()).environment === "isolated-fixture"
-      ) {
-        ready = true;
-        break;
-      }
-    } catch {}
-    await new Promise((done) => setTimeout(done, 250));
+  if (target === "fixture") {
+    for (let i = 0; i < 60; i++) {
+      if (server.exitCode !== null)
+        throw new Error(
+          "Fixture server failed to start; port 8787 must be free.",
+        );
+      try {
+        const response = await fetch("http://127.0.0.1:8787/health");
+        if (
+          response.ok &&
+          (await response.json()).environment === "isolated-fixture"
+        ) {
+          ready = true;
+          break;
+        }
+      } catch {}
+      await new Promise((done) => setTimeout(done, 250));
+    }
+    if (!ready) throw new Error("Fixture server not ready.");
   }
-  if (!ready) throw new Error("Fixture server not ready.");
+  const cacheSuffix = target === "qa" ? "-qa" : "";
   if (platform === "android") {
     const arch = buildOnly
       ? buildArch
@@ -194,17 +218,24 @@ try {
     if (!["x86_64", "arm64-v8a"].includes(arch))
       throw new Error("Unsupported emulator architecture");
     mkdirSync("artifacts/native-build", { recursive: true });
-    const apk = "artifacts/native-build/app-e2e.apk";
-    const stampPath = "artifacts/native-build/stamp.json";
+    const apkName = `app-e2e${cacheSuffix}.apk`;
+    const apk = `artifacts/native-build/${apkName}`;
+    const stampPath = `artifacts/native-build/stamp${cacheSuffix}.json`;
     const input =
-      sourceDigest() + arch + digestTree("scripts", ["native-e2e.mjs"]);
+      sourceDigest() +
+      arch +
+      target +
+      apiBaseUrl +
+      digestTree("scripts", ["native-e2e.mjs"]);
     let cached = false;
-    try {
-      const stamp = JSON.parse(readFileSync(stampPath, "utf8"));
-      cached =
-        stamp.input === input &&
-        stamp.output === digestTree("artifacts/native-build", ["app-e2e.apk"]);
-    } catch {}
+    if (!rebuild) {
+      try {
+        const stamp = JSON.parse(readFileSync(stampPath, "utf8"));
+        cached =
+          stamp.input === input &&
+          stamp.output === digestTree("artifacts/native-build", [apkName]);
+      } catch {}
+    }
     if (!cached) {
       await run("npx", [
         "expo",
@@ -232,30 +263,35 @@ try {
         stampPath,
         JSON.stringify({
           input,
-          output: digestTree("artifacts/native-build", ["app-e2e.apk"]),
+          output: digestTree("artifacts/native-build", [apkName]),
         }),
       );
-    } else console.log("Verified unchanged native E2E APK; reusing build.");
+    } else console.log(`Verified unchanged native E2E APK (${target}); reusing build.`);
     if (!buildOnly) {
-      await run("adb", ["reverse", "tcp:8787", "tcp:8787"]);
+      if (target === "fixture")
+        await run("adb", ["reverse", "tcp:8787", "tcp:8787"]);
       await run("adb", ["install", "-r", apk]);
     }
   } else {
     mkdirSync("artifacts/native-build", { recursive: true });
-    const appPath = "artifacts/native-build/ios-e2e.app";
-    const stampPath = "artifacts/native-build/ios-stamp.json";
+    const appName = `ios-e2e${cacheSuffix}.app`;
+    const appPath = `artifacts/native-build/${appName}`;
+    const stampPath = `artifacts/native-build/ios-stamp${cacheSuffix}.json`;
     const input =
       sourceDigest() +
       `ios-sim-${process.arch}` +
+      target +
+      apiBaseUrl +
       digestTree("scripts", ["native-e2e.mjs"]);
     let cached = false;
-    try {
-      const stamp = JSON.parse(readFileSync(stampPath, "utf8"));
-      cached =
-        stamp.input === input &&
-        stamp.output ===
-          digestTree("artifacts/native-build", ["ios-e2e.app"]);
-    } catch {}
+    if (!rebuild) {
+      try {
+        const stamp = JSON.parse(readFileSync(stampPath, "utf8"));
+        cached =
+          stamp.input === input &&
+          stamp.output === digestTree("artifacts/native-build", [appName]);
+      } catch {}
+    }
     if (!cached) {
       await run("npx", ["expo", "prebuild", "--platform", "ios"]);
       const workspace = readdirSync("ios").find((name) =>
@@ -264,7 +300,7 @@ try {
       if (!workspace)
         throw new Error("iOS workspace not found after expo prebuild.");
       const scheme = workspace.replace(/\.xcworkspace$/, "");
-      const derived = resolve("artifacts/native-build/ios-derived");
+      const derived = resolve(`artifacts/native-build/ios-derived${cacheSuffix}`);
       const simArch = process.arch === "arm64" ? "arm64" : "x86_64";
       await run("xcodebuild", [
         "-workspace",
@@ -297,10 +333,10 @@ try {
         stampPath,
         JSON.stringify({
           input,
-          output: digestTree("artifacts/native-build", ["ios-e2e.app"]),
+          output: digestTree("artifacts/native-build", [appName]),
         }),
       );
-    } else console.log("Verified unchanged native iOS E2E .app; reusing build.");
+    } else console.log(`Verified unchanged native iOS E2E .app (${target}); reusing build.`);
     if (!buildOnly) {
       await run("xcrun", ["simctl", "install", "booted", appPath]);
     }
@@ -312,6 +348,12 @@ try {
       "test",
       "-e",
       "APP_ID=com.whiskynavi.mobile.e2e",
+      "-e",
+      `E2E_TARGET=${target}`,
+      "-e",
+      `E2E_USER_EMAIL=${qaConfig ? qaConfig.userEmail : "rn@example.test"}`,
+      "-e",
+      `E2E_USER_PASSWORD=${qaConfig ? qaConfig.userPassword : "mobile-e2e-123"}`,
       "--format",
       "JUNIT",
       "--output",
@@ -341,6 +383,8 @@ try {
     JSON.stringify(
       {
         platform,
+        target,
+        apiOrigin: apiBaseUrl,
         kind: buildOnly ? "build" : "native-e2e",
         startedAt,
         finishedAt: new Date().toISOString(),
@@ -357,9 +401,9 @@ try {
   clearTimeout(deadline);
   process.removeListener("SIGINT", interrupt);
   process.removeListener("SIGTERM", interrupt);
-  if (platform === "android" && !buildOnly)
+  if (platform === "android" && !buildOnly && target === "fixture")
     spawnSync("adb", ["reverse", "--remove", "tcp:8787"], { stdio: "ignore" });
-  server.kill("SIGTERM");
+  server?.kill("SIGTERM");
   releaseLock();
   if (interrupted) process.exitCode = 1;
 }

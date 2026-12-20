@@ -1,0 +1,113 @@
+appId: ${APP_ID}
+name: QA live server CRUD (community post/edit/comment/delete and 1:1 inquiry)
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: WHISKYNAVI
+    timeout: 20000
+- runFlow: helpers/login.yaml
+
+# 1. Create community post on live QA server
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://board/community/posts/new
+- extendedWaitUntil:
+    visible:
+      id: field-title
+    timeout: 15000
+- tapOn:
+    id: field-title
+- inputText: QA E2E Post
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: field-content
+    direction: DOWN
+- tapOn:
+    id: field-content
+- inputText: QA live CRUD test content
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: 저장
+    direction: DOWN
+    centerElement: true
+- tapOn: 저장
+- extendedWaitUntil:
+    visible: ".*게시글 수정.*"
+    timeout: 20000
+- assertVisible: QA E2E Post
+
+# 2. Edit post on live QA server
+- tapOn: ".*게시글 수정.*"
+- extendedWaitUntil:
+    visible:
+      id: field-title
+    timeout: 15000
+- tapOn:
+    id: field-title
+- eraseText: 25
+- inputText: QA E2E Post Updated
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: 저장
+    direction: DOWN
+    centerElement: true
+- tapOn: 저장
+- extendedWaitUntil:
+    visible: ".*게시글 수정.*"
+    timeout: 20000
+- assertVisible: QA E2E Post Updated
+
+# 3. Create comment on live QA server
+- tapOn: ".*댓글을 입력해 주세요.*"
+- inputText: QA E2E Comment
+- runFlow: helpers/hide-keyboard.yaml
+- tapOn: 댓글 등록
+- extendedWaitUntil:
+    visible: QA E2E Comment
+    timeout: 20000
+
+# 4. Delete post on live QA server
+- scrollUntilVisible:
+    element: 게시글 삭제
+    direction: UP
+- tapOn: 게시글 삭제
+- extendedWaitUntil:
+    visible: 확인
+    timeout: 10000
+- tapOn: 확인
+- extendedWaitUntil:
+    visible: WHISKYNAVI
+    timeout: 20000
+- takeScreenshot: artifacts/qa-live-community-crud
+
+# 5. Create 1:1 inquiry on live QA server
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://my-page/inquiries/new
+- extendedWaitUntil:
+    visible: 문의 작성
+    timeout: 15000
+- tapOn: "문의 제목을 입력해 주세요"
+- inputText: QA E2E Inquiry
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: field-content
+    direction: DOWN
+- tapOn:
+    id: field-content
+- inputText: QA live inquiry verification body
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: 문의 등록
+    direction: DOWN
+- tapOn: 문의 등록
+- extendedWaitUntil:
+    visible: QA E2E Inquiry
+    timeout: 20000
+- assertVisible: QA live inquiry verification body
+- takeScreenshot: artifacts/qa-live-inquiry-created

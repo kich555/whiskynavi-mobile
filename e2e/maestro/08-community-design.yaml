@@ -21,6 +21,7 @@ onFlowComplete:
 - takeScreenshot: artifacts/community-list
 - tapOn:
     id: board-row-1
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible:
       id: post-original

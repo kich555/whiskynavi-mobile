@@ -428,7 +428,15 @@ export function Field({
                   ? "field-title"
                   : label === "내용"
                     ? "field-content"
-                    : undefined
+                    : label === "주문자 이름"
+                      ? "field-customer-name"
+                      : label === "연락처"
+                        ? "field-customer-phone"
+                        : label === "이메일"
+                          ? "field-customer-email"
+                          : label === "배송 주소 (우편번호·상세주소 포함)"
+                            ? "field-delivery-address"
+                            : undefined
           }
           accessibilityLabel={label}
           placeholderTextColor={colors.muted}

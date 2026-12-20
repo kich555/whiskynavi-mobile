@@ -9,7 +9,7 @@ This skill drives `whiskynavi-mobile` against its isolated local memory fixture 
 
 Two surfaces exist — **never report a web preview pass as native iOS/Android verification**:
 
-1. **Native mobile (primary):** iOS Simulator (`npm run test:e2e:ios`) or Android Emulator (`npm run test:e2e:android`) driven by Maestro (`e2e/maestro/01-*.yaml` … `12-*.yaml`) against E2E release build `com.whiskynavi.mobile.e2e`.
+1. **Native mobile (primary):** iOS Simulator (`npm run test:e2e:ios`) or Android Emulator (`npm run test:e2e:android`) driven by Maestro (`e2e/maestro/01-*.yaml` … `18-*.yaml`, covering archive, auth/profile/account CRUD, community full CRUD, reservation CRUD, cart/checkout/guest-order/ticket/smart-order channels, and content/auxiliary routes) against E2E release build `com.whiskynavi.mobile.e2e`. For live QA API verification against real QA backend/accounts (with prod-host fail-closed guard), run `npm run test:e2e:ios:qa` or `npm run test:e2e:android:qa` (`e2e/maestro/qa-live-smoke.yaml`, `e2e/maestro/qa-live-crud.yaml`).
 2. **Mobile web preview (fast browser harness):** Chromium at iPhone 13 viewport (`http://127.0.0.1:19006`) driven by Playwright (`e2e/web/*.spec.ts`) against the same `http://127.0.0.1:8787` fixture.
 
 Read [`features/README.md`](./features/README.md) before driving a feature.
@@ -28,7 +28,8 @@ Read [`features/README.md`](./features/README.md) before driving a feature.
 Requires macOS with full Xcode, a booted iOS simulator, Java, and `maestro` on `PATH`.
 
 ```sh
-npm run test:e2e:ios                          # All 12 Maestro flows
+npm run test:e2e:ios                          # All 18 fixture Maestro flows
+npm run test:e2e:ios:qa                       # Live QA API smoke + CRUD flows (qa-live-*.yaml)
 npm run test:e2e:ios -- --flow 01-archive     # Single flow (reuses cached .app if unchanged)
 npm run test:e2e:ios -- --build-only          # Build/cache iOS simulator .app only
 ```
@@ -38,7 +39,9 @@ npm run test:e2e:ios -- --build-only          # Build/cache iOS simulator .app o
 For Android Emulator (API 35+ running, `adb` + `maestro` on `PATH`):
 
 ```sh
-npm run test:e2e:android
+npm run test:e2e:android                      # All 18 fixture Maestro flows
+npm run test:e2e:android:qa                   # Live QA API smoke + CRUD flows (qa-live-*.yaml)
+npm run test:e2e:android -- --flow 01-archive # Single flow (reuses cached APK if unchanged)
 ```
 
 ### Option B — Mobile Web Preview (Playwright)

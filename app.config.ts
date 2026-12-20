@@ -5,10 +5,22 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     throw new Error("E2E mode requires APP_VARIANT=e2e.");
   if (e2e) {
     const api = new URL(process.env.EXPO_PUBLIC_API_BASE_URL ?? "");
-    if (api.origin !== "http://127.0.0.1:8787")
+    const e2eTarget = process.env.EXPO_PUBLIC_E2E_TARGET ?? "fixture";
+    if (e2eTarget === "qa") {
+      const prodHosts: Record<string, true> = {
+        "whiskynavi.com": true,
+        "www.whiskynavi.com": true,
+        "api.whiskynavi.com": true,
+      };
+      if (prodHosts[api.hostname.toLowerCase()])
+        throw new Error(
+          "QA E2E builds must never target production API hosts.",
+        );
+    } else if (api.origin !== "http://127.0.0.1:8787") {
       throw new Error(
         "E2E builds require the isolated loopback fixture server on port 8787.",
       );
+    }
   }
   return {
     ...config,
