@@ -25,6 +25,8 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 *.pem
+google-play-service-account.json
+*.service-account.json
 
 # Metro & debug
 .metro-health-check*
