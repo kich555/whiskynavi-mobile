@@ -1,0 +1,56 @@
+# EAS Build uses .easignore instead of .gitignore when present.
+# Keep all .gitignore entries plus test/agent-only directories.
+
+# dependencies
+node_modules/
+/node_modules
+
+# Expo & build outputs
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+*.tsbuildinfo
+
+# Generated native folders (CNG)
+/ios
+/android
+
+# Native & signing artifacts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+
+# Metro & debug
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+
+# Local env files
+.env*.local
+
+# Local backups, test artifacts, and caches
+.migration-backup/
+artifacts/
+.impeccable/review/
+.e2e-dist/
+.e2e-dist-cache.json
+.e2e-run.lock/
+example
+
+# Exclude E2E suites, baselines, unit tests, and agent metadata from EAS archive
+e2e/
+tests/
+.agents/
+.omp/
+.codegraph/
+.github/
+playwright.config.ts
+vitest.config.mts
