@@ -1,8 +1,10 @@
 import { parseDocument, DomUtils } from "htmlparser2";
 import { useMemo, type ReactNode } from "react";
 import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
-import { colors } from "@/components/native/ui";
+import { amberCellar, tabularNums } from "@/constants/amber-cellar";
+
 type Node = ReturnType<typeof parseDocument>["children"][number];
+
 function inline(n: Node, i: number): ReactNode {
   if (n.type === "text") return n.data.replace(/[\t\r\n ]+/g, " ");
   if (!("name" in n) || !("children" in n)) return null;
@@ -35,6 +37,27 @@ function inline(n: Node, i: number): ReactNode {
     </Text>
   );
 }
+
+function renderQuoteChild(n: Node, i: number): ReactNode {
+  if (n.type === "text")
+    return n.data.trim() ? (
+      <Text key={i} selectable style={css.quoteText}>
+        {n.data}
+      </Text>
+    ) : null;
+  if (
+    !("name" in n) ||
+    !("children" in n) ||
+    ["script", "iframe", "style", "img"].includes(n.name)
+  )
+    return null;
+  return (
+    <Text key={i} selectable style={css.quoteText}>
+      {n.children.map(inline)}
+    </Text>
+  );
+}
+
 function render(n: Node, i: number): ReactNode {
   if (n.type === "text")
     return n.data.trim() ? (
@@ -54,26 +77,33 @@ function render(n: Node, i: number): ReactNode {
         key={i}
         horizontal
         accessibilityLabel="표, 가로로 스크롤할 수 있습니다"
+        style={css.tableScroll}
       >
-        <View>{n.children.map(render)}</View>
+        <View style={css.table}>{n.children.map(render)}</View>
       </ScrollView>
     );
   if (n.name === "thead" || n.name === "tbody")
     return <View key={i}>{n.children.map(render)}</View>;
   if (n.name === "tr")
     return (
-      <View key={i} style={css.row}>
+      <View key={i} style={css.tableRow}>
         {n.children
           .filter((c) => "name" in c && ["th", "td"].includes(c.name))
-          .map((c, j) => (
-            <View key={j} style={css.cell}>
-              <Text selectable style={css.text}>
-                {"children" in c
-                  ? c.children.map(inline)
-                  : DomUtils.textContent(c)}
-              </Text>
-            </View>
-          ))}
+          .map((c, j) => {
+            const isHeader = "name" in c && c.name === "th";
+            return (
+              <View key={j} style={[css.cell, isHeader && css.headerCell]}>
+                <Text
+                  selectable
+                  style={[css.cellText, isHeader && css.headerCellText]}
+                >
+                  {"children" in c
+                    ? c.children.map(inline)
+                    : DomUtils.textContent(c)}
+                </Text>
+              </View>
+            );
+          })}
       </View>
     );
   if (n.name === "ol" || n.name === "ul")
@@ -82,8 +112,8 @@ function render(n: Node, i: number): ReactNode {
         {n.children
           .filter((c) => "name" in c && c.name === "li")
           .map((c, j) => (
-            <View key={j} style={css.row}>
-              <Text style={css.text}>
+            <View key={j} style={css.listRow}>
+              <Text style={css.listMarker}>
                 {n.name === "ol" ? `${j + 1}.` : "•"}
               </Text>
               <View style={css.flex}>
@@ -96,35 +126,136 @@ function render(n: Node, i: number): ReactNode {
   if (n.name === "blockquote")
     return (
       <View key={i} style={css.quote}>
-        {n.children.map(render)}
+        {n.children.map(renderQuoteChild)}
       </View>
     );
   if (n.name === "hr") return <View key={i} style={css.rule} />;
+  if (/^h[1-6]$/.test(n.name))
+    return (
+      <Text
+        key={i}
+        selectable
+        accessibilityRole="header"
+        style={css.subheading}
+      >
+        {n.children.map(inline)}
+      </Text>
+    );
   return (
     <Text key={i} selectable style={css.text}>
       {n.children.map(inline)}
     </Text>
   );
 }
+
 export function StoryMarkup({ html }: { html: string }) {
   const nodes = useMemo(() => parseDocument(html).children, [html]);
   return <View>{nodes.map(render)}</View>;
 }
+
 const css = StyleSheet.create({
   text: {
-    fontFamily: "NaviSans",
-    fontSize: 17,
-    lineHeight: 30,
-    color: "#d7dcdb",
-    marginVertical: 6,
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 16,
+    lineHeight: 29,
+    color: "#e5e2e1eb",
+    marginVertical: 7,
   },
-  bold: { fontFamily: "NaviSansBold", fontWeight: "700", color: colors.text },
-  italic: { fontStyle: "italic" },
-  link: { color: colors.accent, textDecorationLine: "underline" },
-  row: { flexDirection: "row", gap: 12 },
-  cell: { width: 180, padding: 12, borderWidth: 1, borderColor: colors.line },
+  subheading: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 19,
+    lineHeight: 28,
+    color: amberCellar.colors.secondary,
+    marginTop: 22,
+    marginBottom: 8,
+  },
+  bold: {
+    fontFamily: amberCellar.fonts.bold,
+    fontWeight: "700",
+    color: amberCellar.colors.onSurface,
+  },
+  italic: {
+    fontStyle: "italic",
+    color: amberCellar.colors.onSurfaceVariant,
+  },
+  link: {
+    color: amberCellar.colors.primary,
+    textDecorationLine: "underline",
+  },
+  tableScroll: {
+    marginVertical: 14,
+  },
+  table: {
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
+    overflow: "hidden",
+  },
+  tableRow: {
+    flexDirection: "row",
+  },
+  cell: {
+    width: 180,
+    padding: 12,
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: "#53443840",
+  },
+  headerCell: {
+    backgroundColor: amberCellar.colors.surfaceContainer,
+  },
+  cellText: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 14,
+    lineHeight: 22,
+    color: amberCellar.colors.onSurface,
+  },
+  headerCellText: {
+    fontFamily: amberCellar.fonts.bold,
+    color: amberCellar.colors.secondary,
+  },
   flex: { flex: 1 },
-  list: { gap: 8, paddingLeft: 8 },
-  quote: { padding: 20, backgroundColor: colors.surface },
-  rule: { height: 1, backgroundColor: colors.line, marginVertical: 20 },
+  list: {
+    gap: 8,
+    paddingLeft: 6,
+    marginVertical: 8,
+  },
+  listRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  listMarker: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 14,
+    lineHeight: 29,
+    color: amberCellar.colors.primaryContainer,
+    marginTop: 7,
+    ...tabularNums,
+  },
+  quote: {
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    marginVertical: 12,
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderLeftWidth: 3,
+    borderLeftColor: amberCellar.colors.primaryContainer,
+    borderTopRightRadius: amberCellar.radii.md,
+    borderBottomRightRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    gap: 6,
+  },
+  quoteText: {
+    fontFamily: amberCellar.fonts.display,
+    fontStyle: "italic",
+    fontSize: 16.5,
+    lineHeight: 27,
+    color: amberCellar.colors.onSurface,
+  },
+  rule: {
+    height: 1,
+    backgroundColor: amberCellar.colors.hairline,
+    marginVertical: 22,
+  },
 });

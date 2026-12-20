@@ -1,0 +1,142 @@
+appId: ${APP_ID}
+name: Community full CRUD (post edit/delete and comment/reply CRUD)
+onFlowComplete:
+  - runScript: helpers/cleanup.js
+---
+- runScript: helpers/reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: WHISKYNAVI
+    timeout: 20000
+- runFlow: helpers/login.yaml
+
+# 1. Create post
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://board/community/posts/new
+- extendedWaitUntil:
+    visible:
+      id: field-title
+    timeout: 15000
+- tapOn:
+    id: field-title
+- inputText: Mobile CRUD Post
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: field-content
+    direction: DOWN
+- tapOn:
+    id: field-content
+- inputText: Initial CRUD post content
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: 저장
+    direction: DOWN
+    centerElement: true
+- tapOn: 저장
+- extendedWaitUntil:
+    visible: ".*게시글 수정.*"
+    timeout: 15000
+- assertVisible: Mobile CRUD Post
+- assertVisible: Initial CRUD post content
+
+# 2. Edit post
+- extendedWaitUntil:
+    visible: ".*게시글 수정.*"
+    timeout: 15000
+- tapOn: ".*게시글 수정.*"
+- extendedWaitUntil:
+    visible:
+      id: field-title
+    timeout: 15000
+- tapOn:
+    id: field-title
+- eraseText: 30
+- inputText: Updated CRUD Post
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: 저장
+    direction: DOWN
+    centerElement: true
+- tapOn: 저장
+- extendedWaitUntil:
+    visible: ".*게시글 수정.*"
+    timeout: 15000
+- assertVisible: Updated CRUD Post
+
+# 3. Create comment
+- tapOn: ".*댓글을 입력해 주세요.*"
+- inputText: First E2E Comment
+- runFlow: helpers/hide-keyboard.yaml
+- tapOn: 댓글 등록
+- extendedWaitUntil:
+    visible: First E2E Comment
+    timeout: 15000
+
+# 4. Edit comment
+- scrollUntilVisible:
+    element: 댓글 수정
+    direction: DOWN
+- tapOn: 댓글 수정
+- extendedWaitUntil:
+    visible: 수정 저장
+    timeout: 10000
+- tapOn:
+    text: First E2E Comment
+- eraseText: 30
+- inputText: Edited E2E Comment
+- runFlow: helpers/hide-keyboard.yaml
+- tapOn: 수정 저장
+- extendedWaitUntil:
+    visible: Edited E2E Comment
+    timeout: 15000
+
+# 5. Create nested reply
+- scrollUntilVisible:
+    element: 답글 쓰기
+    direction: DOWN
+- tapOn: 답글 쓰기
+- extendedWaitUntil:
+    visible: 답글 등록
+    timeout: 10000
+- tapOn: ".*답글을 입력해 주세요.*"
+- inputText: Nested E2E Reply
+- runFlow: helpers/hide-keyboard.yaml
+- tapOn: 답글 등록
+- extendedWaitUntil:
+    visible: Nested E2E Reply
+    timeout: 15000
+
+# 6. Delete comment
+- scrollUntilVisible:
+    element: 댓글 삭제
+    direction: UP
+- tapOn:
+    text: 댓글 삭제
+    index: 0
+- extendedWaitUntil:
+    visible: 확인
+    timeout: 10000
+- tapOn: 확인
+- extendedWaitUntil:
+    notVisible: Edited E2E Comment
+    timeout: 15000
+
+# 7. Delete post
+- scrollUntilVisible:
+    element: 게시글 삭제
+    direction: UP
+- tapOn: 게시글 삭제
+- extendedWaitUntil:
+    visible: 확인
+    timeout: 10000
+- tapOn: 확인
+- extendedWaitUntil:
+    visible:
+      id: board-row-1
+    timeout: 15000
+- assertNotVisible: Updated CRUD Post
+- takeScreenshot: artifacts/community-crud-complete

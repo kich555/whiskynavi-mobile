@@ -6,6 +6,7 @@ import {
 import Animated, {
   cancelAnimation,
   Easing,
+  interpolateColor,
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
@@ -50,6 +51,7 @@ import {
   View,
   type TextInputProps,
   type KeyDownEvent,
+  type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
@@ -57,19 +59,34 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { amberCellar, tabularNums } from "@/constants/amber-cellar";
+import { SlidingPillContainer, useSlidingSegments } from "./segmented-pill";
 import { Skeleton, type SkeletonProps } from "./skeleton";
 import { useSession } from "@/lib/providers";
 
 export const colors = {
-  background: "#1d2429",
-  surface: "#252d32",
-  text: "#ffffff",
-  muted: "#9ca3af",
-  accent: "#ffffff",
-  line: "#ffffff1a",
-  danger: "#ffb4ac",
-  commerce: "#92400e",
-  available: "#166534",
+  background: amberCellar.colors.surface,
+  surface: amberCellar.colors.surfaceLow,
+  surfaceLow: amberCellar.colors.surfaceLow,
+  surfaceContainer: amberCellar.colors.surfaceContainer,
+  surfaceHigh: amberCellar.colors.surfaceHigh,
+  surfaceHighest: amberCellar.colors.surfaceHighest,
+  surfaceLowest: amberCellar.colors.surfaceLowest,
+  text: amberCellar.colors.onSurface,
+  textVariant: amberCellar.colors.onSurfaceVariant,
+  muted: amberCellar.colors.outline,
+  accent: amberCellar.colors.primary,
+  primary: amberCellar.colors.primary,
+  primaryContainer: amberCellar.colors.primaryContainer,
+  onPrimary: amberCellar.colors.onPrimaryContainer,
+  secondary: amberCellar.colors.secondary,
+  onSecondary: amberCellar.colors.onSecondary,
+  tertiary: amberCellar.colors.tertiary,
+  line: amberCellar.colors.hairline,
+  outlineVariant: amberCellar.colors.outlineVariant,
+  danger: amberCellar.colors.error,
+  commerce: amberCellar.colors.primaryContainer,
+  available: amberCellar.colors.tertiary,
 };
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
@@ -139,26 +156,26 @@ export const styles = StyleSheet.create({
   },
   button: {
     minHeight: 52,
-    borderRadius: 16,
+    borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
     paddingVertical: 12,
-    paddingHorizontal: 18,
+    paddingHorizontal: 22,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: material.pearl,
+    backgroundColor: amberCellar.colors.primaryContainer,
     borderWidth: 1,
-    borderColor: material.highlight,
+    borderColor: "#ffb87740",
     overflow: "hidden",
     boxShadow: material.shadow,
   },
   buttonText: {
     flexShrink: 1,
     textAlign: "center",
-    fontFamily: "NaviSansMedium",
-    color: colors.background,
+    fontFamily: "NaviSansBold",
+    color: amberCellar.colors.onPrimaryContainer,
     fontSize: 15,
-    fontWeight: "500",
-    lineHeight: 24,
+    fontWeight: "600",
+    lineHeight: 22,
   },
   link: {
     fontFamily: "NaviSansMedium",
@@ -236,20 +253,22 @@ export function Action({
           : null,
         secondary
           ? {
-              backgroundColor: pressed ? "#ffffff16" : material.fill,
-              borderColor: material.edge,
+              backgroundColor: pressed
+                ? amberCellar.colors.surfaceHigh
+                : amberCellar.colors.surfaceContainer,
+              borderColor: amberCellar.colors.subtleBorder,
             }
           : null,
-        { opacity: disabled ? 0.42 : pressed ? 0.78 : 1 },
+        { opacity: disabled ? 0.42 : pressed ? 0.84 : 1 },
         focused
-          ? { borderColor: material.focus, boxShadow: "0 0 0 2px #bdd2df55" }
+          ? { borderColor: material.focus, boxShadow: "0 0 0 2px #ffb87755" }
           : null,
       ]}
     >
       <LinearGradient
         pointerEvents="none"
         colors={
-          secondary ? ["#ffffff0c", "#ffffff00"] : ["#ffffff80", "#ffffff00"]
+          secondary ? ["#ffffff08", "#ffffff00"] : ["#ffffff28", "#ffffff00"]
         }
         style={StyleSheet.absoluteFill}
       />
@@ -387,13 +406,15 @@ export function Field({
           borderRadius: 16,
           borderCurve: "continuous",
           paddingRight: trailing ? 6 : 0,
-          backgroundColor: focused ? "#ffffff0c" : material.fill,
+          backgroundColor: focused
+            ? amberCellar.colors.surfaceContainer
+            : amberCellar.colors.surfaceLow,
           borderColor: error
             ? colors.danger
             : focused
-              ? material.focus
-              : material.edge,
-          boxShadow: focused ? "0 0 0 2px #bdd2df18" : "none",
+              ? amberCellar.colors.primaryContainer
+              : amberCellar.colors.subtleBorder,
+          boxShadow: focused ? "0 0 0 2px #d98a3c33" : "none",
         }}
       >
         <TextInput
@@ -410,7 +431,15 @@ export function Field({
                   ? "field-title"
                   : label === "내용"
                     ? "field-content"
-                    : undefined
+                    : label === "주문자 이름"
+                      ? "field-customer-name"
+                      : label === "연락처"
+                        ? "field-customer-phone"
+                        : label === "이메일"
+                          ? "field-customer-email"
+                          : label === "배송 주소 (우편번호·상세주소 포함)"
+                            ? "field-delivery-address"
+                            : undefined
           }
           accessibilityLabel={label}
           placeholderTextColor={colors.muted}
@@ -502,20 +531,20 @@ export function ChoiceRow({
         borderColor: focused
           ? material.focus
           : checked
-            ? "#b8cedd66"
-            : "#ffffff14",
+            ? "#d98a3c80"
+            : amberCellar.colors.subtleBorder,
         backgroundColor: checked
           ? material.selected
           : pressed
-            ? "#ffffff10"
-            : "#ffffff04",
-        opacity: pressed ? 0.75 : 1,
+            ? amberCellar.colors.surfaceHigh
+            : amberCellar.colors.surfaceLow,
+        opacity: pressed ? 0.8 : 1,
         overflow: "hidden",
       })}
     >
       <LinearGradient
         pointerEvents="none"
-        colors={[checked ? "#ffffff0d" : "#ffffff06", "#ffffff00"]}
+        colors={[checked ? "#ffb87712" : "#ffffff04", "#ffffff00"]}
         style={StyleSheet.absoluteFill}
       />
       <View
@@ -527,14 +556,22 @@ export function ChoiceRow({
           borderRadius: 9,
           borderCurve: "continuous",
           borderWidth: 1,
-          borderColor: checked ? "#eef5f9" : "#9eafba",
-          backgroundColor: checked ? material.pearl : "#ffffff05",
+          borderColor: checked
+            ? amberCellar.colors.primary
+            : amberCellar.colors.outline,
+          backgroundColor: checked
+            ? amberCellar.colors.primaryContainer
+            : amberCellar.colors.surfaceContainer,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
         {checked ? (
-          <Check size={17} strokeWidth={2.5} color={colors.background} />
+          <Check
+            size={17}
+            strokeWidth={2.5}
+            color={amberCellar.colors.onPrimaryContainer}
+          />
         ) : null}
       </View>
       <Text
@@ -557,55 +594,127 @@ export function FilterChip({
   label,
   selected,
   onPress,
+  compact = false,
+  onLayout,
+  hasSlidingThumb = false,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
+  compact?: boolean;
+  onLayout?: (event: LayoutChangeEvent) => void;
+  hasSlidingThumb?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
+  const progress = useSharedValue(selected ? 1 : 0);
+  const thumbMode = useSharedValue(hasSlidingThumb ? 1 : 0);
+  const scale = useSharedValue(1);
+
+  useEffect(() => {
+    thumbMode.set(hasSlidingThumb ? 1 : 0);
+  }, [hasSlidingThumb, thumbMode]);
+
+  useEffect(() => {
+    progress.set(
+      withTiming(selected ? 1 : 0, {
+        duration: 180,
+        easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+  }, [progress, selected]);
+
+  const animatedSurface = useAnimatedStyle(() => {
+    const activeFill =
+      thumbMode.get() === 1
+        ? "rgba(217, 138, 60, 0)"
+        : amberCellar.colors.primaryContainer;
+    const activeBorder =
+      thumbMode.get() === 1
+        ? "rgba(217, 138, 60, 0)"
+        : amberCellar.colors.primaryContainer;
+    return {
+      backgroundColor: interpolateColor(
+        progress.get(),
+        [0, 1],
+        [amberCellar.colors.surfaceContainer, activeFill],
+      ),
+      borderColor: interpolateColor(
+        progress.get(),
+        [0, 1],
+        ["rgba(83, 68, 56, 0.33)", activeBorder],
+      ),
+      transform: [{ scale: scale.get() }],
+    };
+  });
+
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       aria-pressed={selected}
+      onLayout={onLayout}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
+      onPressIn={() =>
+        scale.set(
+          withSpring(0.96, {
+            damping: 20,
+            stiffness: 360,
+            reduceMotion: ReduceMotion.System,
+          }),
+        )
+      }
+      onPressOut={() =>
+        scale.set(
+          withSpring(1, {
+            damping: 18,
+            stiffness: 320,
+            reduceMotion: ReduceMotion.System,
+          }),
+        )
+      }
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => ({
-        minHeight: 48,
-        paddingHorizontal: 18,
-        paddingVertical: 12,
-        borderRadius: 24,
-        borderCurve: "continuous",
-        borderWidth: 1,
-        borderColor: focused
-          ? material.focus
-          : selected
-            ? "#ffffff80"
-            : material.edge,
-        boxShadow: focused ? "0 0 0 2px #bdd2df44" : "none",
-        backgroundColor: selected ? material.pearl : material.fill,
-        overflow: "hidden",
-        alignItems: "center",
-        justifyContent: "center",
-        opacity: pressed ? 0.75 : 1,
-      })}
+      style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}
     >
-      <LinearGradient
-        pointerEvents="none"
-        colors={[selected ? "#ffffff55" : "#ffffff0d", "#ffffff00"]}
-        style={StyleSheet.absoluteFill}
-      />
-      <Text
-        style={{
-          ...styles.text,
-          fontFamily: "NaviSansMedium",
-          color: selected ? colors.background : colors.text,
-        }}
+      <Animated.View
+        style={[
+          {
+            minHeight: compact ? 36 : 44,
+            paddingHorizontal: compact ? 14 : 16,
+            paddingVertical: compact ? 7 : 10,
+            borderRadius: amberCellar.radii.pill,
+            borderCurve: "continuous",
+            borderWidth: 1,
+            boxShadow: focused ? "0 0 0 2px #ffb87744" : "none",
+            overflow: "hidden",
+            alignItems: "center",
+            justifyContent: "center",
+          },
+          animatedSurface,
+          focused ? { borderColor: material.focus } : null,
+        ]}
       >
-        {label}
-      </Text>
+        <LinearGradient
+          pointerEvents="none"
+          colors={[selected ? "#ffffff20" : "#ffffff05", "#ffffff00"]}
+          style={StyleSheet.absoluteFill}
+        />
+        <Text
+          style={{
+            ...styles.text,
+            fontSize: compact ? 13 : 14,
+            lineHeight: compact ? 18 : 20,
+            fontFamily: selected ? "NaviSansBold" : "NaviSansMedium",
+            color: selected
+              ? amberCellar.colors.onPrimaryContainer
+              : amberCellar.colors.onSurfaceVariant,
+          }}
+        >
+          {label}
+        </Text>
+      </Animated.View>
     </Pressable>
   );
 }
@@ -633,28 +742,46 @@ export function Photo({
   uri,
   label,
   backgroundColor = colors.background,
+  aspectRatio,
+  fill = false,
 }: {
   uri?: string;
   label: string;
   backgroundColor?: string;
+  aspectRatio?: number;
+  fill?: boolean;
 }) {
   const [failedUri, setFailedUri] = useState<string>();
   const [loadedUri, setLoadedUri] = useState<string>();
   return (
-    <View style={[styles.image, { backgroundColor }]}>
+    <View
+      style={[
+        styles.image,
+        fill
+          ? { width: "100%", height: "100%", aspectRatio: undefined }
+          : aspectRatio != null
+            ? { aspectRatio }
+            : null,
+        { backgroundColor },
+      ]}
+    >
       {!uri || failedUri === uri ? (
         <View
           accessibilityLabel={`${label} 이미지 없음`}
           style={[
             StyleSheet.absoluteFill,
             {
-              backgroundColor: "#e5e5e5",
+              backgroundColor: amberCellar.colors.surfaceContainer,
               alignItems: "center",
               justifyContent: "center",
             },
           ]}
         >
-          <ImageIcon size={48} color="#a3a3a3" strokeWidth={1.5} />
+          <ImageIcon
+            size={40}
+            color={amberCellar.colors.outline}
+            strokeWidth={1.5}
+          />
         </View>
       ) : (
         <Image
@@ -893,7 +1020,7 @@ export function LoginNotice({
       </View>
       <Action
         title="로그인하고 계속하기"
-        leading={<LogIn size={20} color={colors.background} />}
+        leading={<LogIn size={20} color={colors.onPrimary} />}
         onPress={() =>
           router.push({
             pathname: "/sign-in",
@@ -1165,8 +1292,10 @@ export function Sheet({
   returnFocusRef,
   footer,
   fullScreen = false,
-  maxHeight = "88%",
+  maxHeight = "86%",
   renderHeader,
+  eyebrow,
+  badge,
   visible,
   title,
   onDismiss,
@@ -1177,6 +1306,8 @@ export function Sheet({
   fullScreen?: boolean;
   maxHeight?: ViewStyle["maxHeight"];
   renderHeader?: (dismiss: () => void) => ReactNode;
+  eyebrow?: string;
+  badge?: string;
   visible: boolean;
   title: string;
   onDismiss: () => void;
@@ -1318,7 +1449,7 @@ export function Sheet({
             testID="dropdown-dim"
             style={[
               StyleSheet.absoluteFill,
-              { backgroundColor: "#00000088" },
+              { backgroundColor: "#000000aa" },
               dimStyle,
             ]}
           />
@@ -1341,26 +1472,31 @@ export function Sheet({
             edges={fullScreen ? ["top", "bottom", "left", "right"] : ["bottom"]}
             style={[
               {
-                backgroundColor: "#111619",
-                borderRadius: 28,
+                backgroundColor: amberCellar.colors.surfaceLow,
+                borderTopLeftRadius: amberCellar.radii.sheet,
+                borderTopRightRadius: amberCellar.radii.sheet,
+                borderBottomLeftRadius: 0,
+                borderBottomRightRadius: 0,
                 borderCurve: "continuous",
-                borderWidth: 1,
-                borderColor: material.edge,
+                borderTopWidth: 1,
+                borderLeftWidth: 1,
+                borderRightWidth: 1,
+                borderBottomWidth: 0,
+                borderColor: "#53443855",
                 overflow: "hidden",
-                marginHorizontal: 8,
-                marginBottom: 8,
                 maxHeight,
-                boxShadow: "0 18px 48px rgba(0,0,0,0.4)",
+                boxShadow: "0 -12px 40px rgba(0,0,0,0.6)",
               },
               fullScreen
                 ? {
                     flex: 1,
                     width: "100%",
                     maxHeight: "100%",
-                    marginHorizontal: 0,
-                    marginBottom: 0,
-                    borderRadius: 0,
-                    borderWidth: 0,
+                    borderTopLeftRadius: 0,
+                    borderTopRightRadius: 0,
+                    borderTopWidth: 0,
+                    borderLeftWidth: 0,
+                    borderRightWidth: 0,
                     boxShadow: "none",
                     backgroundColor: colors.background,
                   }
@@ -1376,42 +1512,107 @@ export function Sheet({
               ) : (
                 <View
                   testID="dropdown-drag-header"
-                  style={{ padding: 20, gap: 16 }}
+                  style={{
+                    paddingHorizontal: 20,
+                    paddingTop: 12,
+                    paddingBottom: 16,
+                    gap: 14,
+                    borderBottomWidth: 1,
+                    borderBottomColor: "#53443838",
+                  }}
                 >
                   <View
                     style={{
                       width: 36,
                       height: 4,
                       borderRadius: 2,
-                      backgroundColor: "#d7e3eb66",
+                      backgroundColor: "#a08d7e55",
                       alignSelf: "center",
                     }}
                   />
                   <View
-                    style={[styles.row, { justifyContent: "space-between" }]}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                    }}
                   >
-                    <Text
-                      ref={heading}
-                      accessible
-                      accessibilityRole="header"
-                      style={[styles.heading, { flex: 1 }]}
-                    >
-                      {title}
-                    </Text>
+                    <View style={{ flex: 1, gap: 4 }}>
+                      {eyebrow ? (
+                        <EditorialEyebrow>{eyebrow}</EditorialEyebrow>
+                      ) : null}
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 8,
+                        }}
+                      >
+                        <Text
+                          ref={heading}
+                          accessible
+                          accessibilityRole="header"
+                          style={[
+                            styles.heading,
+                            {
+                              fontSize: 18,
+                              lineHeight: 24,
+                              color: amberCellar.colors.onSurface,
+                            },
+                          ]}
+                        >
+                          {title}
+                        </Text>
+                        {badge ? (
+                          <View
+                            style={{
+                              paddingHorizontal: 8,
+                              paddingVertical: 2,
+                              borderRadius: amberCellar.radii.pill,
+                              backgroundColor:
+                                amberCellar.colors.surfaceContainer,
+                              borderWidth: 1,
+                              borderColor: "#53443855",
+                            }}
+                          >
+                            <Text
+                              style={{
+                                fontFamily: amberCellar.fonts.mono,
+                                fontSize: 11.5,
+                                fontWeight: "600",
+                                color: amberCellar.colors.onSurfaceVariant,
+                                ...tabularNums,
+                              }}
+                            >
+                              {badge}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    </View>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="시트 닫기"
                       onPress={requestDismiss}
                       style={({ pressed }) => ({
-                        width: 44,
-                        height: 44,
+                        width: 38,
+                        height: 38,
                         alignItems: "center",
                         justifyContent: "center",
-                        borderRadius: 22,
-                        backgroundColor: pressed ? "#ffffff14" : "transparent",
+                        borderRadius: 12,
+                        borderCurve: "continuous",
+                        backgroundColor: pressed
+                          ? amberCellar.colors.surfaceHigh
+                          : amberCellar.colors.surfaceContainer,
+                        borderWidth: 1,
+                        borderColor: "#53443855",
                       })}
                     >
-                      <X size={20} color={colors.muted} />
+                      <X
+                        size={18}
+                        color={amberCellar.colors.onSurfaceVariant}
+                      />
                     </Pressable>
                   </View>
                 </View>
@@ -1422,9 +1623,10 @@ export function Sheet({
               style={fullScreen ? { flex: 1 } : { flexShrink: 1 }}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{
-                padding: 20,
-                paddingTop: fullScreen ? 16 : 0,
-                gap: 16,
+                paddingHorizontal: 20,
+                paddingTop: 16,
+                paddingBottom: 24,
+                gap: 12,
               }}
             >
               {children}
@@ -1432,9 +1634,12 @@ export function Sheet({
             {footer ? (
               <View
                 style={{
-                  padding: 20,
+                  paddingHorizontal: 20,
+                  paddingTop: 14,
+                  paddingBottom: 16,
+                  backgroundColor: amberCellar.colors.surfaceLow,
                   borderTopWidth: 1,
-                  borderColor: colors.line,
+                  borderColor: "#53443844",
                 }}
               >
                 {footer}
@@ -1444,5 +1649,423 @@ export function Sheet({
         </KeyboardAvoidingView>
       </GestureHandlerRootView>
     </Modal>
+  );
+}
+
+/** Muted section caption used inside BottomSheet surfaces. */
+export function SheetSectionLabel({ children }: { children: string }) {
+  return (
+    <Text
+      style={{
+        fontFamily: "NaviSansMedium",
+        fontSize: 12.5,
+        lineHeight: 17,
+        color: amberCellar.colors.outline,
+        marginBottom: 2,
+      }}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/** Clean 2-option recessed matte segmented toggle used inside BottomSheets (e.g. sort direction). */
+export function SheetSegmentControl<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (next: T) => void;
+}) {
+  const { activeRect, hasThumb, onSegmentLayout } = useSlidingSegments(value);
+  return (
+    <View
+      style={{
+        padding: 4,
+        borderRadius: 14,
+        borderCurve: "continuous",
+        backgroundColor: amberCellar.colors.surface,
+        borderWidth: 1,
+        borderColor: "#53443844",
+      }}
+    >
+      <SlidingPillContainer
+        activeRect={activeRect}
+        thumbRadius={10}
+        testID="sheet-segment-sliding-thumb"
+        style={{ gap: 4 }}
+      >
+        {options.map((opt) => {
+          const active = opt.value === value;
+          return (
+            <Pressable
+              key={opt.value}
+              onLayout={onSegmentLayout(opt.value)}
+              accessibilityRole="radio"
+              accessibilityLabel={opt.label}
+              accessibilityState={{ checked: active }}
+              onPress={() => onChange(opt.value)}
+              style={({ pressed }) => ({
+                flex: 1,
+                minHeight: 40,
+                paddingHorizontal: 12,
+                paddingVertical: 9,
+                borderRadius: 10,
+                borderCurve: "continuous",
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor:
+                  active && !hasThumb
+                    ? amberCellar.colors.primaryContainer
+                    : pressed && !active
+                      ? "#ffffff0d"
+                      : "transparent",
+              })}
+            >
+              <Text
+                style={{
+                  fontFamily: active ? "NaviSansBold" : "NaviSansMedium",
+                  fontSize: 13.5,
+                  lineHeight: 18,
+                  color: active
+                    ? amberCellar.colors.onPrimaryContainer
+                    : amberCellar.colors.onSurfaceVariant,
+                }}
+              >
+                {opt.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </SlidingPillContainer>
+    </View>
+  );
+}
+
+/**
+ * Unified Amber Cellar selectable option row for BottomSheets.
+ * - `variant="list"`: hairline-separated rows where the active row lifts into a warm amber highlight container.
+ * - `variant="card"`: rich 2-line selectable card with optional left icon, subtitle, price meta, and disabled badge.
+ */
+export function SheetOptionRow({
+  title,
+  subtitle,
+  meta,
+  icon,
+  selected = false,
+  disabled = false,
+  disabledBadge,
+  variant = "list",
+  showDivider = false,
+  onPress,
+}: {
+  title: string;
+  subtitle?: string;
+  meta?: string;
+  icon?: ReactNode;
+  selected?: boolean;
+  disabled?: boolean;
+  disabledBadge?: string;
+  variant?: "list" | "card";
+  showDivider?: boolean;
+  onPress: () => void;
+}) {
+  const isCard = variant === "card";
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+      accessibilityState={{ checked: selected, disabled }}
+      aria-checked={selected}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+        minHeight: isCard ? 64 : 52,
+        paddingHorizontal: 16,
+        paddingVertical: isCard ? 14 : 13,
+        borderRadius: isCard ? 14 : selected ? 12 : 0,
+        borderCurve: "continuous",
+        backgroundColor: selected
+          ? "#281e15"
+          : isCard
+            ? amberCellar.colors.surfaceContainer
+            : pressed
+              ? "#ffffff0a"
+              : "transparent",
+        borderWidth: selected || isCard ? 1 : 0,
+        borderColor: selected
+          ? "#d98a3c99"
+          : isCard
+            ? "#53443840"
+            : "transparent",
+        borderBottomWidth:
+          !isCard && !selected && showDivider ? 1 : selected || isCard ? 1 : 0,
+        borderBottomColor: selected
+          ? "#d98a3c99"
+          : isCard
+            ? "#53443840"
+            : "#5344382e",
+        opacity: disabled ? 0.45 : pressed && !selected ? 0.85 : 1,
+      })}
+    >
+      {icon ? <View style={{ flexShrink: 0 }}>{icon}</View> : null}
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        <Text
+          numberOfLines={isCard ? 2 : 1}
+          style={{
+            fontFamily: selected ? "NaviSansBold" : "NaviSansMedium",
+            fontSize: 15,
+            lineHeight: 20,
+            color: selected ? "#f5e6d0" : amberCellar.colors.onSurface,
+          }}
+        >
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text
+            numberOfLines={2}
+            style={{
+              fontFamily: "NaviSans",
+              fontSize: 12.5,
+              lineHeight: 17,
+              color: amberCellar.colors.onSurfaceVariant,
+            }}
+          >
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {meta ? (
+        <Text
+          style={{
+            fontFamily: amberCellar.fonts.mono,
+            fontSize: 12.5,
+            fontWeight: "600",
+            color: selected
+              ? amberCellar.colors.secondary
+              : amberCellar.colors.onSurfaceVariant,
+            ...tabularNums,
+          }}
+        >
+          {meta}
+        </Text>
+      ) : null}
+      {disabled && disabledBadge ? (
+        <View
+          style={{
+            paddingHorizontal: 8,
+            paddingVertical: 3,
+            borderRadius: amberCellar.radii.pill,
+            backgroundColor: amberCellar.colors.surfaceHigh,
+            borderWidth: 1,
+            borderColor: "#53443844",
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: "NaviSansMedium",
+              fontSize: 11,
+              color: amberCellar.colors.outline,
+            }}
+          >
+            {disabledBadge}
+          </Text>
+        </View>
+      ) : selected ? (
+        <View
+          style={{
+            width: 22,
+            height: 22,
+            borderRadius: 11,
+            backgroundColor: amberCellar.colors.primaryContainer,
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
+        >
+          <Check
+            size={13}
+            color={amberCellar.colors.onPrimaryContainer}
+            strokeWidth={2.8}
+          />
+        </View>
+      ) : (
+        <View
+          style={{
+            width: 22,
+            height: 22,
+            borderRadius: 11,
+            borderWidth: 1.5,
+            borderColor: "#6b5c4f",
+            flexShrink: 0,
+          }}
+        />
+      )}
+    </Pressable>
+  );
+}
+
+/** Uppercase editorial display eyebrow (Playfair / Georgia serif in Champagne Gold). */
+export function EditorialEyebrow({
+  children,
+  color = amberCellar.colors.secondary,
+}: {
+  children: string;
+  color?: string;
+}) {
+  return (
+    <Text
+      style={{
+        fontFamily: amberCellar.fonts.display,
+        fontSize: 11,
+        fontWeight: "600",
+        letterSpacing: 2.2,
+        textTransform: "uppercase",
+        color,
+      }}
+    >
+      {children}
+    </Text>
+  );
+}
+
+/** Compact pill badge aligned with WHISKYNAVI Amber Cellar semantic tones. */
+export function Badge({
+  label,
+  tone = "secondary",
+}: {
+  label: string;
+  tone?: "primary" | "secondary" | "tertiary" | "error" | "neutral";
+}) {
+  const palette = {
+    primary: {
+      bg: "#d98a3c2e",
+      text: amberCellar.colors.primary,
+    },
+    secondary: {
+      bg: "#e0c291e6",
+      text: amberCellar.colors.onSecondary,
+    },
+    tertiary: {
+      bg: "#62d5f026",
+      text: amberCellar.colors.tertiary,
+    },
+    error: {
+      bg: "#ffb4ab26",
+      text: amberCellar.colors.error,
+    },
+    neutral: {
+      bg: amberCellar.colors.surfaceHigh,
+      text: amberCellar.colors.onSurfaceVariant,
+    },
+  }[tone];
+  return (
+    <View
+      style={{
+        paddingHorizontal: 10,
+        paddingVertical: 3,
+        borderRadius: amberCellar.radii.pill,
+        backgroundColor: palette.bg,
+        alignSelf: "flex-start",
+      }}
+    >
+      <Text
+        style={{
+          fontFamily: "NaviSansBold",
+          fontSize: 10,
+          lineHeight: 14,
+          color: palette.text,
+          ...tabularNums,
+        }}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/** Tonal surface card container (#1C1B1B with optional subtle hairline border). */
+export function SurfaceCard({
+  children,
+  style,
+  elevated = false,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  elevated?: boolean;
+}) {
+  return (
+    <View
+      style={[
+        {
+          backgroundColor: elevated
+            ? amberCellar.colors.surfaceContainer
+            : amberCellar.colors.surfaceLow,
+          borderRadius: amberCellar.radii.lg,
+          borderCurve: "continuous",
+          borderWidth: 1,
+          borderColor: "#53443840",
+          overflow: "hidden",
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+/** Subtle full-width tonal pill button for secondary navigation actions (e.g. 전체 제품 보기). */
+export function TonalPillButton({
+  title,
+  onPress,
+  trailing,
+  accessibilityLabel,
+}: {
+  title: string;
+  onPress: () => void;
+  trailing?: ReactNode;
+  accessibilityLabel?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 46,
+        paddingHorizontal: 20,
+        paddingVertical: 12,
+        borderRadius: amberCellar.radii.pill,
+        backgroundColor: pressed
+          ? amberCellar.colors.surfaceHigh
+          : amberCellar.colors.surfaceContainer,
+        borderWidth: 1,
+        borderColor: "#53443840",
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+        opacity: pressed ? 0.88 : 1,
+      })}
+    >
+      <Text
+        style={{
+          fontFamily: "NaviSansMedium",
+          fontSize: 13,
+          lineHeight: 18,
+          color: amberCellar.colors.onSurface,
+        }}
+      >
+        {title}
+      </Text>
+      {trailing}
+    </Pressable>
   );
 }

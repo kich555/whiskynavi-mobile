@@ -10,11 +10,14 @@ onFlowComplete:
     visible: WHISKYNAVI
     timeout: 20000
 - runFlow: helpers/login.yaml
-- openLink: whiskynavi-e2e://board/community/posts/new
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://board/community/posts/new
 - tapOn:
     id: field-title
 - inputText: Mobile E2E Post
-- hideKeyboard
+- runFlow: helpers/hide-keyboard.yaml
 - scrollUntilVisible:
     element:
       id: field-content
@@ -22,7 +25,7 @@ onFlowComplete:
 - tapOn:
     id: field-content
 - inputText: Native editor regression content
-- hideKeyboard
+- runFlow: helpers/hide-keyboard.yaml
 - scrollUntilVisible:
     element: 저장
     direction: DOWN

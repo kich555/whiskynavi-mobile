@@ -1,23 +1,44 @@
 import { refundPolicies } from "./refund";
 import { useEffect, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  CalendarDays,
+  CreditCard,
+  FileText,
+  Globe,
+  ShieldCheck,
+  Ticket,
+} from "lucide-react-native";
 import {
   getApiV2ForeignTicketProducts,
   getApiV2ForeignTicketProductsId,
   postApiV2TicketProductOrdersTossTickets,
 } from "@/apis/generated/api";
+import { amberCellar, tabularNums } from "@/constants/amber-cellar";
+import {
+  SlidingPillContainer,
+  useSlidingSegments,
+} from "@/components/native/segmented-pill";
+import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 import {
   Action,
+  Badge,
+  EditorialEyebrow,
   Field,
   FilterChip,
+  Heading,
   Label,
   Loading,
   NavLink,
   Photo,
   Screen,
+  SurfaceCard,
+  SurfaceLink,
   Toggle,
   useTask,
   styles,
@@ -31,6 +52,7 @@ import {
   type TicketLocale,
 } from "./i18n";
 import { foreignPayment, validatePaypalTicket } from "./payment";
+
 function Language({
   locale,
   onChange,
@@ -38,19 +60,30 @@ function Language({
   locale: TicketLocale;
   onChange: (locale: TicketLocale) => void;
 }) {
+  const seg = useSlidingSegments(locale);
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+    <SlidingPillContainer
+      activeRect={seg.activeRect}
+      testID="foreign-language-sliding-thumb"
+      style={foreignStyles.langRow}
+    >
       <FilterChip
+        compact
         label="English"
         selected={locale === "en"}
+        hasSlidingThumb={seg.hasThumb}
+        onLayout={seg.onSegmentLayout("en")}
         onPress={() => onChange("en")}
       />
       <FilterChip
+        compact
         label="日本語"
         selected={locale === "ja"}
+        hasSlidingThumb={seg.hasThumb}
+        onLayout={seg.onSegmentLayout("ja")}
         onPress={() => onChange("ja")}
       />
-    </View>
+    </SlidingPillContainer>
   );
 }
 export function ForeignCatalog() {
@@ -64,6 +97,7 @@ export function ForeignCatalog() {
     queryFn: async () =>
       (await getApiV2ForeignTicketProducts({ locale, page, size: 20 })).data,
   });
+  const totalPages = query.data?.page?.totalPages ?? 0;
   return (
     <Screen title={t.title}>
       <Language
@@ -73,41 +107,147 @@ export function ForeignCatalog() {
           router.setParams({ lang: next });
         }}
       />
-      <Label>{t.intro}</Label>
-      {query.isLoading ? <Loading /> : null}
+
+      <SurfaceCard style={foreignStyles.introBanner}>
+        <View style={foreignStyles.heroEyebrowRow}>
+          <View {...decorativeIconAccessibility(Platform.OS)}>
+            <Globe size={14} color={amberCellar.colors.secondary} />
+          </View>
+          <EditorialEyebrow>INTERNATIONAL PASS · USD</EditorialEyebrow>
+        </View>
+        <Text style={foreignStyles.introCopy}>{t.intro}</Text>
+      </SurfaceCard>
+
+      {query.isLoading ? <Loading variant="cards" columns={1} /> : null}
       {query.error ? (
-        <Action title={t.retry} onPress={() => void query.refetch()} />
+        <SurfaceCard style={foreignStyles.sectionCard}>
+          <Label muted>{t.error}</Label>
+          <Action title={t.retry} onPress={() => void query.refetch()} />
+        </SurfaceCard>
       ) : null}
-      {query.data?.content?.map((sale) =>
-        query.isPlaceholderData ? (
-          <Text
-            key={sale.id}
-            style={styles.link}
-            accessibilityState={{ disabled: true }}
+
+      <View style={{ gap: 12 }}>
+        {query.data?.content?.map((sale) => {
+          const isAvailable =
+            sale.saleStatus === "OPEN" && (sale.availableQuantity ?? 0) > 0;
+          const cardContent = (
+            <View style={foreignStyles.passRow}>
+              <View style={foreignStyles.passThumb}>
+                {sale.imageUrl ? (
+                  <Photo
+                    uri={sale.imageUrl}
+                    label={sale.name ?? t.title}
+                    backgroundColor="transparent"
+                  />
+                ) : (
+                  <View
+                    style={foreignStyles.passThumbFallback}
+                    {...decorativeIconAccessibility(Platform.OS)}
+                  >
+                    <Ticket size={24} color={amberCellar.colors.secondary} />
+                  </View>
+                )}
+              </View>
+              <View style={foreignStyles.passBody}>
+                <View style={foreignStyles.passBadgeGroup}>
+                  <Badge
+                    label={isAvailable ? t.available : t.soldOut}
+                    tone={isAvailable ? "tertiary" : "neutral"}
+                  />
+                  {sale.adultVerificationRequired ? (
+                    <Badge label="19+ ONLY" tone="secondary" />
+                  ) : null}
+                </View>
+                <Text style={foreignStyles.passTitle} numberOfLines={2}>
+                  {sale.name}
+                </Text>
+                <View style={foreignStyles.passFooter}>
+                  <View style={foreignStyles.passPriceGroup}>
+                    <Text style={foreignStyles.passPrice}>
+                      {usd(sale.salePrice, locale)}
+                    </Text>
+                    {sale.availableQuantity != null ? (
+                      <Text style={foreignStyles.passStock}>
+                        · {sale.availableQuantity}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View style={foreignStyles.passCue}>
+                    <Text style={foreignStyles.passCueText}>{t.details}</Text>
+                    <ArrowUpRight
+                      size={14}
+                      color={amberCellar.colors.secondary}
+                      {...decorativeIconAccessibility(Platform.OS)}
+                    />
+                  </View>
+                </View>
+              </View>
+            </View>
+          );
+          return query.isPlaceholderData ? (
+            <View
+              key={sale.id}
+              style={[foreignStyles.passCard, { opacity: 0.55 }]}
+              accessibilityState={{ disabled: true }}
+            >
+              {cardContent}
+            </View>
+          ) : (
+            <SurfaceLink
+              key={sale.id}
+              href={ticketHref(locale, `/${sale.id}`)}
+              style={foreignStyles.passCard}
+            >
+              {cardContent}
+            </SurfaceLink>
+          );
+        })}
+      </View>
+
+      {query.data?.content?.length === 0 ? (
+        <SurfaceCard style={foreignStyles.emptyCard}>
+          <View
+            style={foreignStyles.emptyRing}
+            {...decorativeIconAccessibility(Platform.OS)}
           >
-            {sale.name} · {usd(sale.salePrice, locale)}
+            <Ticket
+              size={26}
+              strokeWidth={1.6}
+              color={amberCellar.colors.secondary}
+            />
+          </View>
+          <EditorialEyebrow>NO PASSES AVAILABLE</EditorialEyebrow>
+          <Label muted>{t.empty}</Label>
+        </SurfaceCard>
+      ) : null}
+
+      <View style={foreignStyles.paginationRow}>
+        <View style={{ flex: 1 }}>
+          <Action
+            secondary
+            size="compact"
+            title={t.previous}
+            disabled={query.isPlaceholderData || page === 0}
+            onPress={() => setPage(page - 1)}
+          />
+        </View>
+        {totalPages > 0 ? (
+          <Text style={foreignStyles.pageIndicator}>
+            {page + 1} / {totalPages}
           </Text>
-        ) : (
-          <NavLink key={sale.id} href={ticketHref(locale, `/${sale.id}`)}>
-            {sale.name} · {usd(sale.salePrice, locale)}
-          </NavLink>
-        ),
-      )}
-      {query.data?.content?.length === 0 ? <Label>{t.empty}</Label> : null}
-      <Action
-        title={t.previous}
-        disabled={query.isPlaceholderData || page === 0}
-        onPress={() => setPage(page - 1)}
-      />
-      <Action
-        title={t.next}
-        disabled={
-          query.isPlaceholderData ||
-          !query.data ||
-          page + 1 >= (query.data.page?.totalPages ?? 0)
-        }
-        onPress={() => setPage(page + 1)}
-      />
+        ) : null}
+        <View style={{ flex: 1 }}>
+          <Action
+            secondary
+            size="compact"
+            title={t.next}
+            disabled={
+              query.isPlaceholderData || !query.data || page + 1 >= totalPages
+            }
+            onPress={() => setPage(page + 1)}
+          />
+        </View>
+      </View>
     </Screen>
   );
 }
@@ -149,31 +289,61 @@ function Product({ id, locale }: { id: number; locale: TicketLocale }) {
   if (!sale)
     return (
       <Screen title={t.title}>
-        {query.isLoading ? <Loading /> : <Label>{t.unavailable}</Label>}
+        {query.isLoading ? (
+          <Loading variant="detail" />
+        ) : (
+          <SurfaceCard style={foreignStyles.sectionCard}>
+            <Label muted>{t.unavailable}</Label>
+          </SurfaceCard>
+        )}
         <NavLink href={ticketHref(locale)}>{t.back}</NavLink>
       </Screen>
     );
   if (sale.adultVerificationRequired && adultUntil <= now)
     return (
       <Screen title={t.adultTitle}>
-        <Label>{t.adultNotice}</Label>
-        <Field
-          label={t.idName}
-          value={name}
-          onChangeText={setName}
-          maxLength={100}
-        />
-        <Field
-          label={`${t.birthDate} (YYYY-MM-DD)`}
-          value={birthDate}
-          onChangeText={setBirthDate}
-          maxLength={10}
-        />
-        <Action
-          title={t.adultContinue}
-          disabled={!name.trim() || !isAdultTicketBirthDate(birthDate)}
-          onPress={() => setAdultUntil(Date.now() + 3600000)}
-        />
+        <SurfaceCard style={foreignStyles.gateCard}>
+          <View style={foreignStyles.gateHero}>
+            <View
+              style={foreignStyles.shieldRing}
+              {...decorativeIconAccessibility(Platform.OS)}
+            >
+              <ShieldCheck
+                size={28}
+                strokeWidth={1.8}
+                color={amberCellar.colors.primaryContainer}
+              />
+            </View>
+            <EditorialEyebrow>AGE VERIFICATION</EditorialEyebrow>
+            <Badge label="19+ REQUIRED" tone="secondary" />
+          </View>
+          <View style={foreignStyles.noticeInset}>
+            <Text style={foreignStyles.noticeText}>{t.adultNotice}</Text>
+          </View>
+          <Field
+            label={t.idName}
+            value={name}
+            onChangeText={setName}
+            maxLength={100}
+          />
+          <Field
+            label={`${t.birthDate} (YYYY-MM-DD)`}
+            value={birthDate}
+            onChangeText={setBirthDate}
+            maxLength={10}
+          />
+          <Action
+            title={t.adultContinue}
+            leading={
+              <ShieldCheck
+                size={18}
+                color={amberCellar.colors.onPrimaryContainer}
+              />
+            }
+            disabled={!name.trim() || !isAdultTicketBirthDate(birthDate)}
+            onPress={() => setAdultUntil(Date.now() + 3600000)}
+          />
+        </SurfaceCard>
         <NavLink href={ticketHref(locale)}>{t.back}</NavLink>
       </Screen>
     );
@@ -197,6 +367,19 @@ function Product({ id, locale }: { id: number; locale: TicketLocale }) {
     }))
     .filter((i) => i.quantity !== 0);
   const total = items.reduce((sum, i) => sum + i.quantity, 0);
+  const computedAmount =
+    items.reduce(
+      (sum, item) =>
+        sum +
+        Math.round(
+          ((sale.salePrice ?? 0) +
+            (choices.find((choice) => choice.id === item.optionId)
+              ?.additionalPrice ?? 0)) *
+            100,
+        ) *
+          item.quantity,
+      0,
+    ) / 100;
   const valid =
     sale.saleStatus === "OPEN" &&
     (!sale.saleStartAt || Date.parse(sale.saleStartAt) <= now) &&
@@ -214,136 +397,544 @@ function Product({ id, locale }: { id: number; locale: TicketLocale }) {
         i.quantity <=
           (choices.find((o) => o.id === i.optionId)?.availableQuantity ?? 0),
     );
+  const isAvailable =
+    sale.saleStatus === "OPEN" && (sale.availableQuantity ?? 0) > 0;
   return (
     <Screen title={sale.name}>
-      <NavLink href={ticketHref(locale)}>{t.back}</NavLink>
-      <Photo uri={sale.imageUrl} label={sale.name ?? t.title} />
-      <Label>{sale.description}</Label>
-      <Label>{usd(sale.salePrice, locale)}</Label>
-      <Label>
-        {t.remaining}: {sale.availableQuantity ?? 0} · {t.limit}:{" "}
-        {sale.maxOrderQuantity ?? sale.availableQuantity ?? 0}
-      </Label>
-      <Label>
-        {t.total}:{" "}
-        {usd(
-          items.reduce(
-            (sum, item) =>
-              sum +
-              Math.round(
-                ((sale.salePrice ?? 0) +
-                  (choices.find((choice) => choice.id === item.optionId)
-                    ?.additionalPrice ?? 0)) *
-                  100,
-              ) *
-                item.quantity,
-            0,
-          ) / 100,
-          locale,
-        )}
-      </Label>
-      {choices.map((o) => (
+      <SurfaceLink href={ticketHref(locale)} style={[styles.row, { gap: 8 }]}>
+        <ArrowLeft size={18} color={amberCellar.colors.outline} />
+        <Label muted>{t.back}</Label>
+      </SurfaceLink>
+
+      <View style={foreignStyles.heroStage}>
+        <Photo
+          uri={sale.imageUrl}
+          label={sale.name ?? t.title}
+          backgroundColor="transparent"
+        />
+      </View>
+
+      <SurfaceCard style={foreignStyles.sectionCard}>
+        <View style={foreignStyles.passTopRow}>
+          <EditorialEyebrow>WHISKYNAVI PASS · USD</EditorialEyebrow>
+          <Badge
+            label={isAvailable ? t.available : t.soldOut}
+            tone={isAvailable ? "tertiary" : "neutral"}
+          />
+        </View>
+        <Text style={foreignStyles.detailPrice}>
+          {usd(sale.salePrice, locale)}
+        </Text>
+        {sale.description ? (
+          <Text style={foreignStyles.descriptionText}>{sale.description}</Text>
+        ) : null}
+        <View style={foreignStyles.metaInset}>
+          <View style={foreignStyles.metaRow}>
+            <Text style={foreignStyles.metaLabel}>{t.remaining}</Text>
+            <Text style={foreignStyles.metaValue}>
+              {sale.availableQuantity ?? 0}
+            </Text>
+          </View>
+          <View style={foreignStyles.metaRow}>
+            <Text style={[foreignStyles.metaLabel, { flex: 1 }]}>
+              {t.limit}
+            </Text>
+            <Text style={foreignStyles.metaValue}>
+              {sale.maxOrderQuantity ?? sale.availableQuantity ?? 0}
+            </Text>
+          </View>
+          <View style={foreignStyles.validityRow}>
+            <View {...decorativeIconAccessibility(Platform.OS)}>
+              <CalendarDays size={15} color={amberCellar.colors.secondary} />
+            </View>
+            <Text style={foreignStyles.validityText}>
+              {t.validity}: {sale.ticketValidFrom ?? t.immediate} —{" "}
+              {sale.ticketValidUntil ?? "—"}
+            </Text>
+          </View>
+        </View>
+      </SurfaceCard>
+
+      <SurfaceCard style={foreignStyles.sectionCard}>
+        <View style={{ gap: 4 }}>
+          <EditorialEyebrow>TICKET SELECTION</EditorialEyebrow>
+          <Heading>{t.quantity}</Heading>
+        </View>
+        {choices.map((o) => (
+          <Field
+            key={String(o.id)}
+            label={`${o.label} · ${usd((sale.salePrice ?? 0) + (o.additionalPrice ?? 0), locale)} · ${t.quantity}`}
+            keyboardType="number-pad"
+            value={quantities[String(o.id)] ?? "0"}
+            onChangeText={(v) =>
+              setQuantities({ ...quantities, [String(o.id)]: v })
+            }
+          />
+        ))}
+        <View style={foreignStyles.totalBanner}>
+          <Text style={foreignStyles.totalLabel}>{t.total}</Text>
+          <Text style={foreignStyles.totalValue}>
+            {usd(computedAmount, locale)}
+          </Text>
+        </View>
+      </SurfaceCard>
+
+      <SurfaceCard style={foreignStyles.sectionCard}>
+        <View style={{ gap: 6 }}>
+          <EditorialEyebrow>TICKET POLICY</EditorialEyebrow>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View {...decorativeIconAccessibility(Platform.OS)}>
+              <FileText size={18} color={amberCellar.colors.secondary} />
+            </View>
+            <Heading>{t.policy}</Heading>
+          </View>
+        </View>
+        <View style={{ gap: 10 }}>
+          {[
+            t.delivery,
+            t.personal,
+            t.idPolicy,
+            t.usePolicy,
+            t.refundPolicy,
+          ].map((text) => (
+            <View key={text} style={foreignStyles.policyRow}>
+              <View style={foreignStyles.bullet} />
+              <Text selectable style={foreignStyles.policyText}>
+                {text}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <View style={foreignStyles.refundBox}>
+          <Text style={foreignStyles.refundTitle}>
+            {refundPolicies[locale].title}
+          </Text>
+          {refundPolicies[locale].paragraphs.map((text) => (
+            <Text key={text} selectable style={foreignStyles.policyText}>
+              {text}
+            </Text>
+          ))}
+        </View>
+        <NavLink href="/terms">{t.terms}</NavLink>
+      </SurfaceCard>
+
+      <SurfaceCard style={foreignStyles.sectionCard}>
+        <View style={{ gap: 4 }}>
+          <EditorialEyebrow>CHECKOUT · PAYPAL</EditorialEyebrow>
+          <Heading>{t.checkout}</Heading>
+        </View>
         <Field
-          key={String(o.id)}
-          label={`${o.label} · ${usd((sale.salePrice ?? 0) + (o.additionalPrice ?? 0), locale)} · ${t.quantity}`}
-          keyboardType="number-pad"
-          value={quantities[String(o.id)] ?? "0"}
-          onChangeText={(v) =>
-            setQuantities({ ...quantities, [String(o.id)]: v })
+          label={t.name}
+          value={name}
+          onChangeText={setName}
+          editable={!sale.adultVerificationRequired}
+          maxLength={100}
+        />
+        <Field
+          label={t.email}
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          maxLength={100}
+        />
+        <Field
+          label={t.phone}
+          value={phone}
+          onChangeText={setPhone}
+          keyboardType="phone-pad"
+          maxLength={20}
+        />
+        <Field
+          label={t.country}
+          value={country}
+          onChangeText={setCountry}
+          maxLength={2}
+        />
+        <Toggle label={t.consent} value={consent} onChange={setConsent} />
+        {task.error ? (
+          <View style={foreignStyles.errorBox}>
+            <Text accessibilityRole="alert" style={foreignStyles.errorText}>
+              {t.error}
+            </Text>
+          </View>
+        ) : null}
+        <Action
+          title={task.pending ? t.preparing : t.payment}
+          leading={
+            <CreditCard
+              size={18}
+              color={amberCellar.colors.onPrimaryContainer}
+            />
+          }
+          disabled={!valid || !consent || task.pending}
+          onPress={() =>
+            void task.run(async () => {
+              if (
+                !name.trim() ||
+                !/^\S+@\S+\.\S+$/.test(email.trim()) ||
+                !/^\+?[0-9 ()-]{7,20}$/.test(phone) ||
+                !/^[A-Za-z]{2}$/.test(country)
+              )
+                throw new Error(t.invalid);
+              if (
+                sale.adultVerificationRequired &&
+                (adultUntil <= Date.now() || !isAdultTicketBirthDate(birthDate))
+              ) {
+                setAdultUntil(0);
+                throw new Error(t.adultError);
+              }
+              const input = {
+                ticketProductId: id,
+                locale,
+                items,
+                customerName: name.trim(),
+                customerPhone: phone.trim(),
+                email: email.trim(),
+                ...(sale.adultVerificationRequired ? { birthDate } : {}),
+              };
+              const fingerprint = JSON.stringify({ ...input, country });
+              if (attempt.current.fingerprint !== fingerprint)
+                attempt.current = { fingerprint, key: randomUUID() };
+              const { data } = await postApiV2TicketProductOrdersTossTickets(
+                input,
+                { headers: { "Idempotency-Key": attempt.current.key } },
+              );
+              const ticket = validatePaypalTicket(data.ticket!);
+              foreignPayment.set({
+                ticket,
+                locale,
+                name: input.customerName,
+                email: input.email,
+                country: country.toUpperCase(),
+              });
+              router.push("/foreign/ticket-product/payment" as never);
+            })
           }
         />
-      ))}
-      <Label>
-        {t.validity}: {sale.ticketValidFrom ?? t.immediate} —{" "}
-        {sale.ticketValidUntil ?? "—"}
-      </Label>
-      {[t.delivery, t.personal, t.idPolicy, t.usePolicy, t.refundPolicy].map(
-        (text) => (
-          <Label key={text}>{text}</Label>
-        ),
-      )}
-      <Label>{refundPolicies[locale].title}</Label>
-      {refundPolicies[locale].paragraphs.map((text) => (
-        <Label key={text}>{text}</Label>
-      ))}
-      <NavLink href="/terms">{t.terms}</NavLink>
-      <Field
-        label={t.name}
-        value={name}
-        onChangeText={setName}
-        editable={!sale.adultVerificationRequired}
-        maxLength={100}
-      />
-      <Field
-        label={t.email}
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        maxLength={100}
-      />
-      <Field
-        label={t.phone}
-        value={phone}
-        onChangeText={setPhone}
-        keyboardType="phone-pad"
-        maxLength={20}
-      />
-      <Field
-        label={t.country}
-        value={country}
-        onChangeText={setCountry}
-        maxLength={2}
-      />
-      <Toggle label={t.consent} value={consent} onChange={setConsent} />
-      {task.error ? <Label>{t.error}</Label> : null}
-      <Action
-        title={task.pending ? t.preparing : t.payment}
-        disabled={!valid || !consent || task.pending}
-        onPress={() =>
-          void task.run(async () => {
-            if (
-              !name.trim() ||
-              !/^\S+@\S+\.\S+$/.test(email.trim()) ||
-              !/^\+?[0-9 ()-]{7,20}$/.test(phone) ||
-              !/^[A-Za-z]{2}$/.test(country)
-            )
-              throw new Error(t.invalid);
-            if (
-              sale.adultVerificationRequired &&
-              (adultUntil <= Date.now() || !isAdultTicketBirthDate(birthDate))
-            ) {
-              setAdultUntil(0);
-              throw new Error(t.adultError);
-            }
-            const input = {
-              ticketProductId: id,
-              locale,
-              items,
-              customerName: name.trim(),
-              customerPhone: phone.trim(),
-              email: email.trim(),
-              ...(sale.adultVerificationRequired ? { birthDate } : {}),
-            };
-            const fingerprint = JSON.stringify({ ...input, country });
-            if (attempt.current.fingerprint !== fingerprint)
-              attempt.current = { fingerprint, key: randomUUID() };
-            const { data } = await postApiV2TicketProductOrdersTossTickets(
-              input,
-              { headers: { "Idempotency-Key": attempt.current.key } },
-            );
-            const ticket = validatePaypalTicket(data.ticket!);
-            foreignPayment.set({
-              ticket,
-              locale,
-              name: input.customerName,
-              email: input.email,
-              country: country.toUpperCase(),
-            });
-            router.push("/foreign/ticket-product/payment" as never);
-          })
-        }
-      />
+      </SurfaceCard>
     </Screen>
   );
 }
+
+const foreignStyles = StyleSheet.create({
+  introBanner: {
+    padding: 16,
+    gap: 8,
+  },
+  introCopy: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 13,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurfaceVariant,
+  },
+  heroEyebrowRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+  },
+  langRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  passCard: {
+    borderRadius: amberCellar.radii.lg,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderWidth: 1,
+    borderColor: "#53443840",
+    padding: 14,
+  },
+  passRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  passThumb: {
+    width: 80,
+    height: 80,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    overflow: "hidden",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
+  },
+  passThumbFallback: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  passBody: {
+    flex: 1,
+    gap: 6,
+  },
+  passBadgeGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexWrap: "wrap",
+  },
+  passTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    flexWrap: "wrap",
+  },
+  passTitle: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 15,
+    lineHeight: 21,
+    color: amberCellar.colors.onSurface,
+  },
+  passFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginTop: 2,
+  },
+  passPriceGroup: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 6,
+  },
+  passPrice: {
+    fontFamily: amberCellar.fonts.mono,
+    fontWeight: "700",
+    fontSize: 16,
+    lineHeight: 22,
+    color: amberCellar.colors.secondary,
+    ...tabularNums,
+  },
+  passStock: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 12,
+    lineHeight: 18,
+    color: amberCellar.colors.outline,
+    ...tabularNums,
+  },
+  passCue: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+  },
+  passCueText: {
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 12,
+    lineHeight: 18,
+    color: amberCellar.colors.secondary,
+  },
+  emptyCard: {
+    paddingHorizontal: 24,
+    paddingVertical: 36,
+    alignItems: "center",
+    gap: 12,
+  },
+  emptyRing: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#e0c29138",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  paginationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingTop: 4,
+  },
+  pageIndicator: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 13,
+    lineHeight: 18,
+    color: amberCellar.colors.outline,
+    ...tabularNums,
+  },
+  gateCard: {
+    padding: 22,
+    gap: 16,
+    borderRadius: amberCellar.radii.xl,
+    borderColor: "#d98a3c66",
+  },
+  gateHero: {
+    alignItems: "center",
+    gap: 8,
+  },
+  shieldRing: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#d98a3c55",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  noticeInset: {
+    padding: 14,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
+  },
+  noticeText: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 13,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurfaceVariant,
+  },
+  heroStage: {
+    aspectRatio: 1,
+    maxWidth: 440,
+    width: "100%",
+    alignSelf: "center",
+    padding: 16,
+    borderRadius: amberCellar.radii.xl,
+    borderCurve: "continuous",
+    overflow: "hidden",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
+  },
+  sectionCard: {
+    padding: 20,
+    gap: 14,
+  },
+  detailPrice: {
+    fontFamily: amberCellar.fonts.mono,
+    fontWeight: "700",
+    fontSize: 24,
+    lineHeight: 32,
+    color: amberCellar.colors.secondary,
+    ...tabularNums,
+  },
+  descriptionText: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 14,
+    lineHeight: 22,
+    color: amberCellar.colors.onSurfaceVariant,
+  },
+  metaInset: {
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
+    padding: 14,
+    gap: 10,
+  },
+  metaRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 12,
+  },
+  metaLabel: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 13,
+    lineHeight: 19,
+    color: amberCellar.colors.outline,
+  },
+  metaValue: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 14,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurface,
+    ...tabularNums,
+  },
+  validityRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: amberCellar.colors.hairline,
+  },
+  validityText: {
+    flex: 1,
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 12,
+    lineHeight: 18,
+    color: amberCellar.colors.onSurfaceVariant,
+    ...tabularNums,
+  },
+  totalBanner: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 14,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#e0c29138",
+  },
+  totalLabel: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 15,
+    lineHeight: 22,
+    color: amberCellar.colors.onSurface,
+  },
+  totalValue: {
+    fontFamily: amberCellar.fonts.mono,
+    fontWeight: "700",
+    fontSize: 20,
+    lineHeight: 28,
+    color: amberCellar.colors.secondary,
+    ...tabularNums,
+  },
+  policyRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  bullet: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: amberCellar.colors.secondary,
+    marginTop: 9,
+  },
+  policyText: {
+    flex: 1,
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 13,
+    lineHeight: 20,
+    color: amberCellar.colors.onSurfaceVariant,
+  },
+  refundBox: {
+    padding: 14,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
+    gap: 8,
+  },
+  refundTitle: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 13,
+    lineHeight: 19,
+    color: amberCellar.colors.secondary,
+  },
+  errorBox: {
+    padding: 12,
+    borderRadius: amberCellar.radii.md,
+    backgroundColor: "#ffb4ab1a",
+    borderWidth: 1,
+    borderColor: "#ffb4ab44",
+  },
+  errorText: {
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 13,
+    lineHeight: 20,
+    color: amberCellar.colors.error,
+  },
+});

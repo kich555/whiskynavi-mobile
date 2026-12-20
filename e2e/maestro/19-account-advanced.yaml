@@ -1,0 +1,207 @@
+appId: ${APP_ID}
+name: Account advanced mutations (order cancel, receipt, ticket use, email/password change, business form)
+---
+- runScript: helpers/reset.js
+- runScript: helpers/seed-account.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: WHISKYNAVI
+    timeout: 15000
+- runFlow: helpers/login.yaml
+
+# 1. Order cancellation request on PAYMENT_COMPLETED order
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://my-page/order/1
+- extendedWaitUntil:
+    visible: ".*E2E-ORDER-1.*"
+    timeout: 15000
+- scrollUntilVisible:
+    element: 주문 취소 요청
+    direction: DOWN
+- tapOn: ".*취소 사유를 입력해 주세요.*"
+- inputText: E2E cancel request test
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: 결제 정보
+      - scrollUntilVisible:
+          element: 주문 취소 요청
+          direction: DOWN
+          centerElement: true
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: 주문 취소 요청
+    direction: DOWN
+- tapOn: 주문 취소 요청
+- extendedWaitUntil:
+    visible: 확인
+    timeout: 10000
+- tapOn: 확인
+- scrollUntilVisible:
+    element: ".*취소.*"
+    direction: UP
+
+# 2. Ticket entitlement usage & pickup receipt completion
+- runScript: helpers/seed-account-fulfillment.js
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://my-page/ticket-orders/2
+- extendedWaitUntil:
+    visible: ".*E2E-TICKET-2.*"
+    timeout: 15000
+- scrollUntilVisible:
+    element: 이용권 사용 완료
+    direction: DOWN
+- tapOn: 이용권 사용 완료
+- extendedWaitUntil:
+    visible: 확인
+    timeout: 10000
+- tapOn: 확인
+- extendedWaitUntil:
+    visible: 사용 완료
+    timeout: 15000
+
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://my-page/order/1
+- extendedWaitUntil:
+    visible: ".*E2E-ORDER-1.*"
+    timeout: 15000
+- swipe:
+    direction: DOWN
+- scrollUntilVisible:
+    element: 내 주문 목록
+    direction: DOWN
+- tapOn: 수령 완료
+- extendedWaitUntil:
+    visible: 확인
+    timeout: 10000
+- tapOn: 확인
+- scrollUntilVisible:
+    element: 수령완료
+    direction: UP
+
+# 3. Email change + verification + password change
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://my-page/profile
+- extendedWaitUntil:
+    visible: 닉네임
+    timeout: 15000
+- scrollUntilVisible:
+    element: 이메일 변경 저장
+    direction: DOWN
+- tapOn:
+    text: 변경할 이메일
+    index: 1
+- eraseText: 30
+- inputText: rn-updated@example.test
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: 이메일
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: 이메일 인증코드 발송
+    direction: DOWN
+- tapOn: 이메일 인증코드 발송
+- scrollUntilVisible:
+    element: 인증코드 확인
+    direction: DOWN
+- tapOn: ".*인증코드 입력.*"
+- inputText: "123456"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: 이메일
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: 인증코드 확인
+    direction: DOWN
+- tapOn: 인증코드 확인
+- extendedWaitUntil:
+    visible: 새 이메일 인증됨
+    timeout: 10000
+- scrollUntilVisible:
+    element: 이메일 변경 저장
+    direction: DOWN
+- tapOn: 이메일 변경 저장
+- scrollUntilVisible:
+    element: "변경사항을 저장했습니다."
+    direction: UP
+- assertVisible: rn-updated@example.test
+
+- scrollUntilVisible:
+    element: 수신 동의 저장
+    direction: DOWN
+- tapOn:
+    text: 현재 비밀번호
+    index: 1
+- tapOn:
+    text: 새 비밀번호
+    index: 1
+- inputText: mobile-e2e-456
+- tapOn:
+    text: 새 비밀번호 확인
+    index: 1
+- inputText: mobile-e2e-456
+- tapOn:
+    text: 현재 비밀번호
+    index: 1
+- inputText: mobile-e2e-123
+- runFlow: helpers/hide-keyboard.yaml
+- tapOn:
+    text: 비밀번호 변경
+    below: 새 비밀번호 확인
+- scrollUntilVisible:
+    element: "비밀번호를 변경했습니다."
+    direction: UP
+
+# 4. Business registration form validation (OS DocumentPicker is external boundary)
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://my-page/business
+- extendedWaitUntil:
+    visible: 사업자 정보
+    timeout: 15000
+- tapOn:
+    text: 사업장명
+    index: 1
+- inputText: 위스키내비 테스트 바
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: 연락처
+    direction: DOWN
+- tapOn:
+    text: 사업장 주소
+    index: 1
+- inputText: 서울시 강남구 테헤란로 100
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: 대표자명
+    direction: DOWN
+- tapOn:
+    text: 연락처
+    index: 1
+- inputText: 010-1234-5678
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: 사업자등록증 첨부
+    direction: DOWN
+- assertVisible: ".*사업자등록증.*"
+- scrollUntilVisible:
+    element: 사업자 등록 신청
+    direction: DOWN
+- assertVisible: 사업자 등록 신청
+- takeScreenshot: artifacts/account-advanced
+- runScript: helpers/cleanup.js

@@ -1,0 +1,42 @@
+appId: ${APP_ID}
+name: Sign-up NICE boundary and password reset screen
+onFlowComplete:
+  - runScript: helpers/cleanup.js
+---
+- runScript: helpers/reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: WHISKYNAVI
+    timeout: 20000
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://sign-in
+- extendedWaitUntil:
+    visible: 로그인
+    timeout: 15000
+- scrollUntilVisible:
+    element: 회원가입
+    direction: DOWN
+    centerElement: true
+- tapOn: 회원가입
+- extendedWaitUntil:
+    visible: NICE 본인인증
+    timeout: 15000
+- assertVisible: STEP 01
+- assertVisible: 본인인증 시작
+- tapOn: 본인인증 시작
+- extendedWaitUntil:
+    visible: 테스트에서는 외부 본인인증을 실행하지 않습니다.
+    timeout: 15000
+- takeScreenshot: artifacts/signup-nice-boundary
+
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://find-password
+- extendedWaitUntil:
+    visible: 이메일 인증 및 초기화
+    timeout: 15000
+- takeScreenshot: artifacts/find-password

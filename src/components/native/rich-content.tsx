@@ -1,12 +1,14 @@
 import { parseDocument, DomUtils } from "htmlparser2";
 import { useMemo, type ReactNode } from "react";
-import { Linking, Text, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
+import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import {
   containsRichBlock,
   editorEmptyLines,
   type RichNode,
 } from "@/lib/rich-content";
 import { go, Photo, styles } from "./ui";
+
 const hidden = new Set([
   "script",
   "style",
@@ -16,10 +18,12 @@ const hidden = new Set([
   "form",
   "input",
 ]);
+
 function openLink(href: string) {
   if (/^\/(?!\/)/.test(href)) go(href);
   else if (/^https?:\/\//.test(href)) void Linking.openURL(href);
 }
+
 function inline(node: RichNode, key: number): ReactNode {
   if (node.type === "text") return node.data.replace(/[\t\r\n ]+/g, " ");
   if (!("name" in node) || !("children" in node) || hidden.has(node.name))
@@ -30,7 +34,7 @@ function inline(node: RichNode, key: number): ReactNode {
       <Text
         key={key}
         accessibilityRole="link"
-        style={{ color: "#fcd34d", textDecorationLine: "underline" }}
+        style={richStyles.link}
         onPress={() => openLink(node.attribs.href ?? "")}
       >
         {node.children.map(inline)}
@@ -40,20 +44,18 @@ function inline(node: RichNode, key: number): ReactNode {
     <Text
       key={key}
       style={[
-        ["strong", "b"].includes(node.name)
-          ? { fontFamily: "NaviSansBold", fontWeight: "700" }
-          : null,
-        ["em", "i"].includes(node.name) ? { fontStyle: "italic" } : null,
-        node.name === "u" ? { textDecorationLine: "underline" } : null,
-        ["s", "del"].includes(node.name)
-          ? { textDecorationLine: "line-through" }
-          : null,
+        ["strong", "b"].includes(node.name) ? richStyles.bold : null,
+        ["em", "i"].includes(node.name) ? richStyles.italic : null,
+        node.name === "u" ? richStyles.underline : null,
+        ["s", "del"].includes(node.name) ? richStyles.strike : null,
+        node.name === "code" ? richStyles.inlineCode : null,
       ]}
     >
       {node.children.map(inline)}
     </Text>
   );
 }
+
 function renderNode(node: RichNode, key: number): ReactNode {
   if (node.type === "text")
     return node.data.trim() ? (
@@ -65,11 +67,13 @@ function renderNode(node: RichNode, key: number): ReactNode {
     return null;
   if (node.name === "img")
     return /^https:\/\//.test(node.attribs.src ?? "") ? (
-      <Photo
-        key={key}
-        uri={node.attribs.src}
-        label={node.attribs.alt || "본문 이미지"}
-      />
+      <View key={key} style={richStyles.imageFrame}>
+        <Photo
+          uri={node.attribs.src}
+          label={node.attribs.alt || "본문 이미지"}
+          backgroundColor={amberCellar.colors.surfaceContainer}
+        />
+      </View>
     ) : null;
   const blank = editorEmptyLines(node);
   if (blank != null || node.name === "br")
@@ -85,42 +89,22 @@ function renderNode(node: RichNode, key: number): ReactNode {
     );
   if (node.name === "pre")
     return (
-      <Text
-        key={key}
-        selectable
-        style={[
-          styles.text,
-          {
-            fontFamily: "monospace",
-            padding: 12,
-            backgroundColor: "#00000025",
-          },
-        ]}
-      >
+      <Text key={key} selectable style={richStyles.codeBlock}>
         {DomUtils.textContent(node)}
       </Text>
     );
-  if (node.name === "hr")
-    return (
-      <View
-        key={key}
-        style={{ height: 1, backgroundColor: "#ffffff1a", marginVertical: 12 }}
-      />
-    );
+  if (node.name === "hr") return <View key={key} style={richStyles.hr} />;
   if (node.name === "ul" || node.name === "ol") {
     let index = 0;
     return (
-      <View key={key}>
+      <View key={key} style={richStyles.list}>
         {node.children.map((child, i) =>
           "name" in child && child.name === "li" ? (
-            <View
-              key={i}
-              style={{ flexDirection: "row", gap: 8, paddingLeft: 8 }}
-            >
-              <Text style={styles.text}>
+            <View key={i} style={richStyles.listItem}>
+              <Text style={richStyles.listMarker}>
                 {node.name === "ol" ? `${++index}.` : "•"}
               </Text>
-              <View style={{ flex: 1 }}>{renderNode(child, i)}</View>
+              <View style={richStyles.listBody}>{renderNode(child, i)}</View>
             </View>
           ) : (
             renderNode(child, i)
@@ -138,14 +122,9 @@ function renderNode(node: RichNode, key: number): ReactNode {
         key={key}
         style={
           node.name === "blockquote"
-            ? {
-                borderLeftWidth: 2,
-                borderLeftColor: "#ffffff40",
-                paddingLeft: 12,
-                marginVertical: 8,
-              }
+            ? richStyles.blockquote
             : node.name === "ul" || node.name === "ol"
-              ? { paddingLeft: 16 }
+              ? richStyles.nestedList
               : undefined
         }
       >
@@ -161,11 +140,15 @@ function renderNode(node: RichNode, key: number): ReactNode {
         styles.text,
         /^h[1-6]$/.test(node.name)
           ? {
-              fontFamily: "NaviSansBold",
-              fontSize: node.name === "h1" ? 24 : node.name === "h2" ? 20 : 18,
-              lineHeight: node.name === "h1" ? 32 : 28,
-              marginTop: 12,
-              marginBottom: 8,
+              fontFamily: amberCellar.fonts.bold,
+              color:
+                node.name === "h1" || node.name === "h2"
+                  ? amberCellar.colors.onSurface
+                  : amberCellar.colors.secondary,
+              fontSize: node.name === "h1" ? 22 : node.name === "h2" ? 19 : 17,
+              lineHeight: node.name === "h1" ? 30 : 26,
+              marginTop: 14,
+              marginBottom: 6,
             }
           : null,
       ]}
@@ -174,6 +157,7 @@ function renderNode(node: RichNode, key: number): ReactNode {
     </Text>
   );
 }
+
 export function RichContent({ html }: { html?: string }) {
   const nodes = useMemo(
     () => parseDocument(html ?? "", { decodeEntities: true }).children,
@@ -181,3 +165,82 @@ export function RichContent({ html }: { html?: string }) {
   );
   return <View testID="rich-content">{nodes.map(renderNode)}</View>;
 }
+
+const richStyles = StyleSheet.create({
+  link: {
+    color: amberCellar.colors.primary,
+    textDecorationLine: "underline",
+  },
+  bold: {
+    fontFamily: amberCellar.fonts.bold,
+    fontWeight: "700",
+    color: amberCellar.colors.onSurface,
+  },
+  italic: { fontStyle: "italic" },
+  underline: { textDecorationLine: "underline" },
+  strike: { textDecorationLine: "line-through" },
+  inlineCode: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 13,
+    color: amberCellar.colors.secondary,
+    backgroundColor: amberCellar.colors.surfaceContainer,
+  },
+  imageFrame: {
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    overflow: "hidden",
+    marginVertical: 8,
+    borderWidth: 1,
+    borderColor: "#53443840",
+  },
+  codeBlock: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 13,
+    lineHeight: 20,
+    color: amberCellar.colors.secondary,
+    padding: 14,
+    marginVertical: 8,
+    backgroundColor: amberCellar.colors.surfaceLowest,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
+    overflow: "hidden",
+  },
+  hr: {
+    height: 1,
+    backgroundColor: amberCellar.colors.hairline,
+    marginVertical: 14,
+  },
+  list: {
+    marginVertical: 4,
+    gap: 4,
+  },
+  nestedList: {
+    paddingLeft: 16,
+  },
+  listItem: {
+    flexDirection: "row",
+    gap: 8,
+    paddingLeft: 6,
+  },
+  listMarker: {
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 13,
+    lineHeight: 22,
+    color: amberCellar.colors.primaryContainer,
+    ...tabularNums,
+  },
+  listBody: { flex: 1 },
+  blockquote: {
+    borderLeftWidth: 3,
+    borderLeftColor: amberCellar.colors.primaryContainer,
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderTopRightRadius: amberCellar.radii.md,
+    borderBottomRightRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginVertical: 8,
+  },
+});

@@ -1,9 +1,16 @@
 import { spawnSync } from "node:child_process";
+import { homedir } from "node:os";
+import { delimiter, join } from "node:path";
 const platform = process.argv[2] ?? "android";
 if (!["android", "ios"].includes(platform))
   throw new Error("Choose android or ios.");
+const maestroBin = join(homedir(), ".maestro", "bin");
+const env = {
+  ...process.env,
+  PATH: [maestroBin, process.env.PATH ?? ""].filter(Boolean).join(delimiter),
+};
 const available = (command, args) => {
-  const result = spawnSync(command, args, { stdio: "pipe" });
+  const result = spawnSync(command, args, { stdio: "pipe", env });
   return !result.error && result.status === 0;
 };
 const booted = () => {

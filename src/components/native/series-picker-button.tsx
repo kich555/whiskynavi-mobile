@@ -13,6 +13,8 @@ import {
   isLiquidGlassAvailable,
 } from "expo-glass-effect";
 import { ChevronDown } from "lucide-react-native";
+import { amberCellar } from "@/constants/amber-cellar";
+import { DisclosureIndicator } from "./disclosure";
 import { colors } from "./ui";
 
 /** A compact series selector; native glass stays confined to this control. */
@@ -61,11 +63,11 @@ export function SeriesPickerButton({
           backgroundColor: glass
             ? "transparent"
             : pressed
-              ? "#111719cc"
+              ? amberCellar.colors.surfaceHigh
               : Platform.OS === "ios"
-                ? "#111719"
-                : "#11171999",
-          borderColor: focused ? "#bdd2df" : "#ffffff24",
+                ? amberCellar.colors.surfaceContainer
+                : "#201f1fe6",
+          borderColor: focused ? amberCellar.colors.primary : "#53443899",
         },
       ]}
     >
@@ -74,20 +76,20 @@ export function SeriesPickerButton({
           pointerEvents="none"
           glassEffectStyle="clear"
           colorScheme="dark"
-          tintColor="#090d1040"
+          tintColor="#1c1b1b55"
           isInteractive
           style={[StyleSheet.absoluteFill, s.glass]}
         />
       ) : null}
       <View pointerEvents="none" style={s.content}>
         <View style={s.copy}>
-          <Text style={s.name}>{name}</Text>
+          <Text numberOfLines={1} style={s.name}>
+            {name}
+          </Text>
         </View>
-        <ChevronDown
-          size={16}
-          color={colors.text}
-          style={{ transform: [{ rotate: expanded ? "180deg" : "0deg" }] }}
-        />
+        <DisclosureIndicator expanded={expanded}>
+          <ChevronDown size={16} color={amberCellar.colors.primaryContainer} />
+        </DisclosureIndicator>
       </View>
     </Pressable>
   );
@@ -96,25 +98,26 @@ const s = StyleSheet.create({
   button: {
     alignSelf: "center",
     maxWidth: "100%",
-    minHeight: 44,
-    borderRadius: 22,
+    minHeight: 40,
+    borderRadius: amberCellar.radii.pill,
+    borderCurve: "continuous",
     borderWidth: 1,
     overflow: "hidden",
-    marginTop: 8,
+    marginTop: 14,
   },
-  glass: { borderRadius: 22 },
+  glass: { borderRadius: amberCellar.radii.pill },
   content: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 8,
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 8,
   },
   copy: { flexShrink: 1 },
   name: {
     color: colors.text,
-    fontFamily: "NaviSansBold",
-    fontSize: 14,
-    lineHeight: 22,
+    fontFamily: "NaviSansMedium",
+    fontSize: 13,
+    lineHeight: 18,
   },
 });

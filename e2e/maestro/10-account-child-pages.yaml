@@ -11,7 +11,10 @@ onFlowComplete:
     visible: WHISKYNAVI
     timeout: 20000
 - runFlow: helpers/login.yaml
-- openLink: whiskynavi-e2e://my-page
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://my-page
 - extendedWaitUntil:
     visible: 모바일테스터님
     timeout: 15000
@@ -20,9 +23,8 @@ onFlowComplete:
     direction: DOWN
 - tapOn: "주문 내역"
 - extendedWaitUntil:
-    visible: "주문 내역"
+    visible: ".*위스키 테이스팅 글라스.*"
     timeout: 15000
-- assertVisible: "위스키 테이스팅 글라스"
 - takeScreenshot: artifacts/account-orders
 - runFlow: helpers/native-back.yaml
 - scrollUntilVisible:
@@ -34,9 +36,8 @@ onFlowComplete:
     direction: DOWN
 - tapOn: "예약 내역"
 - extendedWaitUntil:
-    visible: "내 예약 신청"
+    visible: ".*예약 확정.*"
     timeout: 15000
-- assertVisible: "예약 확정"
 - runFlow: helpers/native-back.yaml
 - scrollUntilVisible:
     element: 모바일테스터님
@@ -47,9 +48,8 @@ onFlowComplete:
     direction: DOWN
 - tapOn: "내 이용권 주문"
 - extendedWaitUntil:
-    visible: "내 이용권 주문"
+    visible: ".*위스키 테이스팅 이용권.*"
     timeout: 15000
-- assertVisible: "위스키 테이스팅 이용권"
 - runFlow: helpers/native-back.yaml
 - scrollUntilVisible:
     element: 모바일테스터님
@@ -87,9 +87,8 @@ onFlowComplete:
     direction: DOWN
 - tapOn: "사업자 등록.*"
 - extendedWaitUntil:
-    visible: "사업자 등록 신청"
+    visible: "사업자 정보"
     timeout: 15000
-- assertVisible: "사업자 정보"
 - runFlow: helpers/native-back.yaml
 - scrollUntilVisible:
     element: 모바일테스터님
@@ -98,11 +97,11 @@ onFlowComplete:
 - scrollUntilVisible:
     element: "자주 묻는 질문"
     direction: DOWN
+    centerElement: true
 - tapOn: "자주 묻는 질문"
 - extendedWaitUntil:
-    visible: "고객 지원"
+    visible: ".*배송은 얼마나 걸리나요.*"
     timeout: 15000
-- assertVisible: "배송은 얼마나 걸리나요?"
 - runFlow: helpers/native-back.yaml
 - scrollUntilVisible:
     element: 모바일테스터님
@@ -111,11 +110,11 @@ onFlowComplete:
 - scrollUntilVisible:
     element: "1:1 문의"
     direction: DOWN
+    centerElement: true
 - tapOn: "1:1 문의"
 - extendedWaitUntil:
-    visible: "1:1 문의"
+    visible: "문의 작성"
     timeout: 15000
-- assertVisible: "문의 작성"
 - runFlow: helpers/native-back.yaml
 - scrollUntilVisible:
     element: 모바일테스터님

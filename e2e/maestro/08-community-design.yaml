@@ -10,7 +10,10 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: WHISKYNAVI
     timeout: 20000
-- openLink: whiskynavi-e2e://board/community
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://board/community
 - extendedWaitUntil:
     visible:
       id: board-row-1
@@ -18,6 +21,7 @@ onFlowComplete:
 - takeScreenshot: artifacts/community-list
 - tapOn:
     id: board-row-1
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible:
       id: post-original

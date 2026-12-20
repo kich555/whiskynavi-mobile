@@ -1,49 +1,24 @@
-import { useEffect, useState } from "react";
-import {
-  AccessibilityInfo,
-  Platform,
-  Pressable,
-  StyleSheet,
-} from "react-native";
+import { useState } from "react";
+import { Platform, Pressable, StyleSheet, Text } from "react-native";
 import { Link, type Href } from "expo-router";
-import {
-  GlassView,
-  isGlassEffectAPIAvailable,
-  isLiquidGlassAvailable,
-} from "expo-glass-effect";
+import { LinearGradient } from "expo-linear-gradient";
 import { Pencil } from "lucide-react-native";
-import { colors } from "@/components/native/ui";
+import { amberCellar } from "@/constants/amber-cellar";
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 
-export function ComposeButton({ href }: { href: Href }) {
-  const [reduceTransparency, setReduceTransparency] = useState(true);
+export function ComposeButton({
+  href,
+  testID,
+}: {
+  href: Href;
+  testID?: string;
+}) {
   const [pressed, setPressed] = useState(false);
   const [focused, setFocused] = useState(false);
-  useEffect(() => {
-    if (Platform.OS !== "ios") return;
-    let active = true;
-    void AccessibilityInfo.isReduceTransparencyEnabled()
-      .then((value) => {
-        if (active) setReduceTransparency(value);
-      })
-      .catch(() => {});
-    const listener = AccessibilityInfo.addEventListener(
-      "reduceTransparencyChanged",
-      setReduceTransparency,
-    );
-    return () => {
-      active = false;
-      listener.remove();
-    };
-  }, []);
-  const glass =
-    Platform.OS === "ios" &&
-    !reduceTransparency &&
-    isGlassEffectAPIAvailable() &&
-    isLiquidGlassAvailable();
   return (
     <Link href={href} asChild>
       <Pressable
+        testID={testID}
         accessibilityRole="link"
         accessibilityLabel="글쓰기"
         onPressIn={() => setPressed(true)}
@@ -52,36 +27,36 @@ export function ComposeButton({ href }: { href: Href }) {
         onBlur={() => setFocused(false)}
         style={{
           ...s.button,
-          backgroundColor: glass ? "transparent" : "#d3e8f5",
-          // Glass needs full alpha, including its parents, to sample the feed.
-          opacity: !glass && pressed ? 0.72 : 1,
-          transform: [{ scale: glass && pressed ? 0.94 : 1 }],
+          opacity: pressed ? 0.86 : 1,
+          transform: [{ scale: pressed ? 0.96 : 1 }],
           ...(focused
             ? {
-                outlineColor: "#bdd2df",
+                outlineColor: amberCellar.colors.primary,
                 outlineWidth: 2,
                 outlineStyle: "solid" as const,
               }
             : {}),
         }}
       >
-        {glass ? (
-          <GlassView
-            {...decorativeIconAccessibility(Platform.OS)}
-            pointerEvents="none"
-            glassEffectStyle="regular"
-            colorScheme="dark"
-            tintColor="#4f718c66"
-            isInteractive
-            style={[StyleSheet.absoluteFill, s.glass]}
-          />
-        ) : null}
+        <LinearGradient
+          pointerEvents="none"
+          colors={["#ffffff2e", "#ffffff00"]}
+          style={StyleSheet.absoluteFill}
+        />
         <Pencil
           {...decorativeIconAccessibility(Platform.OS)}
-          size={23}
-          color={glass ? colors.text : colors.background}
+          size={16}
+          strokeWidth={2.2}
+          color={amberCellar.colors.onPrimaryContainer}
           pointerEvents="none"
         />
+        <Text
+          {...decorativeIconAccessibility(Platform.OS)}
+          style={s.label}
+          pointerEvents="none"
+        >
+          글쓰기
+        </Text>
       </Pressable>
     </Link>
   );
@@ -90,13 +65,26 @@ export function ComposeButton({ href }: { href: Href }) {
 const s = StyleSheet.create({
   button: {
     position: "absolute",
-    bottom: 24,
+    bottom: 20,
     right: 16,
-    width: 52,
-    height: 52,
-    borderRadius: 16,
+    height: 46,
+    paddingHorizontal: 16,
+    borderRadius: amberCellar.radii.pill,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.primaryContainer,
+    borderWidth: 1,
+    borderColor: "#ffb87740",
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 6,
+    overflow: "hidden",
+    boxShadow: "0 10px 24px rgba(0, 0, 0, 0.48)",
   },
-  glass: { borderRadius: 16 },
+  label: {
+    fontFamily: amberCellar.fonts.bold,
+    fontSize: 13,
+    lineHeight: 18,
+    color: amberCellar.colors.onPrimaryContainer,
+  },
 });

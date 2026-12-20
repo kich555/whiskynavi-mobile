@@ -43,6 +43,7 @@ export function AnimatedDisclosure({
   const measuredOnce = useRef(false);
   const naturalHeight = useSharedValue(0);
   const height = useSharedValue(0);
+  const opacity = useSharedValue(expanded ? 1 : 0);
   const finishClose = useCallback(() => {
     if (!latest.current) setMounted(false);
   }, []);
@@ -51,14 +52,16 @@ export function AnimatedDisclosure({
     latest.current = expanded;
     if (expanded) {
       height.set(withTiming(naturalHeight.get(), timing(true)));
+      opacity.set(withTiming(1, timing(true)));
     } else {
+      opacity.set(withTiming(0, timing(false)));
       height.set(
         withTiming(0, timing(false), (finished) => {
           if (finished) scheduleOnRN(finishClose);
         }),
       );
     }
-  }, [expanded, finishClose, height, naturalHeight]);
+  }, [expanded, finishClose, height, naturalHeight, opacity]);
 
   const measureContent = useCallback(
     (event: LayoutChangeEvent) => {
@@ -73,11 +76,15 @@ export function AnimatedDisclosure({
         height.set(
           first && initial.current ? next : withTiming(next, timing(true)),
         );
+        opacity.set(first && initial.current ? 1 : withTiming(1, timing(true)));
       }
     },
-    [height, naturalHeight],
+    [height, naturalHeight, opacity],
   );
-  const animatedStyle = useAnimatedStyle(() => ({ height: height.get() }));
+  const animatedStyle = useAnimatedStyle(() => ({
+    height: height.get(),
+    opacity: opacity.get(),
+  }));
 
   if (!expanded && !mounted) return null;
   return (

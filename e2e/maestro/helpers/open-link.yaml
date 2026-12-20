@@ -1,0 +1,6 @@
+appId: ${APP_ID}
+---
+- openLink: ${LINK}
+- tapOn:
+    text: ^(열기|Open)$
+    optional: true

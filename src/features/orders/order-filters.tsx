@@ -1,7 +1,21 @@
 import { useRef, useState, type ComponentRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Check, ChevronDown } from "lucide-react-native";
-import { colors, Label, Sheet } from "@/components/native/ui";
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { ChevronDown } from "lucide-react-native";
+import { amberCellar } from "@/constants/amber-cellar";
+import { DisclosureIndicator } from "@/components/native/disclosure";
+import {
+  SlidingPillContainer,
+  useSlidingSegments,
+} from "@/components/native/segmented-pill";
+import { FilterChip, Sheet, SheetOptionRow } from "@/components/native/ui";
+import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 
 const orderTypes = [
   ["bottle", "보틀내역"],
@@ -9,8 +23,8 @@ const orderTypes = [
   ["ticket", "이용권 내역"],
 ] as const;
 const statuses = [
-  [undefined, "전체 상태"],
-  ["WAITING", "주문·결제 대기"],
+  [undefined, "전체"],
+  ["WAITING", "결제 대기"],
   ["PREPARING", "준비 중"],
   ["IN_PROGRESS", "배송·수령 중"],
   ["COMPLETED", "완료"],
@@ -21,6 +35,12 @@ const historyModes = [
   ["exclude", "과거 주문 제외"],
   ["only", "과거 주문만"],
 ] as const;
+
+const compactHistoryLabels: Record<OrderHistoryMode, string> = {
+  all: "과거 포함",
+  exclude: "과거 제외",
+  only: "과거 주문만",
+};
 
 export type OrderType = (typeof orderTypes)[number][0];
 export type OrderStatusGroup = (typeof statuses)[number][0];
@@ -43,66 +63,88 @@ export function OrderFilters({
   onStatusChange: (value: OrderStatusGroup) => void;
   onManualChange: (value: OrderHistoryMode) => void;
 }) {
-  const [open, setOpen] = useState<"status" | "manual">();
-  const statusRef = useRef<ComponentRef<typeof View>>(null);
+  const [open, setOpen] = useState<"manual">();
   const manualRef = useRef<ComponentRef<typeof View>>(null);
+  const typeSeg = useSlidingSegments(orderType);
+  const statusSeg = useSlidingSegments(statusGroup ?? "all");
   const isTicket = ticketOnly || orderType === "ticket";
-  const statusLabel = statuses.find(([value]) => value === statusGroup)![1];
   const historyLabel = historyModes.find(([value]) => value === manual)![1];
+  const compactHistoryLabel = statusGroup
+    ? "과거 제외"
+    : compactHistoryLabels[manual];
+  const manualActive = !statusGroup && manual !== "all";
+
   return (
     <View testID="order-filters" style={filters.container}>
       {!ticketOnly ? (
-        <View accessibilityRole="tablist" accessibilityLabel="주문 종류">
+        <View style={filters.segmentedTrack}>
+          <SlidingPillContainer
+            accessibilityRole="tablist"
+            accessibilityLabel="주문 종류"
+            activeRect={typeSeg.activeRect}
+            thumbRadius={amberCellar.radii.sm}
+            testID="order-type-sliding-thumb"
+            style={{ flex: 1, gap: 4 }}
+          >
+            {orderTypes.map(([value, label]) => {
+              const selected = orderType === value;
+              return (
+                <Pressable
+                  key={value}
+                  onLayout={typeSeg.onSegmentLayout(value)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  aria-selected={selected}
+                  onPress={() => onTypeChange(value)}
+                  style={({ pressed }) => [
+                    filters.segmentedTab,
+                    selected && !typeSeg.hasThumb && filters.segmentedTabActive,
+                    pressed && filters.pressed,
+                  ]}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      filters.segmentedTabText,
+                      selected && filters.segmentedTabTextActive,
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </SlidingPillContainer>
+        </View>
+      ) : null}
+
+      {!isTicket ? (
+        <View style={filters.filterStrip}>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={filters.tabs}
+            style={filters.statusScroll}
+            contentContainerStyle={filters.statusChips}
           >
-            {orderTypes.map(([value, label]) => (
-              <Pressable
-                key={value}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: orderType === value }}
-                aria-selected={orderType === value}
-                onPress={() => onTypeChange(value)}
-                style={({ pressed }) => [
-                  filters.tab,
-                  pressed && filters.pressed,
-                ]}
-              >
-                <Text
-                  style={[
-                    filters.tabText,
-                    orderType === value && filters.selected,
-                  ]}
-                >
-                  {label}
-                </Text>
-                {orderType === value ? (
-                  <View style={filters.indicator} />
-                ) : null}
-              </Pressable>
-            ))}
+            <SlidingPillContainer
+              activeRect={statusSeg.activeRect}
+              testID="order-status-sliding-thumb"
+              style={{ gap: 6 }}
+            >
+              {statuses.map(([value, label]) => (
+                <FilterChip
+                  key={value ?? "all"}
+                  compact
+                  label={label}
+                  selected={statusGroup === value}
+                  hasSlidingThumb={statusSeg.hasThumb}
+                  onLayout={statusSeg.onSegmentLayout(value ?? "all")}
+                  onPress={() => onStatusChange(value)}
+                />
+              ))}
+            </SlidingPillContainer>
           </ScrollView>
-        </View>
-      ) : null}
-      {!isTicket ? (
-        <View style={filters.toolbar}>
-          <Pressable
-            ref={statusRef}
-            accessibilityRole="button"
-            accessibilityLabel={`주문 상태: ${statusLabel}`}
-            accessibilityState={{ expanded: open === "status" }}
-            onPress={() => setOpen("status")}
-            style={({ pressed }) => [
-              filters.selector,
-              pressed && filters.pressed,
-            ]}
-          >
-            <Text style={filters.value}>{statusLabel}</Text>
-            <ChevronDown size={16} color={colors.muted} />
-          </Pressable>
-          <View style={filters.divider} />
+
           <Pressable
             ref={manualRef}
             accessibilityRole="button"
@@ -119,143 +161,204 @@ export function OrderFilters({
             disabled={Boolean(statusGroup)}
             onPress={() => setOpen("manual")}
             style={({ pressed }) => [
-              filters.selector,
+              filters.historyPill,
+              manualActive && filters.historyPillActive,
+              statusGroup && filters.historyPillDisabled,
               pressed && filters.pressed,
             ]}
           >
-            <Text style={[filters.value, statusGroup && filters.disabled]}>
-              {statusGroup ? "과거 주문 제외" : historyLabel}
+            <Text
+              numberOfLines={1}
+              style={[
+                filters.historyText,
+                manualActive && filters.historyTextActive,
+                statusGroup && filters.disabled,
+              ]}
+            >
+              {compactHistoryLabel}
             </Text>
-            <ChevronDown size={16} color={colors.muted} />
+            <DisclosureIndicator expanded={open === "manual"}>
+              <ChevronDown
+                size={14}
+                color={
+                  manualActive
+                    ? amberCellar.colors.primary
+                    : amberCellar.colors.outline
+                }
+                {...decorativeIconAccessibility(Platform.OS)}
+              />
+            </DisclosureIndicator>
           </Pressable>
         </View>
       ) : null}
-      <Sheet
-        visible={open === "status"}
-        title="주문 상태"
-        returnFocusRef={statusRef}
-        onDismiss={() => setOpen(undefined)}
-      >
-        {statuses.map(([value, label]) => (
-          <Pressable
-            key={value ?? "all"}
-            accessibilityRole="radio"
-            accessibilityLabel={label}
-            accessibilityState={{ checked: statusGroup === value }}
-            aria-checked={statusGroup === value}
-            onPress={() => {
-              onStatusChange(value);
-              setOpen(undefined);
-            }}
-            style={({ pressed }) => [
-              filters.option,
-              pressed && filters.pressed,
-            ]}
-          >
-            <Text style={filters.optionText}>{label}</Text>
-            {statusGroup === value ? (
-              <Check size={20} color={colors.text} />
-            ) : null}
-          </Pressable>
-        ))}
-        <Label muted>
-          진행 상태를 선택하면 과거에 별도로 등록된 주문은 제외됩니다.
-        </Label>
-      </Sheet>
+
       <Sheet
         visible={open === "manual"}
+        eyebrow="ORDER HISTORY"
         title="과거 주문"
         returnFocusRef={manualRef}
         onDismiss={() => setOpen(undefined)}
       >
-        {historyModes.map(([value, label]) => (
-          <Pressable
-            key={value}
-            accessibilityRole="radio"
-            accessibilityLabel={label}
-            accessibilityState={{ checked: manual === value }}
-            aria-checked={manual === value}
-            onPress={() => {
-              onManualChange(value);
-              setOpen(undefined);
-            }}
-            style={({ pressed }) => [
-              filters.option,
-              pressed && filters.pressed,
-            ]}
-          >
-            <Text style={filters.optionText}>{label}</Text>
-            {manual === value ? <Check size={20} color={colors.text} /> : null}
-          </Pressable>
-        ))}
+        <View>
+          {historyModes.map(([value, label], idx, arr) => (
+            <SheetOptionRow
+              key={value}
+              title={label}
+              selected={manual === value}
+              showDivider={idx < arr.length - 1}
+              onPress={() => {
+                onManualChange(value);
+                setOpen(undefined);
+              }}
+            />
+          ))}
+        </View>
+        <View style={filters.sheetNote}>
+          <Text style={filters.sheetNoteText}>
+            진행 상태를 선택하면 과거에 별도로 등록된 주문은 자동으로
+            제외됩니다.
+          </Text>
+        </View>
       </Sheet>
     </View>
   );
 }
 
 const filters = StyleSheet.create({
-  container: { gap: 0 },
-  tabs: { flexGrow: 1, borderBottomWidth: 1, borderBottomColor: colors.line },
-  tab: {
-    flexGrow: 1,
-    minWidth: 48,
-    minHeight: 48,
-    paddingHorizontal: 12,
+  container: {
+    gap: 10,
+  },
+  segmentedTrack: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: "#53443840",
+    padding: 4,
+    gap: 4,
+  },
+  segmentedTab: {
+    flex: 1,
+    minHeight: 38,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    borderRadius: amberCellar.radii.sm,
+    borderCurve: "continuous",
     justifyContent: "center",
     alignItems: "center",
   },
-  tabText: {
-    fontFamily: "NaviSansMedium",
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.muted,
+  segmentedTabActive: {
+    backgroundColor: amberCellar.colors.primaryContainer,
   },
-  selected: { fontFamily: "NaviSansBold", color: colors.text },
-  indicator: {
-    position: "absolute",
-    bottom: 0,
-    left: 8,
-    right: 8,
-    height: 2,
-    backgroundColor: colors.text,
-    borderRadius: 1,
+  segmentedTabText: {
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 13,
+    lineHeight: 18,
+    color: amberCellar.colors.onSurfaceVariant,
   },
-  toolbar: { flexDirection: "row", alignItems: "center" },
-  selector: {
+  segmentedTabTextActive: {
+    fontFamily: amberCellar.fonts.bold,
+    color: amberCellar.colors.onPrimaryContainer,
+  },
+  filterStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  statusScroll: {
     flex: 1,
     minWidth: 0,
-    minHeight: 48,
-    paddingVertical: 8,
-    paddingHorizontal: 8,
+  },
+  statusChips: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 2,
+  },
+  historyPill: {
+    flexShrink: 0,
+    minHeight: 36,
+    paddingVertical: 7,
+    paddingLeft: 11,
+    paddingRight: 9,
+    borderRadius: amberCellar.radii.pill,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: amberCellar.colors.hairline,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 4,
   },
-  value: {
-    flexShrink: 1,
-    fontFamily: "NaviSansMedium",
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.text,
+  historyPillActive: {
+    backgroundColor: "#d98a3c20",
+    borderColor: "#d98a3c70",
   },
-  disabled: { color: colors.muted },
-  divider: { width: 1, height: 16, backgroundColor: colors.line },
+  historyPillDisabled: {
+    opacity: 0.5,
+  },
+  historyText: {
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 12,
+    lineHeight: 16,
+    color: amberCellar.colors.onSurfaceVariant,
+  },
+  historyTextActive: {
+    fontFamily: amberCellar.fonts.bold,
+    color: amberCellar.colors.primary,
+  },
+  disabled: {
+    color: amberCellar.colors.outline,
+  },
+  sheetList: {
+    gap: 6,
+  },
   option: {
     minHeight: 48,
     paddingVertical: 12,
-    paddingHorizontal: 8,
+    paddingHorizontal: 14,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    borderColor: "transparent",
+    backgroundColor: amberCellar.colors.surfaceContainer,
     flexDirection: "row",
     gap: 12,
     alignItems: "center",
     justifyContent: "space-between",
   },
+  optionActive: {
+    backgroundColor: "#d98a3c1f",
+    borderColor: "#d98a3c66",
+  },
   optionText: {
     flexShrink: 1,
-    fontFamily: "NaviSansMedium",
-    fontSize: 16,
-    lineHeight: 24,
-    color: colors.text,
+    fontFamily: amberCellar.fonts.medium,
+    fontSize: 15,
+    lineHeight: 22,
+    color: amberCellar.colors.onSurface,
   },
-  pressed: { opacity: 0.65 },
+  optionTextActive: {
+    fontFamily: amberCellar.fonts.bold,
+    color: amberCellar.colors.primary,
+  },
+  sheetNote: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: amberCellar.radii.md,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#53443840",
+  },
+  sheetNoteText: {
+    fontFamily: amberCellar.fonts.body,
+    fontSize: 12,
+    lineHeight: 18,
+    color: amberCellar.colors.outline,
+  },
+  pressed: { opacity: 0.72 },
 });

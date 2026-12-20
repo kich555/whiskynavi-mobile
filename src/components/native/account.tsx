@@ -2,27 +2,70 @@ import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 import type { ReactNode } from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
-import { SurfaceLink, colors } from "./ui";
+import { amberCellar, tabularNums } from "@/constants/amber-cellar";
+import { EditorialEyebrow, SurfaceLink, colors } from "./ui";
+
 export type StatusTone = "neutral" | "positive" | "warning" | "danger";
-const tones = {
-  neutral: { text: "#cbd5e1", fill: "#cbd5e112" },
-  positive: { text: "#bbf7d0", fill: "#4ade8015" },
-  warning: { text: "#fde68a", fill: "#facc1515" },
-  danger: { text: "#fecaca", fill: "#f8717115" },
+
+const tones: Record<
+  StatusTone,
+  { text: string; fill: string; border: string }
+> = {
+  neutral: {
+    text: amberCellar.colors.onSurfaceVariant,
+    fill: amberCellar.colors.surfaceHigh,
+    border: "#53443866",
+  },
+  positive: {
+    text: amberCellar.colors.tertiary,
+    fill: "#62d5f022",
+    border: "#62d5f044",
+  },
+  warning: {
+    text: amberCellar.colors.primary,
+    fill: "#d98a3c28",
+    border: "#d98a3c55",
+  },
+  danger: {
+    text: amberCellar.colors.error,
+    fill: "#ffb4ab22",
+    border: "#ffb4ab44",
+  },
 };
+
 export function StatusPill({
   label,
   tone = "neutral",
+  dot = false,
 }: {
   label: string;
   tone?: StatusTone;
+  dot?: boolean;
 }) {
+  const palette = tones[tone];
   return (
-    <View style={[accountUI.pill, { backgroundColor: tones[tone].fill }]}>
+    <View
+      style={[
+        accountUI.pill,
+        {
+          backgroundColor: palette.fill,
+          borderColor: palette.border,
+        },
+      ]}
+    >
+      {dot ? (
+        <View
+          accessibilityElementsHidden
+          aria-hidden
+          style={[accountUI.pillDot, { backgroundColor: palette.text }]}
+        />
+      ) : null}
       <Text
         style={[
-          accountUI.caption,
-          { color: tones[tone].text, fontFamily: "NaviSansMedium" },
+          accountUI.pillText,
+          {
+            color: palette.text,
+          },
         ]}
       >
         {label}
@@ -30,67 +73,125 @@ export function StatusPill({
     </View>
   );
 }
+
 export function AccountSection({
   title,
   subtitle,
+  eyebrow,
   icon,
+  trailing,
+  elevated = false,
+  accentBorder,
   children,
 }: {
   title: string;
   subtitle?: string;
+  eyebrow?: string;
   icon?: ReactNode;
+  trailing?: ReactNode;
+  elevated?: boolean;
+  accentBorder?: string;
   children: ReactNode;
 }) {
   return (
-    <View style={accountUI.panel}>
-      <View style={{ gap: 4 }}>
-        <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-          {icon ? (
-            <View
-              aria-hidden
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              {icon}
+    <View
+      style={[
+        accountUI.panel,
+        elevated
+          ? { backgroundColor: amberCellar.colors.surfaceContainer }
+          : null,
+        accentBorder ? { borderColor: accentBorder } : null,
+      ]}
+    >
+      <View style={{ gap: 6 }}>
+        {eyebrow ? <EditorialEyebrow>{eyebrow}</EditorialEyebrow> : null}
+        <View
+          style={{
+            flexDirection: "row",
+            gap: 10,
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <View
+            style={{
+              flexDirection: "row",
+              gap: 10,
+              alignItems: "center",
+              flex: 1,
+            }}
+          >
+            {icon ? (
+              <View
+                aria-hidden
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={accountUI.iconBadge}
+              >
+                {icon}
+              </View>
+            ) : null}
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text accessibilityRole="header" style={accountUI.sectionTitle}>
+                {title}
+              </Text>
+              {subtitle ? (
+                <Text style={accountUI.caption}>{subtitle}</Text>
+              ) : null}
             </View>
-          ) : null}
-          <Text accessibilityRole="header" style={accountUI.sectionTitle}>
-            {title}
-          </Text>
+          </View>
+          {trailing}
         </View>
-        {subtitle ? <Text style={accountUI.caption}>{subtitle}</Text> : null}
       </View>
       {children}
     </View>
   );
 }
+
 export function InfoPair({
   label,
   value,
+  mono = false,
 }: {
   label: string;
   value: ReactNode;
+  mono?: boolean;
 }) {
   return (
     <View style={accountUI.info}>
       <Text style={[accountUI.caption, { flex: 1 }]}>{label}</Text>
-      <Text style={[accountUI.body, { flex: 2, textAlign: "right" }]}>
+      <Text
+        style={[
+          accountUI.body,
+          { flex: 2, textAlign: "right" },
+          mono
+            ? {
+                fontFamily: amberCellar.fonts.mono,
+                fontSize: 13,
+                ...tabularNums,
+              }
+            : tabularNums,
+        ]}
+      >
         {value ?? "—"}
       </Text>
     </View>
   );
 }
+
 export function HistoryCard({
   href,
   title,
   eyebrow,
   badge,
+  thumbnail,
   children,
 }: {
   href: string;
   title: string;
   eyebrow?: string;
   badge: ReactNode;
+  thumbnail?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -104,14 +205,20 @@ export function HistoryCard({
           flexWrap: "wrap",
         }}
       >
-        <Text style={accountUI.caption}>{eyebrow}</Text>
+        {eyebrow ? <Text style={accountUI.monoMeta}>{eyebrow}</Text> : <View />}
         {badge}
       </View>
       <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-        <Text style={[accountUI.sectionTitle, { flex: 1 }]}>{title}</Text>
+        {thumbnail}
+        <Text
+          numberOfLines={2}
+          style={[accountUI.sectionTitle, { flex: 1, fontSize: 15.5 }]}
+        >
+          {title}
+        </Text>
         <ChevronRight
           size={18}
-          color={colors.muted}
+          color={amberCellar.colors.outline}
           {...decorativeIconAccessibility(Platform.OS)}
         />
       </View>
@@ -119,49 +226,70 @@ export function HistoryCard({
     </SurfaceLink>
   );
 }
+
 export const accountUI = StyleSheet.create({
   panel: {
-    padding: 16,
+    padding: 18,
     gap: 16,
-    backgroundColor: colors.surface,
+    backgroundColor: amberCellar.colors.surfaceLow,
     borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 18,
+    borderColor: "#53443848",
+    borderRadius: amberCellar.radii.lg,
     borderCurve: "continuous",
   },
   history: {
     padding: 16,
     gap: 12,
-    backgroundColor: colors.surface,
+    backgroundColor: amberCellar.colors.surfaceLow,
     borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 16,
+    borderColor: "#53443848",
+    borderRadius: amberCellar.radii.lg,
     borderCurve: "continuous",
     marginBottom: 12,
   },
+  iconBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    borderCurve: "continuous",
+    backgroundColor: amberCellar.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: "#53443855",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   sectionTitle: {
-    color: colors.text,
+    color: amberCellar.colors.onSurface,
     fontFamily: "NaviSansBold",
     fontSize: 16,
     lineHeight: 24,
   },
   body: {
-    color: colors.text,
+    color: amberCellar.colors.onSurface,
     fontFamily: "NaviSansMedium",
     fontSize: 14,
     lineHeight: 22,
   },
   caption: {
-    color: colors.muted,
+    color: amberCellar.colors.outline,
     fontFamily: "NaviSans",
     fontSize: 12,
     lineHeight: 18,
   },
+  monoMeta: {
+    color: amberCellar.colors.outline,
+    fontFamily: amberCellar.fonts.mono,
+    fontSize: 11.5,
+    lineHeight: 16,
+    ...tabularNums,
+  },
   price: {
-    color: colors.text,
-    fontFamily: "NaviSansBold",
-    fontSize: 20,
-    lineHeight: 28,
+    color: amberCellar.colors.onSurface,
+    fontFamily: amberCellar.fonts.mono,
+    fontWeight: "700",
+    fontSize: 18,
+    lineHeight: 26,
+    ...tabularNums,
   },
   info: {
     flexDirection: "row",
@@ -169,12 +297,32 @@ export const accountUI = StyleSheet.create({
     justifyContent: "space-between",
     gap: 16,
   },
-  divider: { height: 1, backgroundColor: colors.line },
+  divider: { height: 1, backgroundColor: "#53443840" },
   pill: {
     alignSelf: "flex-start",
-    paddingHorizontal: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 6,
-    borderCurve: "continuous",
+    borderRadius: amberCellar.radii.pill,
+    borderWidth: 1,
+  },
+  pillDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  pillText: {
+    fontFamily: "NaviSansBold",
+    fontSize: 11,
+    lineHeight: 15,
+    ...tabularNums,
+  },
+  mutedLink: {
+    color: colors.muted,
+    fontFamily: "NaviSansMedium",
+    fontSize: 13,
+    lineHeight: 20,
   },
 });

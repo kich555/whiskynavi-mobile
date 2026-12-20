@@ -2,7 +2,7 @@ import type { BottleResponse } from "@/apis/generated/api";
 import { brandCardPosition } from "@/lib/brand-carousel";
 import { Link } from "expo-router";
 import { Image } from "expo-image";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -17,11 +17,15 @@ import {
 } from "react-native-gesture-handler";
 import Animated, {
   Easing,
+  interpolateColor,
   ReduceMotion,
   useAnimatedStyle,
+  useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
+import { amberCellar } from "@/constants/amber-cellar";
 import { ImageLightbox } from "./image-lightbox";
 
 export function BrandProductCarousel({
@@ -52,9 +56,9 @@ function Carousel({
   const [expanded, setExpanded] = useState<string>();
   const viewportWidth = measuredWidth || windowWidth;
   const baseWidth = Math.min(240, viewportWidth * 0.62);
-  const stageWidth = Math.max(1, viewportWidth - 72);
+  const stageWidth = Math.max(1, viewportWidth - 32);
   const extraHeight = Math.max(0, fontScale - 1) * 100;
-  const stageHeight = Math.ceil(baseWidth * 1.25) + 24 + extraHeight;
+  const stageHeight = Math.ceil(baseWidth * 1.25) + 20 + extraHeight;
   const choose = useCallback(
     (next: number) => {
       setIndex(((next % bottles.length) + bottles.length) % bottles.length);
@@ -88,7 +92,7 @@ function Carousel({
       <GestureHandlerRootView
         style={{
           height: stageHeight,
-          marginHorizontal: 36,
+          marginHorizontal: 16,
           overflow: "hidden",
         }}
       >
@@ -143,13 +147,7 @@ function Carousel({
                 justifyContent: "center",
               }}
             >
-              <View
-                style={{
-                  width: index === item ? 24 : 4,
-                  height: 4,
-                  backgroundColor: index === item ? "white" : "#ffffff66",
-                }}
-              />
+              <CarouselDot active={index === item} />
             </Pressable>
           ))}
         </View>
@@ -234,18 +232,8 @@ function CarouselCard({
       }
       contentFit="contain"
       contentPosition="center"
-      style={StyleSheet.absoluteFill}
+      style={s.pictureImage}
     />
-  );
-  const copy = (
-    <>
-      <Text numberOfLines={1} style={s.badge}>
-        {bottle.series}
-      </Text>
-      <Text numberOfLines={2} style={s.name}>
-        {bottle.name}
-      </Text>
-    </>
   );
   return (
     <Animated.View
@@ -259,14 +247,23 @@ function CarouselCard({
       style={[
         s.card,
         {
-          borderColor: center ? "#ffffff4d" : "#ffffff33",
-          backgroundColor: center ? "#2f3740bf" : "#2a31374d",
-          padding: center ? 20 : Math.abs(position.relative) === 1 ? 16 : 12,
-          boxShadow: "0px 8px 32px #00000066",
+          borderColor: center ? "#53443866" : "#53443833",
+          backgroundColor: amberCellar.colors.surfaceContainer,
+          padding: center ? 14 : Math.abs(position.relative) === 1 ? 12 : 10,
+          boxShadow: center
+            ? "0px 14px 36px rgba(0, 0, 0, 0.55)"
+            : "0px 6px 20px rgba(0, 0, 0, 0.35)",
         },
         animatedStyle,
       ]}
     >
+      {bottle.series ? (
+        <View style={s.badgeWrap}>
+          <Text numberOfLines={1} style={s.badge}>
+            {bottle.series}
+          </Text>
+        </View>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${bottle.name ?? "제품"} 이미지 확대`}
@@ -285,9 +282,11 @@ function CarouselCard({
           accessible={center}
           aria-hidden={!center}
           disabled={!center}
-          style={{ minHeight: 44 }}
+          style={s.titleLink}
         >
-          {copy}
+          <Text numberOfLines={2} style={s.name}>
+            {bottle.name}
+          </Text>
         </Pressable>
       </Link>
       <Pressable
@@ -309,26 +308,98 @@ function CarouselCard({
   );
 }
 const s = StyleSheet.create({
-  card: { position: "absolute", borderWidth: 1 },
-  picture: { flex: 1, minHeight: 0, marginBottom: 10 },
-  badge: {
+  card: {
+    position: "absolute",
+    borderWidth: 1,
+    borderRadius: amberCellar.radii.lg,
+    borderCurve: "continuous",
+    overflow: "hidden",
+    justifyContent: "space-between",
+  },
+  badgeWrap: {
     alignSelf: "flex-start",
     maxWidth: "100%",
-    fontFamily: "NaviSansBold",
-    fontSize: 12,
-    lineHeight: 16,
-    color: "#ffffffe6",
-    borderWidth: 1,
-    borderColor: "#ffffff33",
-    backgroundColor: "#ffffff26",
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    marginBottom: 8,
+    paddingVertical: 3,
+    borderRadius: amberCellar.radii.pill,
+    backgroundColor: "#e0c29124",
+    borderWidth: 1,
+    borderColor: "#e0c2914d",
+  },
+  badge: {
+    fontFamily: "NaviSansMedium",
+    fontSize: 10.5,
+    lineHeight: 14,
+    color: amberCellar.colors.secondary,
+  },
+  picture: {
+    flex: 1,
+    minHeight: 0,
+    marginVertical: 10,
+    padding: 8,
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderRadius: 12,
+    borderCurve: "continuous",
+    overflow: "hidden",
+  },
+  pictureImage: {
+    width: "100%",
+    height: "100%",
+  },
+  titleLink: {
+    minHeight: 38,
+    justifyContent: "center",
+    alignItems: "center",
   },
   name: {
-    fontFamily: "NaviSansMedium",
-    fontSize: 14,
-    lineHeight: 20,
-    color: "white",
+    fontFamily: "NaviSansBold",
+    fontSize: 13.5,
+    lineHeight: 18,
+    textAlign: "center",
+    color: amberCellar.colors.onSurface,
   },
 });
+
+function CarouselDot({ active }: { active: boolean }) {
+  const width = useSharedValue(active ? 20 : 6);
+  const progress = useSharedValue(active ? 1 : 0);
+
+  useEffect(() => {
+    width.set(
+      withSpring(active ? 20 : 6, {
+        damping: 22,
+        stiffness: 280,
+        mass: 0.75,
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+    progress.set(
+      withTiming(active ? 1 : 0, {
+        duration: 180,
+        easing: Easing.out(Easing.cubic),
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+  }, [active, progress, width]);
+
+  const dotStyle = useAnimatedStyle(() => ({
+    width: width.get(),
+    backgroundColor: interpolateColor(
+      progress.get(),
+      [0, 1],
+      ["rgba(83, 68, 56, 0.6)", amberCellar.colors.primaryContainer],
+    ),
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        {
+          height: 6,
+          borderRadius: amberCellar.radii.pill,
+        },
+        dotStyle,
+      ]}
+    />
+  );
+}

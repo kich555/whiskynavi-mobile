@@ -9,7 +9,10 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: WHISKYNAVI
     timeout: 20000
-- openLink: whiskynavi-e2e://general-items/1
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://general-items/1
 - extendedWaitUntil:
     visible: 위스키 테이스팅 글라스
     timeout: 15000
@@ -17,7 +20,9 @@ onFlowComplete:
     element: 장바구니 담기
     direction: DOWN
 - tapOn: 장바구니 담기
-- assertVisible: 장바구니
+- extendedWaitUntil:
+    visible: 일반상품 장바구니
+    timeout: 15000
 - assertVisible: 위스키 테이스팅 글라스
 - scrollUntilVisible:
     element: 주문서 작성

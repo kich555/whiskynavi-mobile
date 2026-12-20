@@ -1,0 +1,35 @@
+appId: ${APP_ID}
+name: Live QA API smoke (login, my-page, archive, store, signup boundary)
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: WHISKYNAVI
+    timeout: 20000
+- runFlow: helpers/login.yaml
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://my-page
+- extendedWaitUntil:
+    visible: 내 정보 수정.*
+    timeout: 20000
+- takeScreenshot: artifacts/qa-live-mypage
+
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://archive
+- extendedWaitUntil:
+    visible: 아카이브
+    timeout: 20000
+- takeScreenshot: artifacts/qa-live-archive
+
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://shop
+- extendedWaitUntil:
+    visible: 일반상품
+    timeout: 20000
+- takeScreenshot: artifacts/qa-live-shop

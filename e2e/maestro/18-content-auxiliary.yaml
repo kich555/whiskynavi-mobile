@@ -1,0 +1,83 @@
+appId: ${APP_ID}
+name: Content and auxiliary routes (stories, notices, foreign tickets, brand, about, terms)
+onFlowComplete:
+  - runScript: helpers/cleanup.js
+---
+- runScript: helpers/reset.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: WHISKYNAVI
+    timeout: 20000
+
+# 1. Stories (columns) list & detail
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://stories
+- extendedWaitUntil:
+    visible: ".*부나하벤.*"
+    timeout: 15000
+- tapOn: ".*부나하벤.*"
+- extendedWaitUntil:
+    visible: ".*이 글의 순서.*"
+    timeout: 15000
+- assertVisible: ".*WHISKYNAVI EDITORIAL.*"
+- takeScreenshot: artifacts/story-detail
+
+# 2. Global notices list & detail
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://notices
+- extendedWaitUntil:
+    visible: ".*서비스 이용 안내.*"
+    timeout: 15000
+- tapOn: ".*서비스 이용 안내.*"
+- extendedWaitUntil:
+    visible: ".*위스키내비 서비스 운영 공지입니다.*"
+    timeout: 15000
+- takeScreenshot: artifacts/notice-detail
+
+# 3. Foreign ticket catalog & product detail
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://foreign/ticket-product
+- extendedWaitUntil:
+    visible: ".*Whisky experience.*"
+    timeout: 15000
+- tapOn: ".*Whisky experience.*"
+- extendedWaitUntil:
+    visible: ".*19.*"
+    timeout: 15000
+- takeScreenshot: artifacts/foreign-ticket-detail
+
+# 4. Brand, About, Terms
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://brand
+- extendedWaitUntil:
+    visible: ".*위스키내비.*"
+    timeout: 15000
+- scrollUntilVisible:
+    element: ".*Single Cask.*"
+    direction: DOWN
+
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://about
+- extendedWaitUntil:
+    visible: ".*INDEPENDENT BOTTLER.*"
+    timeout: 15000
+
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://terms
+- extendedWaitUntil:
+    visible: 이용약관
+    timeout: 15000
+- takeScreenshot: artifacts/terms-screen
