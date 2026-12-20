@@ -307,7 +307,9 @@ for (const width of [320, 430]) {
     await expect(
       page.getByText("아카이브 필터", { exact: true }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "필터 뒤로가기", exact: true }).click();
+    await page
+      .getByRole("button", { name: "필터 뒤로가기", exact: true })
+      .click();
     await expect(card).toBeVisible();
   });
 }
@@ -378,7 +380,9 @@ test("sheet contains keyboard focus and restores its opener", async ({
   await page.keyboard.press("Enter");
   await expect(page.getByText("아카이브 필터", { exact: true })).toBeVisible();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await page.getByRole("button", { name: "필터 뒤로가기", exact: true }).focus();
+  await page
+    .getByRole("button", { name: "필터 뒤로가기", exact: true })
+    .focus();
   await page.keyboard.press("Tab");
   await expect(opener).not.toBeFocused();
   await page.keyboard.press("Escape");
@@ -794,7 +798,9 @@ test("filter checkbox selection reaches the API and reset is always available", 
   await expect(choice).toBeChecked();
   await page.getByRole("button", { name: "필터 초기화", exact: true }).click();
   await expect(choice).not.toBeChecked();
-  await page.getByRole("button", { name: "필터 뒤로가기", exact: true }).click();
+  await page
+    .getByRole("button", { name: "필터 뒤로가기", exact: true })
+    .click();
   await expect(
     page.getByRole("link", { name: "네이비 싱글캐스크 12", exact: true }),
   ).toBeVisible();
@@ -879,7 +885,9 @@ test("visual regression: glass filter selection", async ({ page }) => {
   });
   await choice.click();
   await expect(choice).toBeChecked();
-  await page.getByRole("button", { name: "필터 뒤로가기", exact: true }).focus();
+  await page
+    .getByRole("button", { name: "필터 뒤로가기", exact: true })
+    .focus();
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot("filter-selected-mobile.png", {
     animations: "disabled",
@@ -1823,7 +1831,9 @@ test("dropdown header drags follow the pointer, rebound and dismiss", async ({
   await expect
     .poll(async () => Math.abs(((await sheet.boundingBox())?.y ?? 0) - initial))
     .toBeLessThan(1);
-  await page.getByRole("button", { name: "필터 뒤로가기", exact: true }).click();
+  await page
+    .getByRole("button", { name: "필터 뒤로가기", exact: true })
+    .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
