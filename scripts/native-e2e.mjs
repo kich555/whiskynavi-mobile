@@ -13,12 +13,24 @@ import { delimiter, join, resolve } from "node:path";
 import { digestTree, sourceDigest } from "./e2e-cache.mjs";
 import { nativeReport } from "./native-report.mjs";
 import { loadQaTargetConfig } from "./qa-env.mjs";
+import { DEFAULT_MAX_DIFF_RATIO, runVisualGate } from "./visual-gate.mjs";
 const args = process.argv.slice(2);
 const platform = args[0] && !args[0].startsWith("-") ? args[0] : "android";
 if (!["android", "ios"].includes(platform))
   throw new Error("Choose android or ios.");
 const buildOnly = args.includes("--build-only");
 const rebuild = args.includes("--rebuild");
+const visualEnabled = args.includes("--visual");
+const updateBaselines = args.includes("--update-baselines");
+const visualStrict = args.includes("--visual-strict");
+const visualThresholdArg = args
+  .find((arg) => arg.startsWith("--visual-threshold="))
+  ?.split("=")[1];
+const visualMaxDiffRatio = visualThresholdArg
+  ? Number(visualThresholdArg)
+  : DEFAULT_MAX_DIFF_RATIO;
+if (Number.isNaN(visualMaxDiffRatio) || visualMaxDiffRatio < 0)
+  throw new Error(`Invalid --visual-threshold=${visualThresholdArg}`);
 const buildArch = args.find((arg) => arg.startsWith("--arch="))?.split("=")[1];
 if (
   buildOnly &&
@@ -34,7 +46,9 @@ for (let i = 0; i < args.length; i++) {
   if (args[i] === "--flow" && args[i + 1]) {
     flowPatterns.push(...args[++i].split(",").filter(Boolean));
   } else if (args[i].startsWith("--flow=")) {
-    flowPatterns.push(...args[i].slice("--flow=".length).split(",").filter(Boolean));
+    flowPatterns.push(
+      ...args[i].slice("--flow=".length).split(",").filter(Boolean),
+    );
   } else if (args[i] === "--target" && args[i + 1]) {
     target = args[++i];
   } else if (args[i].startsWith("--target=")) {
@@ -56,7 +70,9 @@ const defaultFlows =
 const flows = flowPatterns.length
   ? allMaestroFiles.filter((flow) =>
       flowPatterns.some((pattern) => {
-        const normalized = pattern.endsWith(".yaml") ? pattern : `${pattern}.yaml`;
+        const normalized = pattern.endsWith(".yaml")
+          ? pattern
+          : `${pattern}.yaml`;
         return (
           flow === pattern ||
           flow === `e2e/maestro/${normalized}` ||
@@ -171,6 +187,7 @@ let ready = target !== "fixture";
 const startedAt = new Date().toISOString();
 let success = false;
 let flowReport;
+let visualReport = null;
 const sourceFingerprint = sourceDigest();
 let interrupted = false;
 const interrupt = () => {
@@ -266,7 +283,10 @@ try {
           output: digestTree("artifacts/native-build", [apkName]),
         }),
       );
-    } else console.log(`Verified unchanged native E2E APK (${target}); reusing build.`);
+    } else
+      console.log(
+        `Verified unchanged native E2E APK (${target}); reusing build.`,
+      );
     if (!buildOnly) {
       if (target === "fixture")
         await run("adb", ["reverse", "tcp:8787", "tcp:8787"]);
@@ -300,7 +320,9 @@ try {
       if (!workspace)
         throw new Error("iOS workspace not found after expo prebuild.");
       const scheme = workspace.replace(/\.xcworkspace$/, "");
-      const derived = resolve(`artifacts/native-build/ios-derived${cacheSuffix}`);
+      const derived = resolve(
+        `artifacts/native-build/ios-derived${cacheSuffix}`,
+      );
       const simArch = process.arch === "arm64" ? "arm64" : "x86_64";
       await run("xcodebuild", [
         "-workspace",
@@ -336,7 +358,10 @@ try {
           output: digestTree("artifacts/native-build", [appName]),
         }),
       );
-    } else console.log(`Verified unchanged native iOS E2E .app (${target}); reusing build.`);
+    } else
+      console.log(
+        `Verified unchanged native iOS E2E .app (${target}); reusing build.`,
+      );
     if (!buildOnly) {
       await run("xcrun", ["simctl", "install", "booted", appPath]);
     }
@@ -344,6 +369,8 @@ try {
   mkdirSync("artifacts", { recursive: true });
   if (!buildOnly) {
     rmSync("artifacts/maestro.xml", { force: true });
+    rmSync("artifacts/visual-capture", { recursive: true, force: true });
+    mkdirSync("artifacts/visual-capture", { recursive: true });
     await run("maestro", [
       "test",
       "-e",
@@ -372,6 +399,28 @@ try {
       throw new Error(
         "Native report contains missing, failed, or skipped flows.",
       );
+    const shouldRunVisualGate =
+      visualEnabled ||
+      updateBaselines ||
+      flows.some((flow) => flow.includes("visual-regression"));
+    if (shouldRunVisualGate) {
+      visualReport = runVisualGate({
+        platform,
+        updateBaselines,
+        maxDiffRatio: visualMaxDiffRatio,
+        strict: visualStrict,
+      });
+      if (!visualReport.passed) {
+        const failedNames = (visualReport.results ?? [])
+          .filter((item) => !item.passed)
+          .map(
+            (item) =>
+              `${item.screen} (${item.reason}, diff=${((item.diffRatio ?? 0) * 100).toFixed(2)}%)`,
+          )
+          .join(", ");
+        throw new Error(`Visual regression gate failed: ${failedNames}`);
+      }
+    }
   }
   if (sourceFingerprint !== sourceDigest())
     throw new Error("Application source changed during the native run.");
@@ -393,6 +442,7 @@ try {
         selectedFlows: flows,
         sourceFingerprint,
         flowReport,
+        visualReport,
       },
       null,
       2,

@@ -1,0 +1,63 @@
+appId: ${APP_ID}
+name: Visual regression baseline capture across core native surfaces
+---
+- runScript: helpers/reset.js
+- runScript: helpers/seed-account.js
+- runScript: helpers/seed-feed.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: WHISKYNAVI
+    timeout: 15000
+- extendedWaitUntil:
+    visible: NEW ARRIVALS
+    timeout: 15000
+- takeScreenshot: visual/01-home
+
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://archive
+- extendedWaitUntil:
+    visible: ".*네이비 싱글캐스크.*"
+    timeout: 15000
+- takeScreenshot: visual/02-archive
+
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://shop
+- extendedWaitUntil:
+    visible: 일반상품
+    timeout: 15000
+- takeScreenshot: visual/03-store-products
+
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://board/community
+- extendedWaitUntil:
+    visible:
+      id: board-row-1
+    timeout: 15000
+- takeScreenshot: visual/04-community
+
+- runFlow: helpers/login.yaml
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://reservation/1
+- extendedWaitUntil:
+    visible: 싱글캐스크 예약
+    timeout: 15000
+- takeScreenshot: visual/05-reservation-detail
+
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://my-page
+- extendedWaitUntil:
+    visible: 주문 내역
+    timeout: 15000
+- takeScreenshot: visual/06-account
+- runScript: helpers/cleanup.js

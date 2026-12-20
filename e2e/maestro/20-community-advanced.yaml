@@ -1,0 +1,190 @@
+appId: ${APP_ID}
+name: Community advanced (search, filter, news board, admin post management)
+---
+- runScript: helpers/reset.js
+- runScript: helpers/seed-feed.js
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: WHISKYNAVI
+    timeout: 15000
+
+# 1. Community search and category filter
+- tapOn: 커뮤니티
+- extendedWaitUntil:
+    visible: 커뮤니티
+    timeout: 15000
+- tapOn: 커뮤니티
+- extendedWaitUntil:
+    visible:
+      id: board-row-1
+    timeout: 15000
+- tapOn: 자유
+- extendedWaitUntil:
+    visible:
+      id: board-row-1
+    timeout: 10000
+- tapOn: 모든 글
+- tapOn: 게시글 검색 열기
+- extendedWaitUntil:
+    visible: 게시글 검색
+    timeout: 10000
+- tapOn: 게시글 검색
+- inputText: 테이스팅 이야기 2
+- runFlow: helpers/hide-keyboard.yaml
+- tapOn: 검색
+- extendedWaitUntil:
+    visible: ".*싱글캐스크 테이스팅 이야기 2.*"
+    timeout: 15000
+- tapOn: 게시글 검색 닫기
+
+# 2. News board browsing & detail
+- tapOn: 소식
+- extendedWaitUntil:
+    visible: 모든 소식
+    timeout: 15000
+- tapOn:
+    id: board-row-1
+- extendedWaitUntil:
+    visible: 위스키를 함께 알아가는 공간입니다.
+    timeout: 15000
+- runFlow: helpers/native-back.yaml
+
+# 3. News board CRUD (create, edit, delete) & editor image attach control
+- runScript: helpers/reset.js
+- runScript: helpers/seed-admin.js
+- runFlow: helpers/login.yaml
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://board/news/posts/new
+- extendedWaitUntil:
+    visible:
+      id: field-title
+    timeout: 15000
+- assertVisible: 본문에 사진 추가
+- tapOn:
+    id: field-title
+- inputText: E2E News Post
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element:
+      id: field-content
+    direction: DOWN
+- tapOn:
+    id: field-content
+- inputText: News board CRUD test content
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: 제목
+          index: 0
+      - scrollUntilVisible:
+          element: 저장
+          direction: DOWN
+          centerElement: true
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: 저장
+    direction: DOWN
+- tapOn: 저장
+- extendedWaitUntil:
+    visible: ".*게시글 수정.*"
+    timeout: 15000
+- assertVisible: E2E News Post
+- tapOn: ".*게시글 수정.*"
+- extendedWaitUntil:
+    visible:
+      id: field-title
+    timeout: 15000
+- tapOn:
+    id: field-title
+- eraseText: 20
+- inputText: E2E News Post Updated
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: 제목
+          index: 0
+      - scrollUntilVisible:
+          element: 저장
+          direction: DOWN
+          centerElement: true
+- runFlow: helpers/hide-keyboard.yaml
+- scrollUntilVisible:
+    element: 저장
+    direction: DOWN
+- tapOn: 저장
+- extendedWaitUntil:
+    visible: ".*게시글 수정.*"
+    timeout: 15000
+- assertVisible: E2E News Post Updated
+- scrollUntilVisible:
+    element: 게시글 삭제
+    direction: UP
+- tapOn: 게시글 삭제
+- extendedWaitUntil:
+    visible: 확인
+    timeout: 10000
+- tapOn: 확인
+- extendedWaitUntil:
+    visible: WHISKYNAVI
+    timeout: 15000
+
+# 4. Admin post management (change post type + admin delete)
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://board/community/posts/1
+- extendedWaitUntil:
+    visible: 첫 번째 위스키 이야기
+    timeout: 15000
+- extendedWaitUntil:
+    visible: 게시글 관리
+    timeout: 15000
+- tapOn: 게시글 관리
+- extendedWaitUntil:
+    visible: 분류 변경
+    timeout: 10000
+- tapOn: 후기
+- extendedWaitUntil:
+    visible: 후기
+    timeout: 15000
+
+- tapOn: 게시글 관리
+- extendedWaitUntil:
+    visible: 관리자 삭제
+    timeout: 10000
+- tapOn:
+    text: 관리자 삭제 사유
+    index: 1
+- inputText: E2E admin moderation test
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: android:id/input_method_nav_back
+          optional: true
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: 분류 변경
+- scrollUntilVisible:
+    element: 관리자 권한으로 삭제
+    direction: DOWN
+- tapOn: 관리자 권한으로 삭제
+- extendedWaitUntil:
+    visible: 확인
+    timeout: 10000
+- tapOn: 확인
+- extendedWaitUntil:
+    visible: WHISKYNAVI
+    timeout: 15000
+- takeScreenshot: artifacts/community-advanced-admin
+- runScript: helpers/cleanup.js

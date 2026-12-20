@@ -28,11 +28,17 @@ name: QA live server CRUD (community post/edit/comment/delete and 1:1 inquiry)
 - tapOn:
     id: field-content
 - inputText: QA live CRUD test content
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: 제목
+          index: 0
 - runFlow: helpers/hide-keyboard.yaml
 - scrollUntilVisible:
     element: 저장
     direction: DOWN
-    centerElement: true
 - tapOn: 저장
 - extendedWaitUntil:
     visible: ".*게시글 수정.*"
@@ -49,11 +55,17 @@ name: QA live server CRUD (community post/edit/comment/delete and 1:1 inquiry)
     id: field-title
 - eraseText: 25
 - inputText: QA E2E Post Updated
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: 제목
+          index: 0
 - runFlow: helpers/hide-keyboard.yaml
 - scrollUntilVisible:
     element: 저장
     direction: DOWN
-    centerElement: true
 - tapOn: 저장
 - extendedWaitUntil:
     visible: ".*게시글 수정.*"
@@ -63,6 +75,11 @@ name: QA live server CRUD (community post/edit/comment/delete and 1:1 inquiry)
 # 3. Create comment on live QA server
 - tapOn: ".*댓글을 입력해 주세요.*"
 - inputText: QA E2E Comment
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: QA E2E Post Updated
 - runFlow: helpers/hide-keyboard.yaml
 - tapOn: 댓글 등록
 - extendedWaitUntil:
@@ -101,6 +118,11 @@ name: QA live server CRUD (community post/edit/comment/delete and 1:1 inquiry)
 - tapOn:
     id: field-content
 - inputText: QA live inquiry verification body
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: 문의 작성
 - runFlow: helpers/hide-keyboard.yaml
 - scrollUntilVisible:
     element: 문의 등록
@@ -111,3 +133,46 @@ name: QA live server CRUD (community post/edit/comment/delete and 1:1 inquiry)
     timeout: 20000
 - assertVisible: QA live inquiry verification body
 - takeScreenshot: artifacts/qa-live-inquiry-created
+
+# 6. Profile marketing consent toggle & save on live QA server
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://my-page/profile
+- extendedWaitUntil:
+    visible: 닉네임
+    timeout: 15000
+- scrollUntilVisible:
+    element: 수신 동의 저장
+    direction: DOWN
+- tapOn: 마케팅 정보
+- tapOn: 수신 동의 저장
+- scrollUntilVisible:
+    element: "변경사항을 저장했습니다."
+    direction: UP
+- takeScreenshot: artifacts/qa-live-profile
+
+# 7. Store, reservation, and cart browsing on live QA server
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://shop
+- extendedWaitUntil:
+    visible: 예약
+    timeout: 15000
+- tapOn: 예약
+- extendedWaitUntil:
+    visible: 예약
+    timeout: 15000
+- tapOn: 상품
+- extendedWaitUntil:
+    visible: 일반상품
+    timeout: 15000
+- runFlow:
+    file: helpers/open-link.yaml
+    env:
+      LINK: whiskynavi-e2e://general-items/cart
+- extendedWaitUntil:
+    visible: 일반상품 장바구니
+    timeout: 15000
+- takeScreenshot: artifacts/qa-live-store
