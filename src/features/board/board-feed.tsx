@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { Image } from "expo-image";
-import { SafeAreaView as NativeSafeAreaView } from "react-native-screens/experimental";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -157,6 +157,7 @@ const FeedRow = memo(function FeedRow({
 
 export function BoardScreen({ board }: { board: Board }) {
   const [keyword, setKeyword] = useState("");
+  const insets = useSafeAreaInsets();
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
@@ -430,15 +431,12 @@ export function BoardScreen({ board }: { board: Board }) {
         )}
       />
       {resource === "posts" ? (
-        <NativeSafeAreaView
+        <View
           pointerEvents="box-none"
-          edges={{ bottom: true, top: false, left: false, right: false }}
-          style={StyleSheet.absoluteFill}
+          style={[feed.composeAnchor, { bottom: insets.bottom }]}
         >
-          <View pointerEvents="box-none" style={feed.screenOverlay}>
-            <ComposeButton href={`/board/${board}/posts/new`} />
-          </View>
-        </NativeSafeAreaView>
+          <ComposeButton href={`/board/${board}/posts/new`} />
+        </View>
       ) : null}
     </View>
   );
@@ -446,7 +444,11 @@ export function BoardScreen({ board }: { board: Board }) {
 
 const feed = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  screenOverlay: { flex: 1 },
+  composeAnchor: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+  },
   tools: {
     gap: 10,
     paddingTop: 6,
