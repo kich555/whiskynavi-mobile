@@ -1,8 +1,15 @@
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 import type { ReactNode } from "react";
-import { Platform, StyleSheet, Text, View } from "react-native";
+import {
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { ChevronRight } from "lucide-react-native";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
+import { shouldStackCompactRow } from "@/lib/responsive";
 import { EditorialEyebrow, SurfaceLink, colors } from "./ui";
 
 export type StatusTone = "neutral" | "positive" | "warning" | "danger";
@@ -61,6 +68,7 @@ export function StatusPill({
         />
       ) : null}
       <Text
+        numberOfLines={1}
         style={[
           accountUI.pillText,
           {
@@ -108,6 +116,7 @@ export function AccountSection({
         <View
           style={{
             flexDirection: "row",
+            flexWrap: "wrap",
             gap: 10,
             alignItems: "center",
             justifyContent: "space-between",
@@ -119,6 +128,7 @@ export function AccountSection({
               gap: 10,
               alignItems: "center",
               flex: 1,
+              minWidth: 160,
             }}
           >
             {icon ? (
@@ -131,7 +141,7 @@ export function AccountSection({
                 {icon}
               </View>
             ) : null}
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
               <Text accessibilityRole="header" style={accountUI.sectionTitle}>
                 {title}
               </Text>
@@ -157,13 +167,27 @@ export function InfoPair({
   value: ReactNode;
   mono?: boolean;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = shouldStackCompactRow(width, fontScale);
   return (
-    <View style={accountUI.info}>
-      <Text style={[accountUI.caption, { flex: 1 }]}>{label}</Text>
+    <View
+      style={[
+        accountUI.info,
+        stacked ? { flexDirection: "column", gap: 4 } : null,
+      ]}
+    >
+      <Text
+        style={[
+          accountUI.caption,
+          stacked ? null : { flexShrink: 0, maxWidth: "46%" },
+        ]}
+      >
+        {label}
+      </Text>
       <Text
         style={[
           accountUI.body,
-          { flex: 2, textAlign: "right" },
+          stacked ? null : { flex: 1, minWidth: 0, textAlign: "right" },
           mono
             ? {
                 fontFamily: amberCellar.fonts.mono,
@@ -300,6 +324,7 @@ export const accountUI = StyleSheet.create({
   divider: { height: 1, backgroundColor: "#53443840" },
   pill: {
     alignSelf: "flex-start",
+    flexShrink: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 5,

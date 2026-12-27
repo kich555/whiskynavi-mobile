@@ -204,13 +204,13 @@ const styles = StyleSheet.create({
   innerRow: {
     position: "relative",
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "stretch",
     gap: 4,
   },
   floatingRow: {
     position: "relative",
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "stretch",
   },
   thumb: {
     position: "absolute",

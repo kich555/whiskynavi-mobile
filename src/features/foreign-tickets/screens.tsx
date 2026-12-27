@@ -1,11 +1,16 @@
 import { refundPolicies } from "./refund";
 import { useEffect, useRef, useState } from "react";
-import { Platform, StyleSheet, Text, View } from "react-native";
+import {
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
-  ArrowLeft,
   ArrowUpRight,
   CalendarDays,
   CreditCard,
@@ -25,6 +30,7 @@ import {
   useSlidingSegments,
 } from "@/components/native/segmented-pill";
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
+import { isLargeFontScale } from "@/lib/responsive";
 import {
   Action,
   Badge,
@@ -41,7 +47,6 @@ import {
   SurfaceLink,
   Toggle,
   useTask,
-  styles,
 } from "@/components/native/ui";
 import { isAdultTicketBirthDate } from "@/lib/ticket-adult-verification";
 import {
@@ -87,6 +92,8 @@ function Language({
   );
 }
 export function ForeignCatalog() {
+  const { fontScale } = useWindowDimensions();
+  const stackPagination = isLargeFontScale(fontScale);
   const { lang } = useLocalSearchParams<{ lang?: string }>(),
     locale = ticketLocale(lang),
     t = ticketMessages[locale];
@@ -110,10 +117,15 @@ export function ForeignCatalog() {
 
       <SurfaceCard style={foreignStyles.introBanner}>
         <View style={foreignStyles.heroEyebrowRow}>
-          <View {...decorativeIconAccessibility(Platform.OS)}>
+          <View
+            style={{ flexShrink: 0 }}
+            {...decorativeIconAccessibility(Platform.OS)}
+          >
             <Globe size={14} color={amberCellar.colors.secondary} />
           </View>
-          <EditorialEyebrow>INTERNATIONAL PASS · USD</EditorialEyebrow>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <EditorialEyebrow>INTERNATIONAL PASS · USD</EditorialEyebrow>
+          </View>
         </View>
         <Text style={foreignStyles.introCopy}>{t.intro}</Text>
       </SurfaceCard>
@@ -131,55 +143,57 @@ export function ForeignCatalog() {
           const isAvailable =
             sale.saleStatus === "OPEN" && (sale.availableQuantity ?? 0) > 0;
           const cardContent = (
-            <View style={foreignStyles.passRow}>
-              <View style={foreignStyles.passThumb}>
-                {sale.imageUrl ? (
-                  <Photo
-                    uri={sale.imageUrl}
-                    label={sale.name ?? t.title}
-                    backgroundColor="transparent"
-                  />
-                ) : (
-                  <View
-                    style={foreignStyles.passThumbFallback}
-                    {...decorativeIconAccessibility(Platform.OS)}
-                  >
-                    <Ticket size={24} color={amberCellar.colors.secondary} />
-                  </View>
-                )}
-              </View>
-              <View style={foreignStyles.passBody}>
-                <View style={foreignStyles.passBadgeGroup}>
-                  <Badge
-                    label={isAvailable ? t.available : t.soldOut}
-                    tone={isAvailable ? "tertiary" : "neutral"}
-                  />
-                  {sale.adultVerificationRequired ? (
-                    <Badge label="19+ ONLY" tone="secondary" />
-                  ) : null}
+            <View style={foreignStyles.passCardInner}>
+              <View style={foreignStyles.passRow}>
+                <View style={foreignStyles.passThumb}>
+                  {sale.imageUrl ? (
+                    <Photo
+                      uri={sale.imageUrl}
+                      label={sale.name ?? t.title}
+                      backgroundColor="transparent"
+                    />
+                  ) : (
+                    <View
+                      style={foreignStyles.passThumbFallback}
+                      {...decorativeIconAccessibility(Platform.OS)}
+                    >
+                      <Ticket size={24} color={amberCellar.colors.secondary} />
+                    </View>
+                  )}
                 </View>
-                <Text style={foreignStyles.passTitle} numberOfLines={2}>
-                  {sale.name}
-                </Text>
-                <View style={foreignStyles.passFooter}>
-                  <View style={foreignStyles.passPriceGroup}>
-                    <Text style={foreignStyles.passPrice}>
-                      {usd(sale.salePrice, locale)}
-                    </Text>
-                    {sale.availableQuantity != null ? (
-                      <Text style={foreignStyles.passStock}>
-                        · {sale.availableQuantity}
-                      </Text>
+                <View style={foreignStyles.passBody}>
+                  <View style={foreignStyles.passBadgeGroup}>
+                    <Badge
+                      label={isAvailable ? t.available : t.soldOut}
+                      tone={isAvailable ? "tertiary" : "neutral"}
+                    />
+                    {sale.adultVerificationRequired ? (
+                      <Badge label="19+ ONLY" tone="secondary" />
                     ) : null}
                   </View>
-                  <View style={foreignStyles.passCue}>
-                    <Text style={foreignStyles.passCueText}>{t.details}</Text>
-                    <ArrowUpRight
-                      size={14}
-                      color={amberCellar.colors.secondary}
-                      {...decorativeIconAccessibility(Platform.OS)}
-                    />
-                  </View>
+                  <Text style={foreignStyles.passTitle} numberOfLines={2}>
+                    {sale.name}
+                  </Text>
+                </View>
+              </View>
+              <View style={foreignStyles.passFooter}>
+                <View style={foreignStyles.passPriceGroup}>
+                  <Text style={foreignStyles.passPrice}>
+                    {usd(sale.salePrice, locale)}
+                  </Text>
+                  {sale.availableQuantity != null ? (
+                    <Text style={foreignStyles.passStock}>
+                      · {sale.availableQuantity}
+                    </Text>
+                  ) : null}
+                </View>
+                <View style={foreignStyles.passCue}>
+                  <Text style={foreignStyles.passCueText}>{t.details}</Text>
+                  <ArrowUpRight
+                    size={14}
+                    color={amberCellar.colors.secondary}
+                    {...decorativeIconAccessibility(Platform.OS)}
+                  />
                 </View>
               </View>
             </View>
@@ -221,8 +235,13 @@ export function ForeignCatalog() {
         </SurfaceCard>
       ) : null}
 
-      <View style={foreignStyles.paginationRow}>
-        <View style={{ flex: 1 }}>
+      {stackPagination ? (
+        <View style={foreignStyles.paginationStack}>
+          {totalPages > 0 ? (
+            <Text style={foreignStyles.pageIndicator}>
+              {page + 1} / {totalPages}
+            </Text>
+          ) : null}
           <Action
             secondary
             size="compact"
@@ -230,13 +249,6 @@ export function ForeignCatalog() {
             disabled={query.isPlaceholderData || page === 0}
             onPress={() => setPage(page - 1)}
           />
-        </View>
-        {totalPages > 0 ? (
-          <Text style={foreignStyles.pageIndicator}>
-            {page + 1} / {totalPages}
-          </Text>
-        ) : null}
-        <View style={{ flex: 1 }}>
           <Action
             secondary
             size="compact"
@@ -247,7 +259,35 @@ export function ForeignCatalog() {
             onPress={() => setPage(page + 1)}
           />
         </View>
-      </View>
+      ) : (
+        <View style={foreignStyles.paginationRow}>
+          <Action
+            secondary
+            size="compact"
+            singleLine
+            style={{ flex: 1 }}
+            title={t.previous}
+            disabled={query.isPlaceholderData || page === 0}
+            onPress={() => setPage(page - 1)}
+          />
+          {totalPages > 0 ? (
+            <Text style={foreignStyles.pageIndicator}>
+              {page + 1} / {totalPages}
+            </Text>
+          ) : null}
+          <Action
+            secondary
+            size="compact"
+            singleLine
+            style={{ flex: 1 }}
+            title={t.next}
+            disabled={
+              query.isPlaceholderData || !query.data || page + 1 >= totalPages
+            }
+            onPress={() => setPage(page + 1)}
+          />
+        </View>
+      )}
     </Screen>
   );
 }
@@ -401,11 +441,6 @@ function Product({ id, locale }: { id: number; locale: TicketLocale }) {
     sale.saleStatus === "OPEN" && (sale.availableQuantity ?? 0) > 0;
   return (
     <Screen title={sale.name}>
-      <SurfaceLink href={ticketHref(locale)} style={[styles.row, { gap: 8 }]}>
-        <ArrowLeft size={18} color={amberCellar.colors.outline} />
-        <Label muted>{t.back}</Label>
-      </SurfaceLink>
-
       <View style={foreignStyles.heroStage}>
         <Photo
           uri={sale.imageUrl}
@@ -436,7 +471,7 @@ function Product({ id, locale }: { id: number; locale: TicketLocale }) {
             </Text>
           </View>
           <View style={foreignStyles.metaRow}>
-            <Text style={[foreignStyles.metaLabel, { flex: 1 }]}>
+            <Text style={[foreignStyles.metaLabel, { flex: 1, minWidth: 0 }]}>
               {t.limit}
             </Text>
             <Text style={foreignStyles.metaValue}>
@@ -483,10 +518,15 @@ function Product({ id, locale }: { id: number; locale: TicketLocale }) {
         <View style={{ gap: 6 }}>
           <EditorialEyebrow>TICKET POLICY</EditorialEyebrow>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <View {...decorativeIconAccessibility(Platform.OS)}>
+            <View
+              style={{ flexShrink: 0 }}
+              {...decorativeIconAccessibility(Platform.OS)}
+            >
               <FileText size={18} color={amberCellar.colors.secondary} />
             </View>
-            <Heading>{t.policy}</Heading>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Heading>{t.policy}</Heading>
+            </View>
           </View>
         </View>
         <View style={{ gap: 10 }}>
@@ -646,12 +686,16 @@ const foreignStyles = StyleSheet.create({
     borderColor: "#53443840",
     padding: 14,
   },
+  passCardInner: {
+    gap: 10,
+  },
   passRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
   },
   passThumb: {
+    flexShrink: 0,
     width: 80,
     height: 80,
     borderRadius: amberCellar.radii.md,
@@ -668,6 +712,7 @@ const foreignStyles = StyleSheet.create({
   },
   passBody: {
     flex: 1,
+    minWidth: 0,
     gap: 6,
   },
   passBadgeGroup: {
@@ -693,12 +738,19 @@ const foreignStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 8,
-    marginTop: 2,
+    flexWrap: "wrap",
+    columnGap: 8,
+    rowGap: 4,
+    borderTopWidth: 1,
+    borderTopColor: amberCellar.colors.hairline,
+    paddingTop: 10,
   },
   passPriceGroup: {
     flexDirection: "row",
     alignItems: "baseline",
+    flexWrap: "wrap",
+    flexShrink: 1,
+    minWidth: 0,
     gap: 6,
   },
   passPrice: {
@@ -719,6 +771,8 @@ const foreignStyles = StyleSheet.create({
   passCue: {
     flexDirection: "row",
     alignItems: "center",
+    flexShrink: 0,
+    marginLeft: "auto",
     gap: 3,
   },
   passCueText: {
@@ -745,11 +799,20 @@ const foreignStyles = StyleSheet.create({
   },
   paginationRow: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
+    alignItems: "stretch",
+    gap: 10,
+    paddingTop: 4,
+  },
+  paginationStack: {
+    flexDirection: "column",
+    alignItems: "stretch",
+    gap: 8,
     paddingTop: 4,
   },
   pageIndicator: {
+    alignSelf: "center",
+    flexShrink: 0,
+    textAlign: "center",
     fontFamily: amberCellar.fonts.mono,
     fontSize: 13,
     lineHeight: 18,
@@ -757,7 +820,8 @@ const foreignStyles = StyleSheet.create({
     ...tabularNums,
   },
   gateCard: {
-    padding: 22,
+    paddingHorizontal: 16,
+    paddingVertical: 20,
     gap: 16,
     borderRadius: amberCellar.radii.xl,
     borderColor: "#d98a3c66",
@@ -804,7 +868,8 @@ const foreignStyles = StyleSheet.create({
     borderColor: amberCellar.colors.hairline,
   },
   sectionCard: {
-    padding: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 18,
     gap: 14,
   },
   detailPrice: {
@@ -837,12 +902,15 @@ const foreignStyles = StyleSheet.create({
     gap: 12,
   },
   metaLabel: {
+    flexShrink: 1,
+    minWidth: 0,
     fontFamily: amberCellar.fonts.body,
     fontSize: 13,
     lineHeight: 19,
     color: amberCellar.colors.outline,
   },
   metaValue: {
+    flexShrink: 0,
     fontFamily: amberCellar.fonts.mono,
     fontSize: 14,
     lineHeight: 20,
@@ -859,6 +927,7 @@ const foreignStyles = StyleSheet.create({
   },
   validityText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: amberCellar.fonts.mono,
     fontSize: 12,
     lineHeight: 18,
@@ -869,6 +938,8 @@ const foreignStyles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
     padding: 14,
     borderRadius: amberCellar.radii.md,
     borderCurve: "continuous",
@@ -877,12 +948,14 @@ const foreignStyles = StyleSheet.create({
     borderColor: "#e0c29138",
   },
   totalLabel: {
+    flexShrink: 1,
     fontFamily: amberCellar.fonts.bold,
     fontSize: 15,
     lineHeight: 22,
     color: amberCellar.colors.onSurface,
   },
   totalValue: {
+    marginLeft: "auto",
     fontFamily: amberCellar.fonts.mono,
     fontWeight: "700",
     fontSize: 20,
@@ -904,6 +977,7 @@ const foreignStyles = StyleSheet.create({
   },
   policyText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: amberCellar.fonts.body,
     fontSize: 13,
     lineHeight: 20,

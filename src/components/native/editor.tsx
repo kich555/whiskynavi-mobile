@@ -1,6 +1,11 @@
+import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ActionSheetIOS,
+  Alert,
+  Keyboard,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -10,12 +15,29 @@ import {
   View,
 } from "react-native";
 import { Image } from "expo-image";
-import { ImagePlus, Plus, X } from "lucide-react-native";
+import {
+  Camera,
+  FolderOpen,
+  Image as ImageIcon,
+  ImagePlus,
+  X,
+} from "lucide-react-native";
 import { customFetch } from "@/apis/mutator";
 import { type BoardUploadResponse } from "@/apis/generated/api";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import { plainText, escapeHtml, textHtml } from "@/lib/content";
-import { Message, useTask } from "./ui";
+import {
+  capAssetsToRemainingSlots,
+  MAX_ATTACHED_IMAGES,
+  normalizeDocumentPickerAsset,
+  normalizeImagePickerAsset,
+  SUPPORTED_IMAGE_MIME_TYPES,
+  validateImageAsset,
+  type PickedImageAsset,
+} from "@/lib/image-attachment";
+import { Message, Sheet, SheetOptionRow, useTask } from "./ui";
+
+type AttachmentSource = "camera" | "library" | "file";
 
 export function Editor({
   initial = "",
@@ -31,47 +53,223 @@ export function Editor({
     ),
   );
   const [focused, setFocused] = useState(false);
+  const [sourceSheetOpen, setSourceSheetOpen] = useState(false);
+  const pendingSourceRef = useRef<AttachmentSource | null>(null);
+  const textRef = useRef(text);
+  const imagesRef = useRef(images);
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    textRef.current = text;
+  }, [text]);
+  useEffect(() => {
+    imagesRef.current = images;
+  }, [images]);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
   const task = useTask();
-  const update = (value: string, urls: string[]) =>
-    onChange(
+
+  const emitHtml = useCallback((value: string, urls: string[]) => {
+    onChangeRef.current(
       textHtml(value) +
         urls
           .map((url) => `<img src="${escapeHtml(url)}" alt="첨부 이미지" />`)
           .join(""),
     );
-  const pickImage = () =>
-    void task.run(async () => {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        quality: 0.9,
-      });
-      if (result.canceled) return;
-      const image = result.assets[0];
-      if ((image.fileSize ?? 0) > 10 * 1024 * 1024)
-        throw new Error("사진은 10MB 이하로 선택해 주세요.");
-      const type = image.mimeType ?? "image/jpeg";
-      if (!["image/jpeg", "image/png", "image/webp"].includes(type))
-        throw new Error("JPEG, PNG, WebP 사진을 선택해 주세요.");
-      const form = new FormData();
-      const file =
-        Platform.OS === "web"
-          ? await (await fetch(image.uri)).blob()
-          : {
-              uri: image.uri,
-              name: image.fileName ?? "photo.jpg",
-              type,
-            };
-      form.append("file", file as Blob);
-      const { data } = await customFetch<{ data: BoardUploadResponse }>(
-        "/api/boards/uploads",
-        { method: "POST", body: form },
+  }, []);
+
+  const uploadAssets = useCallback(
+    async (rawAssets: PickedImageAsset[]) => {
+      const candidates = capAssetsToRemainingSlots(
+        rawAssets,
+        imagesRef.current.length,
+        MAX_ATTACHED_IMAGES,
       );
-      if (!data.url) throw new Error("사진 업로드에 실패했습니다.");
-      const next = [...images, data.url];
-      setImages(next);
-      update(text, next);
-    });
-  const canAttach = !task.pending && images.length < 5;
+      if (candidates.length === 0) {
+        if (rawAssets.length > 0) {
+          throw new Error(
+            `사진은 최대 ${MAX_ATTACHED_IMAGES}장까지 첨부할 수 있습니다.`,
+          );
+        }
+        return;
+      }
+
+      let nextImages = [...imagesRef.current];
+      for (const asset of candidates) {
+        const remaining = MAX_ATTACHED_IMAGES - nextImages.length;
+        const validation = validateImageAsset(asset, remaining);
+        if (!validation.ok) {
+          throw new Error(validation.error);
+        }
+
+        const form = new FormData();
+        const file =
+          Platform.OS === "web"
+            ? await (await fetch(asset.uri)).blob()
+            : {
+                uri: asset.uri,
+                name: validation.fileName,
+                type: validation.mimeType,
+              };
+        form.append("file", file as Blob);
+
+        const { data } = await customFetch<{ data: BoardUploadResponse }>(
+          "/api/boards/uploads",
+          { method: "POST", body: form },
+        );
+        if (!data.url) throw new Error("사진 업로드에 실패했습니다.");
+        nextImages = [...nextImages, data.url];
+        imagesRef.current = nextImages;
+        setImages(nextImages);
+        emitHtml(textRef.current, nextImages);
+      }
+    },
+    [emitHtml],
+  );
+
+  const launchSource = useCallback(
+    (source: AttachmentSource) =>
+      void task.run(async () => {
+        const remainingSlots = Math.max(
+          0,
+          MAX_ATTACHED_IMAGES - imagesRef.current.length,
+        );
+        if (remainingSlots <= 0) {
+          throw new Error(
+            `사진은 최대 ${MAX_ATTACHED_IMAGES}장까지 첨부할 수 있습니다.`,
+          );
+        }
+
+        if (source === "camera") {
+          const permission = await ImagePicker.requestCameraPermissionsAsync();
+          if (!permission.granted) {
+            if (permission.canAskAgain === false && Platform.OS !== "web") {
+              Alert.alert(
+                "카메라 권한 필요",
+                "사진을 촬영하려면 기기 설정에서 카메라 접근 권한을 허용해 주세요.",
+                [
+                  { text: "닫기", style: "cancel" },
+                  {
+                    text: "설정 열기",
+                    onPress: () => void Linking.openSettings(),
+                  },
+                ],
+              );
+              throw new Error(
+                "카메라 접근 권한이 거부되었습니다. 기기 설정에서 카메라 권한을 허용해 주세요.",
+              );
+            }
+            throw new Error("카메라 접근 권한이 필요합니다.");
+          }
+
+          let result: ImagePicker.ImagePickerResult;
+          try {
+            result = await ImagePicker.launchCameraAsync({
+              mediaTypes: ["images"],
+              quality: 0.9,
+            });
+          } catch {
+            throw new Error("이 기기에서는 카메라를 사용할 수 없습니다.");
+          }
+          if (result.canceled || !result.assets?.length) return;
+          await uploadAssets(result.assets.map(normalizeImagePickerAsset));
+          return;
+        }
+
+        if (source === "library") {
+          const result = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ["images"],
+            quality: 0.9,
+            allowsMultipleSelection: true,
+            selectionLimit: remainingSlots,
+            preferredAssetRepresentationMode:
+              ImagePicker.UIImagePickerPreferredAssetRepresentationMode
+                .Compatible,
+          });
+          if (result.canceled || !result.assets?.length) return;
+          await uploadAssets(result.assets.map(normalizeImagePickerAsset));
+          return;
+        }
+
+        const result = await DocumentPicker.getDocumentAsync({
+          type: [...SUPPORTED_IMAGE_MIME_TYPES],
+          copyToCacheDirectory: true,
+          multiple: remainingSlots > 1,
+        });
+        if (result.canceled || !result.assets?.length) return;
+        await uploadAssets(result.assets.map(normalizeDocumentPickerAsset));
+      }),
+    [task, uploadAssets],
+  );
+
+  // Recover Android camera/library result if MainActivity was recreated.
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    let cancelled = false;
+    void ImagePicker.getPendingResultAsync()
+      .then((pending) => {
+        if (cancelled || !pending || !("assets" in pending)) return;
+        if (pending.canceled || !pending.assets?.length) return;
+        void task.run(() =>
+          uploadAssets(pending.assets.map(normalizeImagePickerAsset)),
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // Run only once on mount to recover any interrupted Android picker intent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // On native Sheet, wait until Modal has completely unmounted before opening
+  // the OS picker to prevent modal-over-modal presentation deadlocks.
+  useEffect(() => {
+    if (sourceSheetOpen || !pendingSourceRef.current) return;
+    const source = pendingSourceRef.current;
+    pendingSourceRef.current = null;
+    const timer = setTimeout(() => {
+      launchSource(source);
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [launchSource, sourceSheetOpen]);
+
+  const openSourcePicker = useCallback(() => {
+    if (Platform.OS !== "web") Keyboard.dismiss();
+    if (Platform.OS === "ios") {
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          title: "사진 첨부",
+          options: ["취소", "카메라로 촬영", "사진 보관함", "파일에서 선택"],
+          cancelButtonIndex: 0,
+        },
+        (buttonIndex) => {
+          if (buttonIndex === 1) launchSource("camera");
+          else if (buttonIndex === 2) launchSource("library");
+          else if (buttonIndex === 3) launchSource("file");
+        },
+      );
+      return;
+    }
+    setSourceSheetOpen(true);
+  }, [launchSource]);
+
+  const selectSheetSource = useCallback(
+    (source: AttachmentSource) => {
+      if (Platform.OS === "web") {
+        // Browsers require file picker activation synchronously inside the click handler.
+        setSourceSheetOpen(false);
+        launchSource(source);
+        return;
+      }
+      pendingSourceRef.current = source;
+      setSourceSheetOpen(false);
+    },
+    [launchSource],
+  );
+
+  const canAttach = !task.pending && images.length < MAX_ATTACHED_IMAGES;
   return (
     <View style={editorStyles.root}>
       <View
@@ -86,7 +284,7 @@ export function Editor({
             accessibilityRole="button"
             accessibilityLabel="본문에 사진 추가"
             disabled={!canAttach}
-            onPress={pickImage}
+            onPress={openSourcePicker}
             style={({ pressed }) => [
               editorStyles.toolbarImageButton,
               !canAttach && editorStyles.disabled,
@@ -98,7 +296,9 @@ export function Editor({
               color={amberCellar.colors.secondary}
               strokeWidth={1.9}
             />
-            <Text style={editorStyles.toolbarCount}>{images.length}/5</Text>
+            <Text style={editorStyles.toolbarCount}>
+              {images.length}/{MAX_ATTACHED_IMAGES}
+            </Text>
           </Pressable>
         </View>
         <TextInput
@@ -107,12 +307,13 @@ export function Editor({
           placeholder="위스키에 대한 테이스팅 노트나 자유로운 이야기를 들려주세요..."
           placeholderTextColor={amberCellar.colors.outline}
           multiline
+          scrollEnabled={Platform.OS === "web"}
           value={text}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onChangeText={(value) => {
             setText(value);
-            update(value, images);
+            emitHtml(value, images);
           }}
           selectionColor={amberCellar.colors.primary}
           underlineColorAndroid="transparent"
@@ -123,34 +324,12 @@ export function Editor({
         />
       </View>
 
-      <View style={editorStyles.photoSection}>
-        <View style={editorStyles.photoHeader}>
-          <Text style={editorStyles.photoLabel}>
-            사진 첨부{" "}
-            <Text style={editorStyles.photoCount}>({images.length} / 5)</Text>
-          </Text>
-          <Text style={editorStyles.hint}>JPEG·PNG·WebP · 최대 10MB</Text>
-        </View>
+      {images.length > 0 ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={editorStyles.photoStrip}
         >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="사진 첨부"
-            accessibilityState={{ disabled: !canAttach }}
-            disabled={!canAttach}
-            onPress={pickImage}
-            style={({ pressed }) => [
-              editorStyles.uploadTile,
-              !canAttach && editorStyles.disabled,
-              pressed && editorStyles.pressed,
-            ]}
-          >
-            <Plus size={20} color={amberCellar.colors.secondary} />
-            <Text style={editorStyles.uploadTileText}>사진 추가</Text>
-          </Pressable>
           {images.map((url, index) => (
             <View key={url} style={editorStyles.thumbTile}>
               <Image
@@ -165,7 +344,7 @@ export function Editor({
                 onPress={() => {
                   const next = images.filter((v) => v !== url);
                   setImages(next);
-                  update(text, next);
+                  emitHtml(text, next);
                 }}
                 style={({ pressed }) => [
                   editorStyles.removeThumb,
@@ -177,8 +356,58 @@ export function Editor({
             </View>
           ))}
         </ScrollView>
-      </View>
+      ) : null}
       <Message error={task.error} />
+      <Sheet
+        visible={sourceSheetOpen}
+        eyebrow="ATTACH PHOTO"
+        title="사진 첨부"
+        onDismiss={() => setSourceSheetOpen(false)}
+      >
+        <View style={{ gap: 10 }}>
+          {Platform.OS !== "web" ? (
+            <SheetOptionRow
+              variant="card"
+              title="카메라로 촬영"
+              subtitle="지금 바로 사진을 촬영해 첨부합니다"
+              icon={
+                <Camera
+                  size={18}
+                  color={amberCellar.colors.secondary}
+                  strokeWidth={1.9}
+                />
+              }
+              onPress={() => selectSheetSource("camera")}
+            />
+          ) : null}
+          <SheetOptionRow
+            variant="card"
+            title="사진 보관함"
+            subtitle="앨범에서 사진을 선택합니다 (최대 5장)"
+            icon={
+              <ImageIcon
+                size={18}
+                color={amberCellar.colors.secondary}
+                strokeWidth={1.9}
+              />
+            }
+            onPress={() => selectSheetSource("library")}
+          />
+          <SheetOptionRow
+            variant="card"
+            title="파일에서 선택"
+            subtitle="JPEG, PNG, WebP 이미지 파일을 선택합니다"
+            icon={
+              <FolderOpen
+                size={18}
+                color={amberCellar.colors.secondary}
+                strokeWidth={1.9}
+              />
+            }
+            onPress={() => selectSheetSource("file")}
+          />
+        </View>
+      </Sheet>
     </View>
   );
 }
@@ -239,55 +468,9 @@ const editorStyles = StyleSheet.create({
     color: amberCellar.colors.onSurface,
     textAlignVertical: "top",
   },
-  photoSection: {
-    gap: 10,
-  },
-  photoHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  photoLabel: {
-    fontFamily: amberCellar.fonts.medium,
-    fontSize: 13,
-    lineHeight: 18,
-    color: amberCellar.colors.onSurfaceVariant,
-  },
-  photoCount: {
-    fontFamily: amberCellar.fonts.mono,
-    color: amberCellar.colors.secondary,
-    ...tabularNums,
-  },
-  hint: {
-    fontFamily: amberCellar.fonts.mono,
-    fontSize: 11,
-    lineHeight: 16,
-    color: amberCellar.colors.outline,
-    ...tabularNums,
-  },
   photoStrip: {
     gap: 10,
     paddingBottom: 2,
-  },
-  uploadTile: {
-    width: 76,
-    height: 76,
-    borderRadius: amberCellar.radii.md,
-    borderCurve: "continuous",
-    backgroundColor: amberCellar.colors.surfaceContainer,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: "#e0c29159",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-  },
-  uploadTileText: {
-    fontFamily: amberCellar.fonts.medium,
-    fontSize: 11,
-    lineHeight: 15,
-    color: amberCellar.colors.secondary,
   },
   thumbTile: {
     width: 76,

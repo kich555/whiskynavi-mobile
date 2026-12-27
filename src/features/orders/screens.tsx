@@ -11,7 +11,14 @@ import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import {
   AlertCircle,
   ArrowRight,
@@ -53,6 +60,7 @@ import {
   useTask,
 } from "@/components/native/ui";
 import { useSession } from "@/lib/providers";
+import { isLargeFontScale, shouldStackActionRow } from "@/lib/responsive";
 import { providerFlow, type PaymentChannel } from "@/lib/provider-flow";
 import { storage } from "@/lib/storage";
 import {
@@ -228,8 +236,56 @@ function CopyPillButton({
 }
 
 function OrderProgressStepper({ order }: { order: UserOrderResponse }) {
+  const { fontScale } = useWindowDimensions();
   const progress = orderProgressSteps(order);
   if (!progress) return null;
+  if (isLargeFontScale(fontScale)) {
+    return (
+      <View style={ui.stepperVertical}>
+        {progress.labels.map((label, idx) => {
+          const isCompleted =
+            progress.completedAll || idx < progress.currentIndex;
+          const isCurrent =
+            !progress.completedAll && idx === progress.currentIndex;
+          const showLine = idx < progress.labels.length - 1;
+          return (
+            <View key={label} style={ui.stepperVerticalStep}>
+              <View style={ui.stepperVerticalRail}>
+                <View
+                  style={[
+                    ui.stepperDot,
+                    isCompleted && ui.stepperDotCompleted,
+                    isCurrent && ui.stepperDotCurrent,
+                  ]}
+                >
+                  {isCompleted ? <View style={ui.stepperInnerDark} /> : null}
+                  {isCurrent ? <View style={ui.stepperInnerAmber} /> : null}
+                </View>
+                {showLine ? (
+                  <View
+                    style={[
+                      ui.stepperVerticalLine,
+                      isCompleted && ui.stepperVerticalLineCompleted,
+                    ]}
+                  />
+                ) : null}
+              </View>
+              <Text
+                style={[
+                  ui.stepperLabel,
+                  ui.stepperLabelVertical,
+                  isCompleted && ui.stepperLabelCompleted,
+                  isCurrent && ui.stepperLabelCurrent,
+                ]}
+              >
+                {label}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+    );
+  }
   const fillPercent = progress.completedAll
     ? "100%"
     : progress.currentIndex === 0
@@ -262,7 +318,6 @@ function OrderProgressStepper({ order }: { order: UserOrderResponse }) {
                 {isCurrent ? <View style={ui.stepperInnerAmber} /> : null}
               </View>
               <Text
-                numberOfLines={1}
                 style={[
                   ui.stepperLabel,
                   isCompleted && ui.stepperLabelCompleted,
@@ -324,13 +379,18 @@ function DetailRow({
   mono?: boolean;
   accentColor?: string;
 }) {
+  const { fontScale } = useWindowDimensions();
+  const stacked = isLargeFontScale(fontScale);
   return (
-    <View style={ui.detailRow}>
-      <Text style={ui.detailLabel}>{label}</Text>
+    <View style={[ui.detailRow, stacked && ui.detailRowStacked]}>
+      <Text style={[ui.detailLabel, stacked && ui.detailLabelStacked]}>
+        {label}
+      </Text>
       <Text
         selectable
         style={[
           ui.detailValue,
+          stacked && ui.detailValueStacked,
           mono && ui.monoValue,
           accentColor ? { color: accentColor } : null,
         ]}
@@ -436,7 +496,10 @@ export function OrdersList({ ticketOnly = false }: { ticketOnly?: boolean }) {
               {ticketOnly ? "TICKET ORDERS" : "ORDER HISTORY"}
             </EditorialEyebrow>
             <View style={ui.listIntroRow}>
-              <Text accessibilityRole="header" style={styles.title}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.title, ui.listIntroTitle]}
+              >
                 {titleText}
               </Text>
               {loadedCount > 0 ? (
@@ -675,6 +738,7 @@ export function OrderSummary({
   pickupLocation?: PickupLocationSummary;
   refresh: () => void;
 }) {
+  const { width, fontScale } = useWindowDimensions();
   const [reason, setReason] = useState("");
   const task = useTask();
   const statusText =
@@ -691,6 +755,17 @@ export function OrderSummary({
   const hasReceipt =
     !guestToken &&
     isReceiptCompletionAllowed(order.orderStatus, order.fulfillmentMethod);
+  const stackBottomActions =
+    (hasCancel || hasReceipt) &&
+    shouldStackActionRow({
+      width,
+      fontScale,
+      maxLabelChars: 6.6,
+      gap: 10,
+      containerPadding: 32,
+      hasIcon: true,
+      compact: true,
+    });
   const cancelDisabled = task.pending || !reason.trim();
   const totalQty = order.totalQuantity ?? order.requestedQuantity;
   const fallbackHeadline =
@@ -1067,7 +1142,12 @@ export function OrderSummary({
         />
       ) : null}
 
-      <View style={ui.bottomActionRow}>
+      <View
+        style={[
+          ui.bottomActionRow,
+          stackBottomActions && ui.bottomActionRowStacked,
+        ]}
+      >
         {hasCancel ? (
           <Pressable
             accessibilityRole="button"
@@ -1077,6 +1157,7 @@ export function OrderSummary({
             onPress={handleCancel}
             style={({ pressed }) => [
               ui.cancelActionBtn,
+              !stackBottomActions && ui.bottomActionFlex,
               cancelDisabled && ui.actionDisabled,
               pressed && !cancelDisabled && ui.pressed,
             ]}
@@ -1089,26 +1170,29 @@ export function OrderSummary({
             <Text style={ui.cancelActionText}>주문 취소 요청</Text>
           </Pressable>
         ) : hasReceipt ? (
-          <View style={{ flex: 1 }}>
-            <Action
-              size="compact"
-              leading={
-                <CircleCheck
-                  size={17}
-                  color={amberCellar.colors.onPrimaryContainer}
-                />
-              }
-              title="수령 완료"
-              disabled={task.pending}
-              onPress={handleReceipt}
-            />
-          </View>
+          <Action
+            size="compact"
+            singleLine={!stackBottomActions}
+            leading={
+              <CircleCheck
+                size={17}
+                color={amberCellar.colors.onPrimaryContainer}
+              />
+            }
+            title="수령 완료"
+            disabled={task.pending}
+            onPress={handleReceipt}
+            style={stackBottomActions ? undefined : ui.bottomActionFlex}
+          />
         ) : null}
 
         <SurfaceLink
           href="/my-page/inquiries/new"
           accessibilityLabel="주문 관련 문의"
-          style={ui.inquiryActionBtn}
+          style={[
+            ui.inquiryActionBtn,
+            !stackBottomActions && ui.bottomActionFlex,
+          ]}
         >
           <MessageCircle
             size={16}
@@ -1324,6 +1408,8 @@ export function PaymentResultScreen({
     message?: string;
     code?: string;
   }>();
+  const { fontScale } = useWindowDimensions();
+  const stackDetailRows = isLargeFontScale(fontScale);
   const [result, setResult] = useState<UserGeneralItemDeliveryOrderResponse>();
   const task = useTask();
   const client = useQueryClient();
@@ -1450,8 +1536,20 @@ export function PaymentResultScreen({
                   result.paymentMethod ?? result.order?.payment?.paymentMethod,
                 )}
               />
-              <View style={ui.detailRow}>
-                <Text style={ui.detailLabel}>결제 상태</Text>
+              <View
+                style={[
+                  ui.detailRow,
+                  stackDetailRows && ui.detailRowBadgeStacked,
+                ]}
+              >
+                <Text
+                  style={[
+                    ui.detailLabel,
+                    stackDetailRows && ui.detailLabelStacked,
+                  ]}
+                >
+                  결제 상태
+                </Text>
                 <Badge
                   label={
                     confirmedPaymentStatus
@@ -1574,8 +1672,20 @@ export function PaymentResultScreen({
                 label="결제 수단"
                 value={params.paymentKey ? "토스페이먼츠" : "—"}
               />
-              <View style={ui.detailRow}>
-                <Text style={ui.detailLabel}>결제 상태</Text>
+              <View
+                style={[
+                  ui.detailRow,
+                  stackDetailRows && ui.detailRowBadgeStacked,
+                ]}
+              >
+                <Text
+                  style={[
+                    ui.detailLabel,
+                    stackDetailRows && ui.detailLabelStacked,
+                  ]}
+                >
+                  결제 상태
+                </Text>
                 <Badge label="승인 대기" tone="secondary" />
               </View>
             </View>
@@ -1709,6 +1819,10 @@ const ui = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
+  listIntroTitle: {
+    flex: 1,
+    minWidth: 0,
+  },
   pageHeader: {
     gap: 6,
   },
@@ -1724,15 +1838,18 @@ const ui = StyleSheet.create({
   },
   cardHeader: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 10,
+    rowGap: 4,
   },
   cardHeaderLeft: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     flexShrink: 1,
+    minWidth: 0,
   },
   sectionIconBox: {
     width: 30,
@@ -1746,12 +1863,14 @@ const ui = StyleSheet.create({
     justifyContent: "center",
   },
   cardTitle: {
+    flexShrink: 1,
     fontFamily: amberCellar.fonts.bold,
     fontSize: 15,
     lineHeight: 21,
     color: amberCellar.colors.onSurface,
   },
   countMono: {
+    flexShrink: 0,
     fontFamily: amberCellar.fonts.mono,
     fontSize: 12,
     lineHeight: 16,
@@ -1817,6 +1936,30 @@ const ui = StyleSheet.create({
     paddingBottom: 2,
     position: "relative",
   },
+  stepperVertical: {
+    paddingTop: 4,
+    gap: 0,
+  },
+  stepperVerticalStep: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  stepperVerticalRail: {
+    alignItems: "center",
+    width: 16,
+    paddingTop: 2,
+  },
+  stepperVerticalLine: {
+    width: 2,
+    height: 16,
+    marginVertical: 2,
+    borderRadius: 1,
+    backgroundColor: amberCellar.colors.surfaceHigh,
+  },
+  stepperVerticalLineCompleted: {
+    backgroundColor: amberCellar.colors.primaryContainer,
+  },
   stepperTrack: {
     position: "absolute",
     left: 24,
@@ -1839,6 +1982,7 @@ const ui = StyleSheet.create({
   },
   stepperStep: {
     flex: 1,
+    minWidth: 0,
     alignItems: "center",
     gap: 6,
   },
@@ -1874,11 +2018,19 @@ const ui = StyleSheet.create({
     backgroundColor: amberCellar.colors.primaryContainer,
   },
   stepperLabel: {
+    paddingHorizontal: 2,
     fontFamily: amberCellar.fonts.body,
     fontSize: 11,
     lineHeight: 15,
     color: amberCellar.colors.outline,
     textAlign: "center",
+  },
+  stepperLabelVertical: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 0,
+    paddingBottom: 6,
+    textAlign: "left",
   },
   stepperLabelCompleted: {
     fontFamily: amberCellar.fonts.medium,
@@ -1894,6 +2046,16 @@ const ui = StyleSheet.create({
     justifyContent: "space-between",
     gap: 14,
   },
+  detailRowStacked: {
+    flexDirection: "column",
+    alignItems: "stretch",
+    gap: 4,
+  },
+  detailRowBadgeStacked: {
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: 4,
+  },
   detailLabel: {
     flexShrink: 0,
     minWidth: 76,
@@ -1902,13 +2064,21 @@ const ui = StyleSheet.create({
     lineHeight: 20,
     color: amberCellar.colors.outline,
   },
+  detailLabelStacked: {
+    minWidth: 0,
+  },
   detailValue: {
     flex: 1,
+    minWidth: 0,
     textAlign: "right",
     fontFamily: amberCellar.fonts.medium,
     fontSize: 13.5,
     lineHeight: 20,
     color: amberCellar.colors.onSurface,
+  },
+  detailValueStacked: {
+    flex: 0,
+    textAlign: "left",
   },
   monoValue: {
     fontFamily: amberCellar.fonts.mono,
@@ -1955,17 +2125,23 @@ const ui = StyleSheet.create({
   },
   totalRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
+    rowGap: 4,
   },
   totalLabel: {
+    flexShrink: 0,
     fontFamily: amberCellar.fonts.bold,
     fontSize: 14,
     lineHeight: 20,
     color: amberCellar.colors.onSurface,
   },
   totalAmountHighlight: {
+    flexShrink: 1,
+    marginLeft: "auto",
+    textAlign: "right",
     fontFamily: amberCellar.fonts.mono,
     fontSize: 18,
     lineHeight: 24,
@@ -1974,6 +2150,9 @@ const ui = StyleSheet.create({
     ...tabularNums,
   },
   resultTotalAmount: {
+    flexShrink: 1,
+    marginLeft: "auto",
+    textAlign: "right",
     fontFamily: amberCellar.fonts.mono,
     fontSize: 18,
     lineHeight: 24,
@@ -2158,10 +2337,15 @@ const ui = StyleSheet.create({
     alignItems: "stretch",
     gap: 10,
   },
-  cancelActionBtn: {
+  bottomActionRowStacked: {
+    flexDirection: "column",
+  },
+  bottomActionFlex: {
     flex: 1,
+  },
+  cancelActionBtn: {
     minHeight: 48,
-    paddingHorizontal: 14,
+    paddingHorizontal: 10,
     paddingVertical: 12,
     borderRadius: amberCellar.radii.md,
     borderCurve: "continuous",
@@ -2174,15 +2358,16 @@ const ui = StyleSheet.create({
     gap: 6,
   },
   cancelActionText: {
+    flexShrink: 1,
+    textAlign: "center",
     fontFamily: amberCellar.fonts.bold,
     fontSize: 14,
     lineHeight: 20,
     color: amberCellar.colors.error,
   },
   inquiryActionBtn: {
-    flex: 1,
     minHeight: 48,
-    paddingHorizontal: 14,
+    paddingHorizontal: 10,
     paddingVertical: 12,
     borderRadius: amberCellar.radii.md,
     borderCurve: "continuous",
@@ -2195,6 +2380,8 @@ const ui = StyleSheet.create({
     gap: 6,
   },
   inquiryActionText: {
+    flexShrink: 1,
+    textAlign: "center",
     fontFamily: amberCellar.fonts.bold,
     fontSize: 14,
     lineHeight: 20,
@@ -2279,6 +2466,8 @@ const ui = StyleSheet.create({
     paddingVertical: 10,
   },
   memberOutlineBtnText: {
+    flexShrink: 1,
+    textAlign: "center",
     fontFamily: amberCellar.fonts.bold,
     fontSize: 13.5,
     lineHeight: 19,

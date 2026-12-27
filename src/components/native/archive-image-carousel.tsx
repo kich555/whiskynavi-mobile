@@ -1,6 +1,7 @@
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentRef,
@@ -11,6 +12,7 @@ import {
   Pressable,
   ScrollView,
   Text,
+  useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -23,56 +25,61 @@ export function ArchiveImageCarousel({
   label,
   badge,
   onImagePress,
+  fullBleed = false,
+  topInset = 0,
 }: {
   images: (string | undefined)[];
   label: string;
   badge?: string;
   onImagePress: (uri: string) => void;
+  fullBleed?: boolean;
+  topInset?: number;
 }) {
-  const unique = [
-    ...new Set(images.filter((uri): uri is string => Boolean(uri))),
-  ];
-  return (
-    <ImagePager
-      key={JSON.stringify(unique)}
-      images={unique}
-      label={label}
-      badge={badge}
-      onImagePress={onImagePress}
-    />
+  const unique = useMemo(
+    () => [...new Set(images.filter((uri): uri is string => Boolean(uri)))],
+    [images],
   );
-}
-
-function ImagePager({
-  images,
-  label,
-  badge,
-  onImagePress,
-}: {
-  images: string[];
-  label: string;
-  badge?: string;
-  onImagePress: (uri: string) => void;
-}) {
+  const { width: windowWidth } = useWindowDimensions();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const current = useRef(0);
   const [index, setIndex] = useState(0);
-  const [width, setWidth] = useState(0);
-  const count = images.length;
+  const [width, setWidth] = useState(() =>
+    Math.max(1, Math.min(windowWidth, 760) - (fullBleed ? 0 : 32)),
+  );
+  const count = unique.length;
   const looping = count > 1;
   // One matching image at each edge lets the native pager cross either boundary.
-  const slides = looping ? [images[count - 1], ...images, images[0]] : images;
+  const slides = useMemo(
+    () =>
+      looping
+        ? [
+            {
+              key: `clone-start:${unique[count - 1]}`,
+              uri: unique[count - 1]!,
+            },
+            ...unique.map((uri) => ({ key: `slide:${uri}`, uri })),
+            { key: `clone-end:${unique[0]}`, uri: unique[0]! },
+          ]
+        : unique.map((uri) => ({ key: `slide:${uri}`, uri })),
+    [count, looping, unique],
+  );
+
+  const safeIndex = count > 0 ? Math.min(index, count - 1) : 0;
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useLayoutEffect(() => {
     clearTimeout(timer.current);
-    if (width)
+    const clamped = count > 0 ? Math.min(current.current, count - 1) : 0;
+    current.current = clamped;
+    if (clamped !== index) setIndex(clamped);
+    if (width > 0 && count > 0) {
       scroll.current?.scrollTo({
-        x: (current.current + (looping ? 1 : 0)) * width,
+        x: (clamped + (looping ? 1 : 0)) * width,
         animated: false,
       });
-  }, [width, looping]);
+    }
+  }, [width, looping, count, index]);
 
   const settle = (offset: number) => {
     if (!width || !looping) return;
@@ -92,12 +99,18 @@ function ImagePager({
   return (
     <View testID="archive-image-carousel">
       <View
-        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        onLayout={(event) => {
+          const next = event.nativeEvent.layout.width;
+          if (next > 0 && Math.abs(next - width) > 1) {
+            setWidth(next);
+          }
+        }}
         style={{
           backgroundColor: amberCellar.colors.surfaceLow,
-          borderRadius: amberCellar.radii.lg,
+          borderRadius: fullBleed ? 0 : amberCellar.radii.lg,
           borderCurve: "continuous",
-          borderWidth: 1,
+          borderWidth: fullBleed ? 0 : 1,
+          borderBottomWidth: fullBleed ? 1 : 1,
           borderColor: "#53443838",
           overflow: "hidden",
           position: "relative",
@@ -109,7 +122,7 @@ function ImagePager({
             aspectRatio={4 / 5}
             backgroundColor={amberCellar.colors.surfaceLow}
           />
-        ) : width > 0 ? (
+        ) : (
           <ScrollView
             ref={scroll}
             testID="archive-image-scroll"
@@ -147,12 +160,12 @@ function ImagePager({
                 : undefined
             }
           >
-            {slides.map((uri, page) => {
+            {slides.map((slide, page) => {
               const original = looping ? page - 1 : page;
-              const active = original === index;
+              const active = original === safeIndex;
               return (
                 <View
-                  key={`${page}:${uri}`}
+                  key={slide.key}
                   aria-hidden={!active}
                   accessibilityElementsHidden={!active}
                   importantForAccessibility={
@@ -162,16 +175,17 @@ function ImagePager({
                     width,
                     aspectRatio: 4 / 5,
                     padding: 16,
+                    paddingTop: 16 + topInset,
                   }}
                 >
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`${label} 이미지 확대`}
-                    onPress={() => onImagePress(uri)}
+                    onPress={() => onImagePress(slide.uri)}
                     style={{ width: "100%", height: "100%" }}
                   >
                     <Photo
-                      uri={uri}
+                      uri={slide.uri}
                       label={label}
                       backgroundColor="transparent"
                       fill
@@ -181,17 +195,14 @@ function ImagePager({
               );
             })}
           </ScrollView>
-        ) : (
-          <View style={{ width: "100%", aspectRatio: 4 / 5 }} />
         )}
         {badge ? (
           <View
             pointerEvents="none"
             style={{
               position: "absolute",
-              top: 14,
-              left: 14,
-              maxWidth: "75%",
+              ...(fullBleed ? { bottom: 14, left: 16 } : { top: 14, left: 14 }),
+              maxWidth: "70%",
               paddingHorizontal: 12,
               paddingVertical: 4,
               borderRadius: amberCellar.radii.pill,
@@ -247,13 +258,13 @@ function ImagePager({
             alignItems: "center",
           }}
         >
-          {images.map((uri, i) => (
+          {unique.map((uri, i) => (
             <Pressable
               key={uri}
               accessibilityRole="button"
               accessibilityLabel={`${i + 1}번째 이미지 보기`}
-              accessibilityState={{ selected: i === index }}
-              aria-pressed={i === index}
+              accessibilityState={{ selected: i === safeIndex }}
+              aria-pressed={i === safeIndex}
               onPress={() => {
                 clearTimeout(timer.current);
                 current.current = i;
@@ -264,7 +275,7 @@ function ImagePager({
                 });
               }}
               style={{
-                minWidth: i === index ? 24 : 18,
+                minWidth: i === safeIndex ? 24 : 18,
                 height: 32,
                 alignItems: "center",
                 justifyContent: "center",
@@ -273,11 +284,11 @@ function ImagePager({
             >
               <View
                 style={{
-                  width: i === index ? 16 : 6,
+                  width: i === safeIndex ? 16 : 6,
                   height: 6,
                   borderRadius: amberCellar.radii.pill,
                   backgroundColor:
-                    i === index
+                    i === safeIndex
                       ? amberCellar.colors.primaryContainer
                       : amberCellar.colors.surfaceHighest,
                 }}

@@ -1,10 +1,10 @@
-import { Link } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import {
   EditorialEyebrow,
   Screen,
   SurfaceCard,
+  SurfaceLink,
   styles,
 } from "@/components/native/ui";
 
@@ -68,22 +68,13 @@ export default function NotFound() {
             화면입니다.
           </Text>
         </View>
-        <Link href="/" asChild>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel="홈으로 돌아가기"
-            style={({ pressed }) => [
-              styles.button,
-              {
-                width: "100%",
-                marginTop: 8,
-                opacity: pressed ? 0.84 : 1,
-              },
-            ]}
-          >
-            <Text style={styles.buttonText}>홈으로 돌아가기</Text>
-          </Pressable>
-        </Link>
+        <SurfaceLink
+          href="/"
+          accessibilityLabel="홈으로 돌아가기"
+          style={[styles.button, { width: "100%", marginTop: 8 }]}
+        >
+          <Text style={styles.buttonText}>홈으로 돌아가기</Text>
+        </SurfaceLink>
       </SurfaceCard>
     </Screen>
   );

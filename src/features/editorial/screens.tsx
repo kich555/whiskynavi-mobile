@@ -26,6 +26,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { Image } from "expo-image";
@@ -43,7 +44,13 @@ import {
   Share2,
   ZoomIn,
 } from "lucide-react-native";
-import { Badge, EditorialEyebrow, colors } from "@/components/native/ui";
+import {
+  Badge,
+  EditorialEyebrow,
+  SurfaceLink,
+  colors,
+  useInsideNativeTabs,
+} from "@/components/native/ui";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import {
   categories,
@@ -55,6 +62,7 @@ import {
 import { StoryMarkup } from "./markup";
 import { storage } from "@/lib/storage";
 import { editorialImages } from "./images";
+import { shouldStackCompactRow } from "@/lib/responsive";
 import { createURL } from "expo-linking";
 
 const StoryCard = memo(function StoryCard({
@@ -69,87 +77,13 @@ const StoryCard = memo(function StoryCard({
   const hasCover = Boolean(cover && !coverFailed);
   if (featured) {
     return (
-      <Link
-        href={{ pathname: "/stories/[slug]", params: { slug: story.slug } }}
-        asChild
-      >
-        <Pressable
-          testID={`story-card-${story.slug}`}
-          style={({ pressed }) => [css.heroCard, pressed && css.cardPressed]}
-          accessibilityRole="link"
-        >
-          {hasCover ? (
-            <View style={css.heroMediaFrame}>
-              <Image
-                testID="story-cover"
-                source={cover}
-                onError={() => setCoverFailed(true)}
-                contentFit="cover"
-                cachePolicy="memory-disk"
-                recyclingKey={story.id}
-                style={css.heroCover}
-              />
-              <LinearGradient
-                pointerEvents="none"
-                colors={["#13131308", "#1313138c", "#131313f2"]}
-                style={StyleSheet.absoluteFill}
-              />
-              <View style={css.featuredPillWrap} pointerEvents="none">
-                <View style={css.featuredPill}>
-                  <Text style={css.featuredPillText}>
-                    FEATURED · {story.categoryLabel}
-                  </Text>
-                </View>
-              </View>
-              <View testID="story-body" style={css.heroOverlayBody}>
-                <Text numberOfLines={2} style={css.heroTitle}>
-                  {story.title}
-                </Text>
-                <Text numberOfLines={1} style={css.heroDescription}>
-                  {story.description || "다음 이야기를 준비하고 있습니다."}
-                </Text>
-                <Text style={css.heroMeta}>
-                  읽기 {story.readingMinutes}분
-                  {story.status === "draft" ? " · 검토 중" : ""}
-                </Text>
-              </View>
-            </View>
-          ) : (
-            <View testID="story-body" style={css.heroFallbackBody}>
-              <View style={css.heroFallbackTop}>
-                <View style={css.featuredPill}>
-                  <Text style={css.featuredPillText}>
-                    FEATURED · {story.categoryLabel}
-                  </Text>
-                </View>
-                <BookOpen color={amberCellar.colors.outline} size={18} />
-              </View>
-              <Text style={css.heroTitle}>{story.title}</Text>
-              <Text numberOfLines={2} style={css.heroDescription}>
-                {story.description || "다음 이야기를 준비하고 있습니다."}
-              </Text>
-              <Text style={css.heroMeta}>
-                읽기 {story.readingMinutes}분
-                {story.status === "draft" ? " · 검토 중" : ""}
-              </Text>
-            </View>
-          )}
-        </Pressable>
-      </Link>
-    );
-  }
-  return (
-    <Link
-      href={{ pathname: "/stories/[slug]", params: { slug: story.slug } }}
-      asChild
-    >
-      <Pressable
+      <SurfaceLink
+        href={`/stories/${story.slug}`}
         testID={`story-card-${story.slug}`}
-        style={({ pressed }) => [css.rowCard, pressed && css.cardPressed]}
-        accessibilityRole="link"
+        style={css.heroCard}
       >
-        <View style={css.thumbFrame}>
-          {hasCover ? (
+        {hasCover ? (
+          <View style={css.heroMediaFrame}>
             <Image
               testID="story-cover"
               source={cover}
@@ -157,38 +91,104 @@ const StoryCard = memo(function StoryCard({
               contentFit="cover"
               cachePolicy="memory-disk"
               recyclingKey={story.id}
-              style={css.thumbImage}
+              style={[StyleSheet.absoluteFill, css.heroCover]}
             />
-          ) : (
-            <View style={css.thumbPlaceholder}>
-              <BookOpen color={amberCellar.colors.outline} size={20} />
+            <LinearGradient
+              pointerEvents="none"
+              colors={["#13131308", "#1313138c", "#131313f2"]}
+              style={StyleSheet.absoluteFill}
+            />
+            <View style={css.featuredPillWrap} pointerEvents="none">
+              <View style={css.featuredPill}>
+                <Text style={css.featuredPillText}>
+                  FEATURED · {story.categoryLabel}
+                </Text>
+              </View>
             </View>
-          )}
-        </View>
-        <View testID="story-body" style={css.rowBody}>
-          <View style={css.rowTop}>
-            <Text style={css.rowCategory}>{story.categoryLabel}</Text>
-            <Text numberOfLines={2} style={css.rowTitle}>
-              {story.title}
-            </Text>
-            <Text numberOfLines={1} style={css.rowDescription}>
+            <View testID="story-body" style={css.heroOverlayBody}>
+              <Text numberOfLines={2} style={css.heroTitle}>
+                {story.title}
+              </Text>
+              <Text numberOfLines={1} style={css.heroDescription}>
+                {story.description || "다음 이야기를 준비하고 있습니다."}
+              </Text>
+              <Text style={css.heroMeta}>
+                읽기 {story.readingMinutes}분
+                {story.status === "draft" ? " · 검토 중" : ""}
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <View testID="story-body" style={css.heroFallbackBody}>
+            <View style={css.heroFallbackTop}>
+              <View style={css.featuredPill}>
+                <Text style={css.featuredPillText}>
+                  FEATURED · {story.categoryLabel}
+                </Text>
+              </View>
+              <BookOpen color={amberCellar.colors.outline} size={18} />
+            </View>
+            <Text style={css.heroTitle}>{story.title}</Text>
+            <Text numberOfLines={2} style={css.heroDescription}>
               {story.description || "다음 이야기를 준비하고 있습니다."}
             </Text>
-          </View>
-          <View style={css.rowFooter}>
-            <Text style={css.meta}>
+            <Text style={css.heroMeta}>
               읽기 {story.readingMinutes}분
               {story.status === "draft" ? " · 검토 중" : ""}
             </Text>
-            <ArrowRight size={15} color={amberCellar.colors.outline} />
           </View>
+        )}
+      </SurfaceLink>
+    );
+  }
+  return (
+    <SurfaceLink
+      href={`/stories/${story.slug}`}
+      testID={`story-card-${story.slug}`}
+      style={css.rowCard}
+    >
+      <View style={css.thumbFrame}>
+        {hasCover ? (
+          <Image
+            testID="story-cover"
+            source={cover}
+            onError={() => setCoverFailed(true)}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            recyclingKey={story.id}
+            style={css.thumbImage}
+          />
+        ) : (
+          <View style={css.thumbPlaceholder}>
+            <BookOpen color={amberCellar.colors.outline} size={20} />
+          </View>
+        )}
+      </View>
+      <View testID="story-body" style={css.rowBody}>
+        <View style={css.rowTop}>
+          <Text style={css.rowCategory}>{story.categoryLabel}</Text>
+          <Text numberOfLines={2} style={css.rowTitle}>
+            {story.title}
+          </Text>
+          <Text numberOfLines={1} style={css.rowDescription}>
+            {story.description || "다음 이야기를 준비하고 있습니다."}
+          </Text>
         </View>
-      </Pressable>
-    </Link>
+        <View style={css.rowFooter}>
+          <Text style={css.meta}>
+            읽기 {story.readingMinutes}분
+            {story.status === "draft" ? " · 검토 중" : ""}
+          </Text>
+          <ArrowRight size={15} color={amberCellar.colors.outline} />
+        </View>
+      </View>
+    </SurfaceLink>
   );
 });
 
 export function StoriesScreen() {
+  const insideNativeTabs = useInsideNativeTabs();
+  const skipBottomSafeArea = insideNativeTabs && Platform.OS === "android";
   const [category, setCategory] = useState("all");
   const categorySeg = useSlidingSegments(category);
   const [query, setQuery] = useState("");
@@ -212,13 +212,17 @@ export function StoriesScreen() {
     [hasFilters],
   );
   return (
-    <>
+    <SafeAreaView
+      edges={
+        skipBottomSafeArea ? ["left", "right"] : ["bottom", "left", "right"]
+      }
+      style={css.list}
+    >
       <FlatList
         data={data}
         keyExtractor={(s) => s.id}
         renderItem={render}
         style={css.list}
-        contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[css.container, css.listContainer]}
         keyboardDismissMode="on-drag"
@@ -356,7 +360,7 @@ export function StoriesScreen() {
           </View>
         }
       />
-    </>
+    </SafeAreaView>
   );
 }
 
@@ -465,6 +469,8 @@ function ImageBlock({ block }: { block: Block }) {
 
 export function StoryScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { width, fontScale } = useWindowDimensions();
+  const stackFooterButtons = shouldStackCompactRow(width, fontScale);
   const story = findStory(slug);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const positions = useRef<Record<string, number>>({});
@@ -701,12 +707,18 @@ export function StoryScreen() {
           </View>
 
           <View style={css.end}>
-            <View style={css.footerButtons}>
+            <View
+              style={[
+                css.footerButtons,
+                stackFooterButtons && css.footerButtonsStacked,
+              ]}
+            >
               <Pressable
                 accessibilityRole="button"
                 onPress={handleShare}
                 style={({ pressed }) => [
                   css.footerPrimaryPill,
+                  !stackFooterButtons && css.footerButtonInline,
                   pressed && css.controlPressed,
                 ]}
               >
@@ -714,7 +726,12 @@ export function StoryScreen() {
                   size={16}
                   color={amberCellar.colors.onPrimaryContainer}
                 />
-                <Text style={css.footerPrimaryText}>이야기 공유</Text>
+                <Text
+                  numberOfLines={stackFooterButtons ? undefined : 1}
+                  style={css.footerPrimaryText}
+                >
+                  이야기 공유
+                </Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -723,11 +740,17 @@ export function StoryScreen() {
                 }
                 style={({ pressed }) => [
                   css.footerPill,
+                  !stackFooterButtons && css.footerButtonInline,
                   pressed && css.controlPressed,
                 ]}
               >
                 <ArrowUp size={16} color={amberCellar.colors.onSurface} />
-                <Text style={css.footerPillText}>맨 위로</Text>
+                <Text
+                  numberOfLines={stackFooterButtons ? undefined : 1}
+                  style={css.footerPillText}
+                >
+                  맨 위로
+                </Text>
               </Pressable>
             </View>
             <Link href="/stories" style={css.endLink}>
@@ -878,19 +901,18 @@ const css = StyleSheet.create({
   },
   heroMediaFrame: {
     width: "100%",
-    aspectRatio: 1.6,
+    minHeight: 212,
     position: "relative",
+    justifyContent: "space-between",
+    gap: 16,
     backgroundColor: amberCellar.colors.surfaceContainer,
   },
   heroCover: {
-    width: "100%",
-    height: "100%",
     backgroundColor: amberCellar.colors.surfaceContainer,
   },
   featuredPillWrap: {
-    position: "absolute",
-    top: 12,
-    left: 12,
+    paddingTop: 16,
+    paddingHorizontal: 16,
   },
   featuredPill: {
     paddingHorizontal: 10,
@@ -900,6 +922,8 @@ const css = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#e0c29133",
     alignSelf: "flex-start",
+    maxWidth: "100%",
+    flexShrink: 1,
   },
   featuredPillText: {
     fontFamily: amberCellar.fonts.bold,
@@ -909,11 +933,8 @@ const css = StyleSheet.create({
     color: amberCellar.colors.secondary,
   },
   heroOverlayBody: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingBottom: 16,
     gap: 5,
   },
   heroFallbackBody: {
@@ -1008,17 +1029,15 @@ const css = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
     paddingTop: 6,
-  },
-  cardPressed: {
-    backgroundColor: amberCellar.colors.surfaceContainer,
-    borderColor: amberCellar.colors.subtleBorder,
   },
   meta: {
     fontFamily: amberCellar.fonts.mono,
     fontSize: 11,
     lineHeight: 16,
     color: amberCellar.colors.outline,
+    flexShrink: 1,
     ...tabularNums,
   },
   empty: {
@@ -1091,7 +1110,9 @@ const css = StyleSheet.create({
   readerTopMeta: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 10,
+    rowGap: 6,
     marginBottom: 12,
   },
   readerMinutes: {
@@ -1099,6 +1120,7 @@ const css = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     color: amberCellar.colors.onSurfaceVariant,
+    flexShrink: 1,
     ...tabularNums,
   },
   readerDescription: {
@@ -1112,7 +1134,9 @@ const css = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
     gap: 12,
+    rowGap: 4,
     marginBottom: 20,
   },
   back: {
@@ -1170,6 +1194,8 @@ const css = StyleSheet.create({
     paddingHorizontal: 16,
   },
   tocTitle: {
+    flex: 1,
+    minWidth: 0,
     fontFamily: amberCellar.fonts.medium,
     fontSize: 13.5,
     lineHeight: 20,
@@ -1275,12 +1301,19 @@ const css = StyleSheet.create({
   },
   footerButtons: {
     flexDirection: "row",
+    alignItems: "stretch",
     gap: 12,
   },
-  footerPrimaryPill: {
+  footerButtonsStacked: {
+    flexDirection: "column",
+  },
+  footerButtonInline: {
     flex: 1,
-    height: 48,
-    paddingHorizontal: 16,
+  },
+  footerPrimaryPill: {
+    minHeight: 48,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
     borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
     backgroundColor: amberCellar.colors.primaryContainer,
@@ -1294,11 +1327,13 @@ const css = StyleSheet.create({
     fontSize: 14,
     lineHeight: 18,
     color: amberCellar.colors.onPrimaryContainer,
+    flexShrink: 1,
+    textAlign: "center",
   },
   footerPill: {
-    flex: 1,
-    height: 48,
-    paddingHorizontal: 16,
+    minHeight: 48,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
     borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
     backgroundColor: amberCellar.colors.surfaceContainer,
@@ -1314,6 +1349,8 @@ const css = StyleSheet.create({
     fontSize: 14,
     lineHeight: 18,
     color: amberCellar.colors.onSurface,
+    flexShrink: 1,
+    textAlign: "center",
   },
   endLink: {
     color: amberCellar.colors.secondary,

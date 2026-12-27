@@ -10,6 +10,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import {
   Check,
@@ -55,6 +56,7 @@ import {
 } from "@/components/native/ui";
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 import { safeReturnPath } from "@/lib/callback-policy";
+import { NARROW_WIDTH, isLargeFontScale } from "@/lib/responsive";
 import { session } from "@/lib/session";
 import { PRIVACY_TEXT } from "@/lib/privacy";
 import { providerFlow } from "@/lib/provider-flow";
@@ -256,6 +258,7 @@ export function SignInScreen() {
 }
 
 export function FindPasswordScreen() {
+  const { fontScale } = useWindowDimensions();
   const { callbackUrl } = useLocalSearchParams<{ callbackUrl?: string }>();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -316,7 +319,7 @@ export function FindPasswordScreen() {
               >
                 <KeyRound size={17} color={amberCellar.colors.primary} />
               </View>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Text style={authStyles.stepLabel}>STEP 01 · EMAIL VERIFY</Text>
                 <Text style={authStyles.cardTitle}>이메일 인증 및 초기화</Text>
               </View>
@@ -372,6 +375,8 @@ export function FindPasswordScreen() {
                 />
                 <Action
                   title="확인 및 비밀번호 초기화"
+                  singleLine={!isLargeFontScale(fontScale)}
+                  style={{ paddingHorizontal: 12 }}
                   disabled={task.pending || !code}
                   onPress={() =>
                     void task.run(async () => {
@@ -416,6 +421,9 @@ export function FindPasswordScreen() {
 }
 
 export function SignUpScreen() {
+  const { width, fontScale } = useWindowDimensions();
+  const stackInlineActions =
+    isLargeFontScale(fontScale) || width < NARROW_WIDTH;
   const { callbackUrl } = useLocalSearchParams<{ callbackUrl?: string }>();
   const profile = useSyncExternalStore(
     providerFlow.subscribe,
@@ -517,7 +525,7 @@ export function SignUpScreen() {
               }
             />
           </View>
-          <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
             <Text style={authStyles.stepLabel}>STEP 01</Text>
             <Text style={authStyles.cardTitle}>NICE 본인인증</Text>
           </View>
@@ -568,7 +576,7 @@ export function SignUpScreen() {
           {/* STEP 02: 계정 정보 */}
           <SurfaceCard style={authStyles.formCard}>
             <View style={authStyles.cardHeaderRow}>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Text style={authStyles.stepLabel}>STEP 02</Text>
                 <Text style={authStyles.cardTitle}>계정 정보</Text>
               </View>
@@ -610,8 +618,19 @@ export function SignUpScreen() {
                 }
               />
               {availableEmail === email && email ? (
-                <View style={authStyles.inlineActionRow}>
-                  <View style={{ flex: 1 }}>
+                <View
+                  style={[
+                    authStyles.inlineActionRow,
+                    stackInlineActions
+                      ? { flexDirection: "column", alignItems: "stretch" }
+                      : null,
+                  ]}
+                >
+                  <View
+                    style={
+                      stackInlineActions ? undefined : { flex: 1, minWidth: 0 }
+                    }
+                  >
                     <Field
                       label="이메일 인증코드"
                       value={code}
@@ -620,7 +639,13 @@ export function SignUpScreen() {
                       placeholder="인증코드 입력"
                     />
                   </View>
-                  <View style={authStyles.inlineActionButton}>
+                  <View
+                    style={
+                      stackInlineActions
+                        ? undefined
+                        : authStyles.inlineActionButton
+                    }
+                  >
                     <Action
                       secondary
                       size="compact"
@@ -628,6 +653,7 @@ export function SignUpScreen() {
                       accessibilityLabel={
                         emailVerified ? "이메일 인증 완료" : "인증코드 확인"
                       }
+                      style={{ minHeight: 54 }}
                       disabled={task.pending || !code || emailVerified}
                       onPress={() =>
                         void task.run(async () => {
@@ -646,8 +672,19 @@ export function SignUpScreen() {
               ) : null}
             </View>
 
-            <View style={authStyles.inlineActionRow}>
-              <View style={{ flex: 1 }}>
+            <View
+              style={[
+                authStyles.inlineActionRow,
+                stackInlineActions
+                  ? { flexDirection: "column", alignItems: "stretch" }
+                  : null,
+              ]}
+            >
+              <View
+                style={
+                  stackInlineActions ? undefined : { flex: 1, minWidth: 0 }
+                }
+              >
                 <Field
                   label="닉네임 (한글·영문·숫자 2~16자)"
                   value={username}
@@ -659,7 +696,11 @@ export function SignUpScreen() {
                   }}
                 />
               </View>
-              <View style={authStyles.inlineActionButton}>
+              <View
+                style={
+                  stackInlineActions ? undefined : authStyles.inlineActionButton
+                }
+              >
                 <Action
                   secondary
                   size="compact"
@@ -667,6 +708,7 @@ export function SignUpScreen() {
                   accessibilityLabel={
                     usernameVerified ? "닉네임 확인 완료" : "닉네임 중복 확인"
                   }
+                  style={{ minHeight: 54 }}
                   disabled={
                     task.pending || !/^[가-힣A-Za-z0-9]{2,16}$/.test(username)
                   }
@@ -738,7 +780,7 @@ export function SignUpScreen() {
           {/* STEP 03: 약관 동의 */}
           <SurfaceCard style={authStyles.formCard}>
             <View style={authStyles.cardHeaderRow}>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Text style={authStyles.stepLabel}>STEP 03</Text>
                 <Text style={authStyles.cardTitle}>약관 동의</Text>
               </View>
@@ -1121,14 +1163,17 @@ const authStyles = StyleSheet.create({
     color: amberCellar.colors.onSurfaceVariant,
   },
   formCard: {
-    padding: 20,
+    paddingVertical: 20,
+    paddingHorizontal: 16,
     gap: 16,
   },
   inlineLinks: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "center",
     gap: 14,
+    rowGap: 4,
     paddingTop: 4,
   },
   inlineLinkMuted: {
@@ -1154,9 +1199,11 @@ const authStyles = StyleSheet.create({
   },
   guestHelperCard: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
+    rowGap: 6,
     paddingHorizontal: 16,
     paddingVertical: 14,
     backgroundColor: amberCellar.colors.surfaceContainer,
@@ -1170,18 +1217,23 @@ const authStyles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     flexShrink: 1,
+    minWidth: 0,
   },
   guestPrompt: {
     fontFamily: "NaviSans",
     fontSize: 12.5,
     lineHeight: 18,
     color: amberCellar.colors.onSurfaceVariant,
+    flexShrink: 1,
+    minWidth: 0,
   },
   guestAction: {
     fontFamily: "NaviSansMedium",
     fontSize: 12.5,
     lineHeight: 18,
     color: amberCellar.colors.secondary,
+    marginLeft: "auto",
+    flexShrink: 0,
   },
   inlineActionRow: {
     flexDirection: "row",
@@ -1299,8 +1351,10 @@ const authStyles = StyleSheet.create({
   },
   cardHeaderRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: 10,
+    rowGap: 6,
   },
   stepIconBox: {
     width: 36,
@@ -1357,7 +1411,8 @@ const authStyles = StyleSheet.create({
     ...tabularNums,
   },
   verifyInset: {
-    padding: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
     gap: 12,
     borderRadius: amberCellar.radii.md,
     borderCurve: "continuous",
@@ -1438,6 +1493,8 @@ const authStyles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: amberCellar.colors.onPrimaryContainer,
+    textAlign: "center",
+    flexShrink: 1,
   },
   secondaryLinkButton: {
     width: "100%",
@@ -1456,6 +1513,8 @@ const authStyles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: colors.text,
+    textAlign: "center",
+    flexShrink: 1,
   },
   noticeCard: {
     padding: 16,

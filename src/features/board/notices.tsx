@@ -146,13 +146,17 @@ const noticeStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
     gap: 8,
+    rowGap: 4,
     marginBottom: 2,
   },
   pinnedBrandRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 7,
+    flexShrink: 1,
+    minWidth: 0,
   },
   pinnedPill: {
     paddingHorizontal: 9,
@@ -186,6 +190,8 @@ const noticeStyles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     color: amberCellar.colors.onSurfaceVariant,
+    flexShrink: 1,
+    minWidth: 0,
   },
   pinnedTitleRow: {
     flexDirection: "row",
@@ -219,7 +225,9 @@ const noticeStyles = StyleSheet.create({
   metaRow: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 8,
+    rowGap: 4,
   },
   cardTitle: {
     fontFamily: amberCellar.fonts.bold,

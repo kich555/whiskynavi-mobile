@@ -6,6 +6,7 @@ import {
 import { ComposeButton } from "./compose-button";
 import { memo, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -38,6 +39,7 @@ import {
   Loading,
   SurfaceLink,
   colors,
+  useInsideNativeTabs,
 } from "@/components/native/ui";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import { plainText } from "@/lib/content";
@@ -162,6 +164,9 @@ const FeedRow = memo(function FeedRow({
 export function BoardScreen({ board }: { board: Board }) {
   const [keyword, setKeyword] = useState("");
   const insets = useSafeAreaInsets();
+  const insideNativeTabs = useInsideNativeTabs();
+  const composeBottom =
+    insideNativeTabs && Platform.OS === "android" ? 0 : insets.bottom;
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
@@ -268,14 +273,22 @@ export function BoardScreen({ board }: { board: Board }) {
                     accessibilityLabel={`공지 · ${pinned[0].title}`}
                     style={feed.noticeLink}
                   >
-                    <Badge label="필독" tone="primary" />
+                    <Badge
+                      label="필독"
+                      tone="primary"
+                      style={feed.noticeBadge}
+                    />
                     <Text numberOfLines={1} style={feed.noticeText}>
                       {pinned[0].title}
                     </Text>
                   </SurfaceLink>
                 ) : (
                   <View style={feed.emptyNoticeWrap}>
-                    <Badge label="필독" tone="neutral" />
+                    <Badge
+                      label="필독"
+                      tone="neutral"
+                      style={feed.noticeBadge}
+                    />
                     <Text
                       numberOfLines={1}
                       style={[feed.noticeText, feed.emptyNotice]}
@@ -453,7 +466,7 @@ export function BoardScreen({ board }: { board: Board }) {
       {resource === "posts" ? (
         <View
           pointerEvents="box-none"
-          style={[feed.composeAnchor, { bottom: insets.bottom }]}
+          style={[feed.composeAnchor, { bottom: composeBottom }]}
         >
           <ComposeButton href={`/board/${board}/posts/new`} />
         </View>
@@ -503,6 +516,9 @@ const feed = StyleSheet.create({
     paddingLeft: 10,
     paddingRight: 4,
     minHeight: 44,
+  },
+  noticeBadge: {
+    alignSelf: "center",
   },
   noticeText: {
     fontFamily: amberCellar.fonts.medium,
@@ -773,10 +789,18 @@ const feed = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
     gap: 8,
+    rowGap: 6,
     paddingTop: 2,
   },
-  counters: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  counters: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    flexShrink: 1,
+    minWidth: 0,
+  },
   counter: { flexDirection: "row", alignItems: "center", gap: 4 },
   metricText: {
     fontFamily: amberCellar.fonts.mono,
