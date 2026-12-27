@@ -273,14 +273,22 @@ export function BoardScreen({ board }: { board: Board }) {
                     accessibilityLabel={`공지 · ${pinned[0].title}`}
                     style={feed.noticeLink}
                   >
-                    <Badge label="필독" tone="primary" />
+                    <Badge
+                      label="필독"
+                      tone="primary"
+                      style={feed.noticeBadge}
+                    />
                     <Text numberOfLines={1} style={feed.noticeText}>
                       {pinned[0].title}
                     </Text>
                   </SurfaceLink>
                 ) : (
                   <View style={feed.emptyNoticeWrap}>
-                    <Badge label="필독" tone="neutral" />
+                    <Badge
+                      label="필독"
+                      tone="neutral"
+                      style={feed.noticeBadge}
+                    />
                     <Text
                       numberOfLines={1}
                       style={[feed.noticeText, feed.emptyNotice]}
@@ -508,6 +516,9 @@ const feed = StyleSheet.create({
     paddingLeft: 10,
     paddingRight: 4,
     minHeight: 44,
+  },
+  noticeBadge: {
+    alignSelf: "center",
   },
   noticeText: {
     fontFamily: amberCellar.fonts.medium,

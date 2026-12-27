@@ -615,6 +615,7 @@ export function PostScreen({
                     <Badge
                       label={postCategoryLabel}
                       tone={announcement ? "primary" : "secondary"}
+                      style={boardStyles.centeredBadge}
                     />
                     <View style={boardStyles.originalTopRight}>
                       <Text style={boardStyles.postDate}>
@@ -1208,6 +1209,9 @@ const boardStyles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 10,
     rowGap: 6,
+  },
+  centeredBadge: {
+    alignSelf: "center",
   },
   originalTopRight: {
     flexDirection: "row",

@@ -2469,9 +2469,11 @@ export function EditorialEyebrow({
 export function Badge({
   label,
   tone = "secondary",
+  style,
 }: {
   label: string;
   tone?: "primary" | "secondary" | "tertiary" | "error" | "neutral";
+  style?: StyleProp<ViewStyle>;
 }) {
   const palette = {
     primary: {
@@ -2497,14 +2499,17 @@ export function Badge({
   }[tone];
   return (
     <View
-      style={{
-        flexShrink: 0,
-        paddingHorizontal: 10,
-        paddingVertical: 3,
-        borderRadius: amberCellar.radii.pill,
-        backgroundColor: palette.bg,
-        alignSelf: "flex-start",
-      }}
+      style={[
+        {
+          flexShrink: 0,
+          paddingHorizontal: 10,
+          paddingVertical: 3,
+          borderRadius: amberCellar.radii.pill,
+          backgroundColor: palette.bg,
+          alignSelf: "flex-start",
+        },
+        style,
+      ]}
     >
       <Text
         numberOfLines={1}
