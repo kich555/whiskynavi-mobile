@@ -1,13 +1,7 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Link, useLocalSearchParams, type Href } from "expo-router";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import {
   SlidingPillContainer,
@@ -21,8 +15,10 @@ import {
   NavLink,
   Screen,
   SurfaceCard,
+  SurfaceLink,
   styles,
 } from "@/components/native/ui";
+import { shouldStackCompactRow } from "@/lib/responsive";
 import {
   TERMS_SECTIONS,
   TERMS_EFFECTIVE_DATE,
@@ -72,8 +68,9 @@ const houseBrands = [
 ];
 
 export function AboutScreen() {
-  const { fontScale } = useWindowDimensions();
-  const isSingleColumn = fontScale > 1.3;
+  const { width, fontScale } = useWindowDimensions();
+  const isSingleColumn = shouldStackCompactRow(width, fontScale);
+  const stackContactRow = isSingleColumn || (fontScale > 1.15 && width < 360);
   const philosophy = [
     {
       index: "01",
@@ -267,7 +264,8 @@ export function AboutScreen() {
                     key={item.title}
                     style={{
                       flex: 1,
-                      padding: 16,
+                      minWidth: 0,
+                      padding: 14,
                       minHeight: 148,
                       justifyContent: "space-between",
                       gap: 12,
@@ -280,7 +278,7 @@ export function AboutScreen() {
                         fontSize: 14,
                         lineHeight: 19,
                         fontWeight: "700",
-                        letterSpacing: 1.1,
+                        letterSpacing: 0.6,
                         color: amberCellar.colors.secondary,
                       }}
                     >
@@ -398,10 +396,10 @@ export function AboutScreen() {
               <View
                 key={row.label}
                 style={{
-                  flexDirection: "row",
+                  flexDirection: stackContactRow ? "column" : "row",
                   justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: 12,
+                  alignItems: stackContactRow ? "flex-start" : "center",
+                  gap: stackContactRow ? 4 : 12,
                   paddingTop: idx > 0 ? 10 : 0,
                   borderTopWidth: idx > 0 ? 1 : 0,
                   borderTopColor: "#53443838",
@@ -409,6 +407,7 @@ export function AboutScreen() {
               >
                 <Text
                   style={{
+                    flexShrink: stackContactRow ? undefined : 0,
                     fontFamily: "NaviSansMedium",
                     fontSize: 13,
                     color: amberCellar.colors.outline,
@@ -419,6 +418,9 @@ export function AboutScreen() {
                 <Text
                   selectable
                   style={{
+                    flex: stackContactRow ? undefined : 1,
+                    minWidth: stackContactRow ? undefined : 0,
+                    textAlign: stackContactRow ? "left" : "right",
                     fontFamily: row.mono
                       ? amberCellar.fonts.mono
                       : "NaviSansMedium",
@@ -435,62 +437,54 @@ export function AboutScreen() {
         </SurfaceCard>
 
         <View style={{ gap: 10, paddingTop: 4 }}>
-          <Link href={"/archive" as Href} asChild>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel="발매 위스키 둘러보기"
-              style={({ pressed }) => ({
-                minHeight: 52,
-                paddingHorizontal: 24,
-                paddingVertical: 14,
-                borderRadius: amberCellar.radii.pill,
-                backgroundColor: amberCellar.colors.primaryContainer,
-                alignItems: "center",
-                justifyContent: "center",
-                opacity: pressed ? 0.86 : 1,
-              })}
+          <SurfaceLink
+            href="/archive"
+            accessibilityLabel="발매 위스키 둘러보기"
+            style={{
+              minHeight: 52,
+              paddingHorizontal: 24,
+              paddingVertical: 14,
+              borderRadius: amberCellar.radii.pill,
+              backgroundColor: amberCellar.colors.primaryContainer,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: "NaviSansBold",
+                fontSize: 14.5,
+                color: amberCellar.colors.onPrimaryContainer,
+              }}
             >
-              <Text
-                style={{
-                  fontFamily: "NaviSansBold",
-                  fontSize: 14.5,
-                  color: amberCellar.colors.onPrimaryContainer,
-                }}
-              >
-                발매 위스키 둘러보기
-              </Text>
-            </Pressable>
-          </Link>
-          <Link href={"/brand" as Href} asChild>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel="브랜드 알아보기"
-              style={({ pressed }) => ({
-                minHeight: 52,
-                paddingHorizontal: 24,
-                paddingVertical: 14,
-                borderRadius: amberCellar.radii.pill,
-                backgroundColor: pressed
-                  ? amberCellar.colors.surfaceHigh
-                  : amberCellar.colors.surfaceContainer,
-                borderWidth: 1,
-                borderColor: "#5344384d",
-                alignItems: "center",
-                justifyContent: "center",
-                opacity: pressed ? 0.86 : 1,
-              })}
+              발매 위스키 둘러보기
+            </Text>
+          </SurfaceLink>
+          <SurfaceLink
+            href="/brand"
+            accessibilityLabel="브랜드 알아보기"
+            style={{
+              minHeight: 52,
+              paddingHorizontal: 24,
+              paddingVertical: 14,
+              borderRadius: amberCellar.radii.pill,
+              backgroundColor: amberCellar.colors.surfaceContainer,
+              borderWidth: 1,
+              borderColor: "#5344384d",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: "NaviSansBold",
+                fontSize: 14.5,
+                color: amberCellar.colors.onSurface,
+              }}
             >
-              <Text
-                style={{
-                  fontFamily: "NaviSansBold",
-                  fontSize: 14.5,
-                  color: amberCellar.colors.onSurface,
-                }}
-              >
-                브랜드 알아보기
-              </Text>
-            </Pressable>
-          </Link>
+              브랜드 알아보기
+            </Text>
+          </SurfaceLink>
         </View>
       </View>
     </Screen>
@@ -553,50 +547,46 @@ export function TermsScreen() {
         }}
       >
         {revisions.map((rev) => (
-          <Link key={rev.href} href={rev.href as Href} asChild>
-            <Pressable
-              onLayout={revSeg.onSegmentLayout(rev.href)}
-              accessibilityRole="link"
-              accessibilityLabel={rev.label}
-              accessibilityState={{ selected: rev.active }}
-              style={({ pressed }) => ({
-                minHeight: 40,
-                paddingHorizontal: 16,
-                paddingVertical: 9,
-                borderRadius: amberCellar.radii.pill,
-                borderCurve: "continuous",
-                borderWidth: 1,
-                borderColor: rev.active
-                  ? revSeg.hasThumb
-                    ? "transparent"
-                    : amberCellar.colors.primaryContainer
-                  : amberCellar.colors.subtleBorder,
-                backgroundColor: rev.active
-                  ? revSeg.hasThumb
-                    ? "transparent"
-                    : amberCellar.colors.primaryContainer
-                  : pressed
-                    ? amberCellar.colors.surfaceHigh
-                    : amberCellar.colors.surfaceContainer,
-                justifyContent: "center",
-                opacity: pressed ? 0.85 : 1,
-              })}
+          <SurfaceLink
+            key={rev.href}
+            href={rev.href}
+            onLayout={revSeg.onSegmentLayout(rev.href)}
+            accessibilityLabel={rev.label}
+            accessibilityState={{ selected: rev.active }}
+            style={{
+              minHeight: 40,
+              paddingHorizontal: 16,
+              paddingVertical: 9,
+              borderRadius: amberCellar.radii.pill,
+              borderCurve: "continuous",
+              borderWidth: 1,
+              borderColor: rev.active
+                ? revSeg.hasThumb
+                  ? "transparent"
+                  : amberCellar.colors.primaryContainer
+                : amberCellar.colors.subtleBorder,
+              backgroundColor: rev.active
+                ? revSeg.hasThumb
+                  ? "transparent"
+                  : amberCellar.colors.primaryContainer
+                : amberCellar.colors.surfaceContainer,
+              justifyContent: "center",
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: rev.active ? "NaviSansBold" : "NaviSansMedium",
+                fontSize: 13,
+                lineHeight: 18,
+                color: rev.active
+                  ? amberCellar.colors.onPrimaryContainer
+                  : amberCellar.colors.onSurfaceVariant,
+                ...tabularNums,
+              }}
             >
-              <Text
-                style={{
-                  fontFamily: rev.active ? "NaviSansBold" : "NaviSansMedium",
-                  fontSize: 13,
-                  lineHeight: 18,
-                  color: rev.active
-                    ? amberCellar.colors.onPrimaryContainer
-                    : amberCellar.colors.onSurfaceVariant,
-                  ...tabularNums,
-                }}
-              >
-                {rev.label}
-              </Text>
-            </Pressable>
-          </Link>
+              {rev.label}
+            </Text>
+          </SurfaceLink>
         ))}
       </SlidingPillContainer>
 

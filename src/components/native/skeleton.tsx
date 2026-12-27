@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   AccessibilityInfo,
   Animated,
@@ -7,6 +7,16 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
+import { createSkeletonEnvStore } from "@/lib/skeleton-env";
+
+const skeletonEnvStore = createSkeletonEnvStore({
+  getInitialAppActive: () => AppState.currentState === "active",
+  isReduceMotionEnabled: () => AccessibilityInfo.isReduceMotionEnabled(),
+  addReduceMotionListener: (listener) =>
+    AccessibilityInfo.addEventListener("reduceMotionChanged", listener),
+  addAppStateListener: (listener) =>
+    AppState.addEventListener("change", listener),
+});
 
 export type SkeletonVariant =
   | "cards"
@@ -185,32 +195,16 @@ export function Skeleton({
   count = 4,
   label = "불러오는 중",
 }: SkeletonProps) {
+  const isStaticMedia = variant === "media";
   const [opacity] = useState(() => new Animated.Value(1));
-  const [reduceMotion, setReduceMotion] = useState(true);
-  const [active, setActive] = useState(AppState.currentState === "active");
-  useEffect(() => {
-    let live = true;
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .then((value) => {
-        if (live) setReduceMotion(value);
-      })
-      .catch(() => undefined);
-    const motion = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      setReduceMotion,
-    );
-    const state = AppState.addEventListener("change", (value) =>
-      setActive(value === "active"),
-    );
-    return () => {
-      live = false;
-      motion.remove();
-      state.remove();
-    };
-  }, []);
+  const { reduceMotion, appActive: active } = useSyncExternalStore(
+    skeletonEnvStore.subscribe,
+    skeletonEnvStore.getSnapshot,
+    skeletonEnvStore.getSnapshot,
+  );
   useEffect(() => {
     opacity.setValue(1);
-    if (reduceMotion || !active) return;
+    if (isStaticMedia || reduceMotion || !active) return;
     const pulse = Animated.loop(
       Animated.sequence([
         Animated.timing(opacity, {
@@ -229,7 +223,7 @@ export function Skeleton({
     );
     pulse.start();
     return () => pulse.stop();
-  }, [active, opacity, reduceMotion]);
+  }, [active, isStaticMedia, opacity, reduceMotion]);
   const safeColumns = Math.max(1, Math.min(2, columns));
   const safeCount = Math.max(1, Math.min(6, count));
   return (

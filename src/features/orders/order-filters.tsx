@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { ChevronDown } from "lucide-react-native";
 import { amberCellar } from "@/constants/amber-cellar";
@@ -16,6 +17,7 @@ import {
 } from "@/components/native/segmented-pill";
 import { FilterChip, Sheet, SheetOptionRow } from "@/components/native/ui";
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
+import { isLargeFontScale } from "@/lib/responsive";
 
 const orderTypes = [
   ["bottle", "보틀내역"],
@@ -63,6 +65,9 @@ export function OrderFilters({
   onStatusChange: (value: OrderStatusGroup) => void;
   onManualChange: (value: OrderHistoryMode) => void;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const scrollTabs = width < 350 || fontScale >= 1.15;
+  const largeFont = isLargeFontScale(fontScale);
   const [open, setOpen] = useState<"manual">();
   const manualRef = useRef<ComponentRef<typeof View>>(null);
   const typeSeg = useSlidingSegments(orderType);
@@ -73,57 +78,80 @@ export function OrderFilters({
     ? "과거 제외"
     : compactHistoryLabels[manual];
   const manualActive = !statusGroup && manual !== "all";
+  const segmentedTabs = (
+    <SlidingPillContainer
+      accessibilityRole="tablist"
+      accessibilityLabel="주문 종류"
+      activeRect={typeSeg.activeRect}
+      thumbRadius={amberCellar.radii.sm}
+      testID="order-type-sliding-thumb"
+      style={scrollTabs ? filters.segmentedRowScroll : filters.segmentedRow}
+    >
+      {orderTypes.map(([value, label]) => {
+        const selected = orderType === value;
+        return (
+          <Pressable
+            key={value}
+            onLayout={typeSeg.onSegmentLayout(value)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            aria-selected={selected}
+            onPress={() => onTypeChange(value)}
+            style={({ pressed }) => [
+              filters.segmentedTab,
+              scrollTabs
+                ? filters.segmentedTabScroll
+                : filters.segmentedTabEqual,
+              selected && !typeSeg.hasThumb && filters.segmentedTabActive,
+              pressed && filters.pressed,
+            ]}
+          >
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={[
+                filters.segmentedTabText,
+                selected && filters.segmentedTabTextActive,
+              ]}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </SlidingPillContainer>
+  );
 
   return (
     <View testID="order-filters" style={filters.container}>
       {!ticketOnly ? (
         <View style={filters.segmentedTrack}>
-          <SlidingPillContainer
-            accessibilityRole="tablist"
-            accessibilityLabel="주문 종류"
-            activeRect={typeSeg.activeRect}
-            thumbRadius={amberCellar.radii.sm}
-            testID="order-type-sliding-thumb"
-            style={{ flex: 1, gap: 4 }}
-          >
-            {orderTypes.map(([value, label]) => {
-              const selected = orderType === value;
-              return (
-                <Pressable
-                  key={value}
-                  onLayout={typeSeg.onSegmentLayout(value)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected }}
-                  aria-selected={selected}
-                  onPress={() => onTypeChange(value)}
-                  style={({ pressed }) => [
-                    filters.segmentedTab,
-                    selected && !typeSeg.hasThumb && filters.segmentedTabActive,
-                    pressed && filters.pressed,
-                  ]}
-                >
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      filters.segmentedTabText,
-                      selected && filters.segmentedTabTextActive,
-                    ]}
-                  >
-                    {label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </SlidingPillContainer>
+          {scrollTabs ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={filters.segmentedScroll}
+              contentContainerStyle={filters.segmentedScrollContent}
+            >
+              {segmentedTabs}
+            </ScrollView>
+          ) : (
+            segmentedTabs
+          )}
         </View>
       ) : null}
 
       {!isTicket ? (
-        <View style={filters.filterStrip}>
+        <View
+          style={[filters.filterStrip, largeFont && filters.filterStripStacked]}
+        >
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            style={filters.statusScroll}
+            style={
+              largeFont ? filters.statusScrollStacked : filters.statusScroll
+            }
             contentContainerStyle={filters.statusChips}
           >
             <SlidingPillContainer
@@ -237,17 +265,39 @@ const filters = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#53443840",
     padding: 4,
+    overflow: "hidden",
+  },
+  segmentedScroll: {
+    flex: 1,
+    minWidth: 0,
+  },
+  segmentedScrollContent: {
+    flexGrow: 1,
+  },
+  segmentedRow: {
+    flex: 1,
+    gap: 4,
+  },
+  segmentedRowScroll: {
+    flexGrow: 1,
     gap: 4,
   },
   segmentedTab: {
-    flex: 1,
     minHeight: 38,
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
     paddingVertical: 8,
     borderRadius: amberCellar.radii.sm,
     borderCurve: "continuous",
     justifyContent: "center",
     alignItems: "center",
+  },
+  segmentedTabEqual: {
+    flex: 1,
+  },
+  segmentedTabScroll: {
+    flexGrow: 1,
+    flexShrink: 0,
+    paddingHorizontal: 12,
   },
   segmentedTabActive: {
     backgroundColor: amberCellar.colors.primaryContainer,
@@ -267,9 +317,16 @@ const filters = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
+  filterStripStacked: {
+    flexDirection: "column",
+    alignItems: "flex-start",
+  },
   statusScroll: {
     flex: 1,
     minWidth: 0,
+  },
+  statusScrollStacked: {
+    alignSelf: "stretch",
   },
   statusChips: {
     flexDirection: "row",

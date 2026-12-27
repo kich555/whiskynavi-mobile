@@ -12,9 +12,17 @@ import Animated, {
   useSharedValue,
   withSpring,
   withTiming,
+  type SharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
-import { Check, ImageIcon, LogIn, X } from "lucide-react-native";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ImageIcon,
+  LogIn,
+  X,
+} from "lucide-react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { material } from "./material";
@@ -28,9 +36,12 @@ import {
 import {
   type ComponentRef,
   type ReactNode,
+  createContext,
+  useContext,
   useEffect,
   useLayoutEffect,
   useCallback,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -40,7 +51,6 @@ import {
   Alert,
   FlatList,
   Modal,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   RefreshControl,
@@ -49,6 +59,7 @@ import {
   Text,
   TextInput,
   View,
+  type FlatListProps,
   type TextInputProps,
   type KeyDownEvent,
   type LayoutChangeEvent,
@@ -60,8 +71,15 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
+import { isLargeFontScale, shouldStackActionRow } from "@/lib/responsive";
+import { isPhotoUriLoaded, markPhotoUriLoaded } from "@/lib/photo-cache";
 import { SlidingPillContainer, useSlidingSegments } from "./segmented-pill";
 import { Skeleton, type SkeletonProps } from "./skeleton";
+import {
+  KeyboardContainer,
+  useKeyboardState,
+  useScrollToFocusedInput,
+} from "./keyboard";
 import { useSession } from "@/lib/providers";
 
 export const colors = {
@@ -117,6 +135,7 @@ export const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "700",
     lineHeight: 28,
+    flexShrink: 1,
   },
   text: {
     fontFamily: "NaviSans",
@@ -159,7 +178,7 @@ export const styles = StyleSheet.create({
     borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
     paddingVertical: 12,
-    paddingHorizontal: 22,
+    paddingHorizontal: 16,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: amberCellar.colors.primaryContainer,
@@ -213,6 +232,62 @@ export function Heading({ children }: { children: ReactNode }) {
     </Text>
   );
 }
+type ActionRowContextValue = {
+  stacked: boolean;
+  singleLine: boolean;
+};
+
+const ActionRowContext = createContext<ActionRowContextValue | null>(null);
+
+export function ActionRow({
+  children,
+  maxLabelChars = 6,
+  gap = 10,
+  containerPadding = 32,
+  hasIcon = false,
+  compact = false,
+  forceStack = false,
+  style,
+}: {
+  children: ReactNode;
+  maxLabelChars?: number;
+  gap?: number;
+  containerPadding?: number;
+  hasIcon?: boolean;
+  compact?: boolean;
+  forceStack?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { width, fontScale } = useWindowDimensions();
+  const stacked =
+    forceStack ||
+    shouldStackActionRow({
+      width,
+      fontScale,
+      maxLabelChars,
+      gap,
+      containerPadding,
+      hasIcon,
+      compact,
+    });
+  return (
+    <ActionRowContext.Provider value={{ stacked, singleLine: !stacked }}>
+      <View
+        style={[
+          {
+            flexDirection: stacked ? "column" : "row",
+            alignItems: "stretch",
+            gap,
+          },
+          style,
+        ]}
+      >
+        {children}
+      </View>
+    </ActionRowContext.Provider>
+  );
+}
+
 export function Action({
   title,
   onPress,
@@ -221,6 +296,8 @@ export function Action({
   secondary = false,
   leading,
   size = "regular",
+  singleLine = false,
+  style,
 }: {
   title: string;
   onPress: () => void;
@@ -229,8 +306,13 @@ export function Action({
   secondary?: boolean;
   leading?: ReactNode;
   size?: "regular" | "compact";
+  singleLine?: boolean;
+  style?: StyleProp<ViewStyle>;
 }) {
   const [focused, setFocused] = useState(false);
+  const actionRow = useContext(ActionRowContext);
+  const effectiveSingleLine = singleLine || Boolean(actionRow?.singleLine);
+  const fillRow = Boolean(actionRow && !actionRow.stacked);
   return (
     <Pressable
       testID={title === "로그인" ? "action-sign-in" : undefined}
@@ -243,6 +325,10 @@ export function Action({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        fillRow ? { flex: 1 } : null,
+        effectiveSingleLine && size === "regular"
+          ? { paddingHorizontal: 12 }
+          : null,
         size === "compact"
           ? {
               minHeight: 48,
@@ -263,6 +349,7 @@ export function Action({
         focused
           ? { borderColor: material.focus, boxShadow: "0 0 0 2px #ffb87755" }
           : null,
+        style,
       ]}
     >
       <LinearGradient
@@ -277,6 +364,7 @@ export function Action({
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "center",
+          maxWidth: "100%",
           gap: 8,
         }}
       >
@@ -285,11 +373,16 @@ export function Action({
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
             aria-hidden
+            style={{ flexShrink: 0 }}
           >
             {leading}
           </View>
         ) : null}
         <Text
+          numberOfLines={effectiveSingleLine ? 1 : undefined}
+          adjustsFontSizeToFit={effectiveSingleLine}
+          minimumFontScale={effectiveSingleLine ? 0.85 : undefined}
+          ellipsizeMode={effectiveSingleLine ? "tail" : undefined}
           style={[
             styles.buttonText,
             size === "compact"
@@ -331,6 +424,64 @@ export function NavLink({
     </Link>
   );
 }
+const SURFACE_LINK_OUTER_KEYS = new Set([
+  "flex",
+  "flexGrow",
+  "flexShrink",
+  "flexBasis",
+  "width",
+  "minWidth",
+  "maxWidth",
+  "height",
+  "maxHeight",
+  "margin",
+  "marginTop",
+  "marginRight",
+  "marginBottom",
+  "marginLeft",
+  "marginHorizontal",
+  "marginVertical",
+  "marginStart",
+  "marginEnd",
+  "alignSelf",
+  "position",
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "start",
+  "end",
+  "zIndex",
+  "opacity",
+  "aspectRatio",
+]);
+
+function splitSurfaceLinkStyle(style?: StyleProp<ViewStyle>): {
+  outer: ViewStyle;
+  inner: ViewStyle;
+} {
+  const flat = StyleSheet.flatten(style) ?? {};
+  const outer: Record<string, unknown> = {};
+  const shouldFillOuter =
+    flat.flex != null ||
+    flat.flexGrow != null ||
+    flat.height != null ||
+    flat.aspectRatio != null;
+  const inner: Record<string, unknown> = {
+    minHeight: flat.minHeight ?? 48,
+    ...(shouldFillOuter ? { flexGrow: 1 } : null),
+  };
+  for (const [key, value] of Object.entries(flat)) {
+    if (value === undefined) continue;
+    if (SURFACE_LINK_OUTER_KEYS.has(key)) {
+      outer[key] = value;
+    } else {
+      inner[key] = value;
+    }
+  }
+  return { outer: outer as ViewStyle, inner: inner as ViewStyle };
+}
+
 // Flatten styles before the Expo Router slot merges them on web and native.
 export function SurfaceLink({
   href,
@@ -339,32 +490,60 @@ export function SurfaceLink({
   style,
   testID,
   accessibilityLabel,
+  accessibilityState,
+  onLayout,
+  onPressIn,
 }: {
   href: string;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   testID?: string;
   accessibilityLabel?: string;
+  accessibilityState?: import("react-native").AccessibilityState;
+  onLayout?: import("react-native").ViewProps["onLayout"];
+  onPressIn?: () => void;
   dismissTo?: boolean;
 }) {
-  const [pressed, setPressed] = useState(false);
   const [focused, setFocused] = useState(false);
+  const press = useSharedValue(0);
+  const pressStyle = useAnimatedStyle(() => ({
+    opacity: 1 - press.get() * 0.28,
+  }));
+  const { outer, inner } = splitSurfaceLinkStyle(style);
+  const handlePressIn = useCallback(() => {
+    press.set(
+      withTiming(1, {
+        duration: 70,
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+    onPressIn?.();
+  }, [onPressIn, press]);
+  const handlePressOut = useCallback(() => {
+    press.set(
+      withTiming(0, {
+        duration: 110,
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+  }, [press]);
   return (
     <Link href={href as Href} dismissTo={dismissTo} asChild>
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={accessibilityLabel}
+        accessibilityState={accessibilityState}
         testID={testID}
-        onPressIn={() => setPressed(true)}
-        onPressOut={() => setPressed(false)}
+        onLayout={onLayout}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={{
-          minHeight: 48,
-          ...StyleSheet.flatten(style),
-          opacity: pressed ? 0.72 : 1,
+          ...outer,
           ...(focused
             ? {
+                borderRadius: inner.borderRadius,
                 outlineColor: material.focus,
                 outlineWidth: 2,
                 outlineStyle: "solid" as const,
@@ -372,7 +551,7 @@ export function SurfaceLink({
             : {}),
         }}
       >
-        {children}
+        <Animated.View style={[inner, pressStyle]}>{children}</Animated.View>
       </Pressable>
     </Link>
   );
@@ -702,8 +881,10 @@ export function FilterChip({
           style={StyleSheet.absoluteFill}
         />
         <Text
+          numberOfLines={1}
           style={{
             ...styles.text,
+            textAlign: "center",
             fontSize: compact ? 13 : 14,
             lineHeight: compact ? 18 : 20,
             fontFamily: selected ? "NaviSansBold" : "NaviSansMedium",
@@ -752,7 +933,12 @@ export function Photo({
   fill?: boolean;
 }) {
   const [failedUri, setFailedUri] = useState<string>();
-  const [loadedUri, setLoadedUri] = useState<string>();
+  const [loadedUri, setLoadedUri] = useState<string | undefined>(() =>
+    uri && isPhotoUriLoaded(uri) ? uri : undefined,
+  );
+  const alreadyLoaded = Boolean(
+    uri && (loadedUri === uri || isPhotoUriLoaded(uri)),
+  );
   return (
     <View
       style={[
@@ -788,12 +974,17 @@ export function Photo({
           source={{ uri }}
           accessibilityLabel={label}
           contentFit="contain"
-          onLoad={() => setLoadedUri(uri)}
+          cachePolicy="memory-disk"
+          recyclingKey={uri}
+          onLoad={() => {
+            markPhotoUriLoaded(uri);
+            if (!alreadyLoaded) setLoadedUri(uri);
+          }}
           onError={() => setFailedUri(uri)}
           style={StyleSheet.absoluteFill}
         />
       )}
-      {uri && failedUri !== uri && loadedUri !== uri ? (
+      {uri && failedUri !== uri && !alreadyLoaded ? (
         <View style={StyleSheet.absoluteFill}>
           <Loading variant="media" label={`${label} 이미지 불러오는 중`} />
         </View>
@@ -806,6 +997,9 @@ export function Gallery({
   label,
   surface = colors.background,
   imagePadding = 16,
+  topInset = 0,
+  fullBleed = false,
+  bottomLeftOverlay,
   empty,
   onImagePress,
 }: {
@@ -813,87 +1007,275 @@ export function Gallery({
   label: string;
   surface?: string;
   imagePadding?: number;
+  topInset?: number;
+  fullBleed?: boolean;
+  bottomLeftOverlay?: ReactNode;
   empty?: ReactNode;
   onImagePress?: (uri: string) => void;
 }) {
-  const [width, setWidth] = useState(0);
+  const { width: windowWidth } = useWindowDimensions();
+  const [width, setWidth] = useState(() =>
+    Math.max(1, Math.min(windowWidth, 760) - (fullBleed ? 0 : 32)),
+  );
   const [index, setIndex] = useState(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const targetIndexRef = useRef<number | null>(null);
   const unique = [
     ...new Set(images.filter((uri): uri is string => Boolean(uri))),
   ];
+  const count = unique.length;
+  const safeIndex = count > 0 ? Math.min(index, count - 1) : 0;
+
+  const goToIndex = (next: number) => {
+    const clamped = Math.max(0, Math.min(count - 1, next));
+    targetIndexRef.current = clamped;
+    setIndex(clamped);
+    scroll.current?.scrollTo({
+      x: clamped * width,
+      animated: Platform.OS !== "web",
+    });
+  };
+
   return (
     <View
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={{ gap: 12 }}
+      onLayout={(event) => {
+        const next = event.nativeEvent.layout.width;
+        if (next > 0 && Math.abs(next - width) > 1) setWidth(next);
+      }}
     >
-      <ScrollView
-        ref={scroll}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(event) =>
-          setIndex(
-            Math.round(event.nativeEvent.contentOffset.x / Math.max(width, 1)),
-          )
-        }
+      <View
+        style={{
+          position: "relative",
+          backgroundColor: surface,
+          borderBottomWidth: fullBleed ? 1 : 0,
+          borderBottomColor: amberCellar.colors.hairline,
+          overflow: "hidden",
+        }}
       >
-        {unique.map((uri) => (
-          <View
-            key={uri}
-            style={{
-              width: width || 300,
-              padding: imagePadding,
+        <ScrollView
+          ref={scroll}
+          horizontal
+          pagingEnabled
+          directionalLockEnabled
+          decelerationRate="fast"
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={16}
+          onScroll={(event) => {
+            if (count <= 1 || width <= 0) return;
+            const page = Math.round(event.nativeEvent.contentOffset.x / width);
+            const clamped = Math.max(0, Math.min(count - 1, page));
+            if (targetIndexRef.current != null) {
+              if (clamped === targetIndexRef.current) {
+                targetIndexRef.current = null;
+              }
+              return;
+            }
+            if (clamped !== safeIndex) setIndex(clamped);
+          }}
+          onMomentumScrollEnd={(event) => {
+            targetIndexRef.current = null;
+            if (count <= 1 || width <= 0) return;
+            const page = Math.round(event.nativeEvent.contentOffset.x / width);
+            setIndex(Math.max(0, Math.min(count - 1, page)));
+          }}
+        >
+          {unique.map((uri) => (
+            <View
+              key={uri}
+              style={{
+                width: width || 300,
+                padding: imagePadding,
+                paddingTop: imagePadding + topInset,
+                paddingBottom:
+                  imagePadding + (bottomLeftOverlay || count > 1 ? 26 : 0),
+                borderWidth: fullBleed ? 0 : 1,
+                borderColor: colors.line,
+                backgroundColor: surface,
+              }}
+            >
+              {onImagePress ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${label} 이미지 확대`}
+                  onPress={() => onImagePress(uri)}
+                >
+                  <Photo
+                    uri={uri}
+                    label={label}
+                    backgroundColor="transparent"
+                  />
+                </Pressable>
+              ) : (
+                <Photo uri={uri} label={label} backgroundColor="transparent" />
+              )}
+            </View>
+          ))}
+        </ScrollView>
+        {count === 0 ? (empty ?? <Photo label={label} />) : null}
+
+        {count > 1 && safeIndex > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="이전 이미지"
+            hitSlop={8}
+            onPress={() => goToIndex(safeIndex - 1)}
+            style={({ pressed }) => ({
+              position: "absolute",
+              left: 10,
+              top: "50%",
+              marginTop: topInset / 2 - 17,
+              width: 34,
+              height: 34,
+              borderRadius: 17,
+              backgroundColor: "rgba(19, 19, 19, 0.58)",
               borderWidth: 1,
-              borderColor: colors.line,
-              backgroundColor: surface,
+              borderColor: "rgba(224, 194, 145, 0.24)",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 2,
+              opacity: pressed ? 0.72 : 1,
+            })}
+          >
+            <ChevronLeft size={18} color={amberCellar.colors.onSurface} />
+          </Pressable>
+        ) : null}
+
+        {count > 1 && safeIndex < count - 1 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="다음 이미지"
+            hitSlop={8}
+            onPress={() => goToIndex(safeIndex + 1)}
+            style={({ pressed }) => ({
+              position: "absolute",
+              right: 10,
+              top: "50%",
+              marginTop: topInset / 2 - 17,
+              width: 34,
+              height: 34,
+              borderRadius: 17,
+              backgroundColor: "rgba(19, 19, 19, 0.58)",
+              borderWidth: 1,
+              borderColor: "rgba(224, 194, 145, 0.24)",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 2,
+              opacity: pressed ? 0.72 : 1,
+            })}
+          >
+            <ChevronRight size={18} color={amberCellar.colors.onSurface} />
+          </Pressable>
+        ) : null}
+
+        {bottomLeftOverlay ? (
+          <View
+            pointerEvents="box-none"
+            style={{
+              position: "absolute",
+              bottom: 14,
+              left: 16,
+              zIndex: 2,
             }}
           >
-            {onImagePress ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${label} 이미지 확대`}
-                onPress={() => onImagePress(uri)}
-              >
-                <Photo uri={uri} label={label} backgroundColor="transparent" />
-              </Pressable>
-            ) : (
-              <Photo uri={uri} label={label} backgroundColor="transparent" />
-            )}
+            {bottomLeftOverlay}
           </View>
-        ))}
-      </ScrollView>
-      {unique.length === 0 ? (empty ?? <Photo label={label} />) : null}
-      {unique.length > 1 ? (
-        <View style={[styles.row, { justifyContent: "space-between" }]}>
-          <Action
-            secondary
-            title="이전 이미지"
-            disabled={index === 0}
-            onPress={() => {
-              const next = Math.max(0, index - 1);
-              setIndex(next);
-              scroll.current?.scrollTo({ x: next * width, animated: false });
+        ) : null}
+
+        {count > 1 ? (
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              bottom: 14,
+              right: 16,
+              zIndex: 2,
+              paddingHorizontal: 10,
+              paddingVertical: 4,
+              borderRadius: amberCellar.radii.pill,
+              backgroundColor: "rgba(19, 19, 19, 0.76)",
+              borderWidth: 1,
+              borderColor: "rgba(224, 194, 145, 0.26)",
             }}
-          />
-          <Text accessibilityLiveRegion="polite" style={styles.muted}>
-            {index + 1} / {unique.length}
-          </Text>
-          <Action
-            secondary
-            title="다음 이미지"
-            disabled={index >= unique.length - 1}
-            onPress={() => {
-              const next = Math.min(unique.length - 1, index + 1);
-              setIndex(next);
-              scroll.current?.scrollTo({ x: next * width, animated: false });
-            }}
-          />
+          >
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{
+                fontFamily: amberCellar.fonts.mono,
+                fontSize: 11.5,
+                lineHeight: 15,
+                color: amberCellar.colors.onSurfaceVariant,
+                ...tabularNums,
+              }}
+            >
+              {safeIndex + 1} / {count}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+
+      {count > 1 ? (
+        <View
+          accessibilityRole="tablist"
+          accessibilityLabel={`${label} 이미지 선택`}
+          style={{
+            paddingTop: 10,
+            paddingBottom: 2,
+            flexDirection: "row",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            alignItems: "center",
+            backgroundColor: amberCellar.colors.surface,
+          }}
+        >
+          {unique.map((uri, i) => {
+            const active = i === safeIndex;
+            return (
+              <Pressable
+                key={uri}
+                accessibilityRole="tab"
+                accessibilityLabel={`${i + 1}번째 이미지 보기`}
+                accessibilityState={{ selected: active }}
+                onPress={() => goToIndex(i)}
+                style={{
+                  minWidth: active ? 26 : 20,
+                  height: 28,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  paddingHorizontal: 3,
+                }}
+              >
+                <View
+                  style={{
+                    width: active ? 18 : 6,
+                    height: 6,
+                    borderRadius: amberCellar.radii.pill,
+                    backgroundColor: active
+                      ? amberCellar.colors.primaryContainer
+                      : amberCellar.colors.surfaceHighest,
+                  }}
+                />
+              </Pressable>
+            );
+          })}
         </View>
       ) : null}
     </View>
   );
 }
+const NativeTabsContext = createContext(false);
+
+export function NativeTabsProvider({ children }: { children: ReactNode }) {
+  return (
+    <NativeTabsContext.Provider value={true}>
+      {children}
+    </NativeTabsContext.Provider>
+  );
+}
+
+export function useInsideNativeTabs() {
+  return useContext(NativeTabsContext);
+}
+
 export function Screen({
   extendBehindTabBar = false,
   title,
@@ -903,6 +1285,8 @@ export function Screen({
   contentStyle,
   scrollRef,
   onViewportLayout,
+  scrollY,
+  overlay,
 }: {
   extendBehindTabBar?: boolean;
   scrollRef?: import("react").Ref<ComponentRef<typeof ScrollView>>;
@@ -914,32 +1298,65 @@ export function Screen({
   refresh?: () => void;
   refreshing?: boolean;
   onViewportLayout?: (height: number) => void;
+  scrollY?: SharedValue<number>;
+  overlay?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const insideNativeTabs = useInsideNativeTabs();
+  const keyboard = useKeyboardState();
+  const internalScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const activeScrollRef =
+    scrollRef && typeof scrollRef === "object" ? scrollRef : internalScrollRef;
+  const scrollOffsetRef = useRef(0);
+  const viewportHeightRef = useRef(0);
+  useScrollToFocusedInput({
+    scrollRef: activeScrollRef,
+    scrollOffsetRef,
+    viewportHeightRef,
+  });
+  const setScrollViewRef = useCallback(
+    (node: ComponentRef<typeof ScrollView> | null) => {
+      internalScrollRef.current = node;
+      if (typeof scrollRef === "function") {
+        scrollRef(node);
+      }
+    },
+    [scrollRef],
+  );
+  const skipBottomSafeArea =
+    extendBehindTabBar ||
+    keyboard.visible ||
+    (insideNativeTabs && Platform.OS === "android");
   return (
     <SafeAreaView
       edges={
-        extendBehindTabBar ? ["left", "right"] : ["left", "right", "bottom"]
+        skipBottomSafeArea ? ["left", "right"] : ["left", "right", "bottom"]
       }
       style={styles.screen}
     >
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardContainer style={{ flex: 1 }}>
         <ScrollView
-          ref={scrollRef}
-          onLayout={
-            onViewportLayout
-              ? ({ nativeEvent }) => {
-                  if (nativeEvent.layout.height > 0)
-                    onViewportLayout(nativeEvent.layout.height);
-                }
-              : undefined
+          ref={
+            typeof scrollRef === "function" ? setScrollViewRef : activeScrollRef
+          }
+          onLayout={({ nativeEvent }) => {
+            if (nativeEvent.layout.height > 0) {
+              viewportHeightRef.current = nativeEvent.layout.height;
+              onViewportLayout?.(nativeEvent.layout.height);
+            }
+          }}
+          onScroll={({ nativeEvent }) => {
+            const y = nativeEvent.contentOffset.y;
+            scrollOffsetRef.current = y;
+            scrollY?.set(y);
+          }}
+          scrollEventThrottle={scrollY ? 16 : 32}
+          keyboardDismissMode={
+            Platform.OS === "ios" ? "interactive" : "on-drag"
           }
           keyboardShouldPersistTaps="handled"
           contentInsetAdjustmentBehavior={
-            extendBehindTabBar ? "never" : "automatic"
+            extendBehindTabBar || Boolean(overlay) ? "never" : "automatic"
           }
           refreshControl={
             refresh ? (
@@ -970,7 +1387,8 @@ export function Screen({
           ) : null}
           {children}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardContainer>
+      {overlay}
     </SafeAreaView>
   );
 }
@@ -1061,13 +1479,21 @@ export function Quantity({
   max?: number;
 }) {
   return (
-    <View style={styles.row}>
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        flexShrink: 0,
+      }}
+    >
       <Action
         size="compact"
         title="−"
         accessibilityLabel="수량 줄이기"
         secondary
         disabled={value <= 1}
+        style={{ minWidth: 40 }}
         onPress={() => onChange(value - 1)}
       />
       <Label>{value}개</Label>
@@ -1077,6 +1503,7 @@ export function Quantity({
         accessibilityLabel="수량 늘리기"
         secondary
         disabled={value >= max}
+        style={{ minWidth: 40 }}
         onPress={() => onChange(value + 1)}
       />
     </View>
@@ -1120,6 +1547,9 @@ export function InfiniteList<T extends { id?: number }>({
   emptyContent,
   emptyText = "표시할 항목이 없습니다.",
   endText = "모두 확인했어요",
+  listRef,
+  omitBottomSafeArea = false,
+  onScrollToIndexFailed,
 }: {
   intro?: ReactNode;
   skeleton?: ReactNode;
@@ -1132,7 +1562,7 @@ export function InfiniteList<T extends { id?: number }>({
   columns?: number;
   title: string;
   items: T[];
-  renderItem: (item: T) => ReactNode;
+  renderItem: (item: T, index: number) => ReactNode;
   hasNext: boolean;
   header?: ReactNode;
   loading: boolean;
@@ -1144,116 +1574,165 @@ export function InfiniteList<T extends { id?: number }>({
   nextError?: unknown;
   compact?: boolean;
   hideTitle?: boolean;
+  listRef?: import("react").Ref<FlatList<T>>;
+  omitBottomSafeArea?: boolean;
+  onScrollToIndexFailed?: FlatListProps<T>["onScrollToIndexFailed"];
 }) {
   const { width } = useWindowDimensions();
+  const insideNativeTabs = useInsideNativeTabs();
+  const skipBottomSafeArea =
+    omitBottomSafeArea || (insideNativeTabs && Platform.OS === "android");
+  const keyExtractor = useCallback(
+    (item: T, i: number) => (item.id != null ? String(item.id) : String(i)),
+    [],
+  );
+  const handleEndReached = useCallback(() => {
+    if (!nextError) loadMore();
+  }, [loadMore, nextError]);
+  const columnWrapperStyle = useMemo(
+    () => (columns > 1 ? { gap: columnGap } : undefined),
+    [columnGap, columns],
+  );
+  const contentContainerStyle = useMemo(
+    () => [
+      styles.content,
+      intro ? { paddingTop: 0 } : null,
+      hideTitle ? { paddingTop: 0 } : null,
+      compact ? { gap: 0 } : null,
+      rowGap != null ? { gap: rowGap } : null,
+    ],
+    [compact, hideTitle, intro, rowGap],
+  );
+  const itemStyle = useMemo(
+    () => [
+      compact ? undefined : styles.section,
+      columns > 1
+        ? {
+            flex: 1,
+            maxWidth:
+              (Math.min(width, 760) - 32 - columnGap * (columns - 1)) / columns,
+            borderBottomWidth: 0,
+            paddingVertical: 0,
+            marginBottom: 12,
+            gap: 0,
+          }
+        : null,
+    ],
+    [columnGap, columns, compact, width],
+  );
+  const renderFlatItem = useCallback(
+    ({ item, index }: { item: T; index: number }) => (
+      <View style={itemStyle}>{renderItem(item, index)}</View>
+    ),
+    [itemStyle, renderItem],
+  );
+  const listHeader = useMemo(
+    () => (
+      <View
+        style={{
+          gap: hideTitle ? 0 : 16,
+          paddingBottom: compact && !hideTitle ? 12 : 0,
+        }}
+      >
+        {hideTitle
+          ? null
+          : (intro ?? (
+              <Text accessibilityRole="header" style={styles.title}>
+                {title}
+              </Text>
+            ))}
+        {header}
+        <Message error={error} />
+        {error && items.length ? (
+          <Action secondary title="목록 다시 불러오기" onPress={refresh} />
+        ) : null}
+      </View>
+    ),
+    [compact, error, header, hideTitle, intro, items.length, refresh, title],
+  );
+  const listEmpty = useMemo(
+    () => (
+      // VirtualizedList injects onLayout and style into this element.
+      // Keep a native host here, including for caller-provided skeletons.
+      <View>
+        {loading ? (
+          (skeleton ?? (
+            <Loading
+              variant={columns > 1 ? "cards" : "rows"}
+              columns={columns}
+            />
+          ))
+        ) : error ? (
+          <Action title="다시 불러오기" onPress={refresh} />
+        ) : (
+          (emptyContent ??
+          (emptyText ? <Label muted>{emptyText}</Label> : null))
+        )}
+      </View>
+    ),
+    [columns, emptyContent, emptyText, error, loading, refresh, skeleton],
+  );
+  const listFooter = useMemo(
+    () => (
+      <View style={{ gap: 16, paddingTop: 16 }}>
+        <Message error={nextError} />
+        {loadingMore ? (
+          <Loading variant="inline" label="추가 목록 불러오는 중" />
+        ) : hasNext ? (
+          <Action
+            title={nextError ? "추가 목록 다시 불러오기" : "더 보기"}
+            secondary
+            onPress={loadMore}
+          />
+        ) : items.length && endText ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[styles.muted, { textAlign: "center", fontSize: 12 }]}
+          >
+            {endText}
+          </Text>
+        ) : null}
+        {footer}
+      </View>
+    ),
+    [endText, footer, hasNext, items.length, loadMore, loadingMore, nextError],
+  );
   return (
-    <SafeAreaView edges={["bottom", "left", "right"]} style={styles.screen}>
+    <SafeAreaView
+      edges={
+        skipBottomSafeArea ? ["left", "right"] : ["bottom", "left", "right"]
+      }
+      style={styles.screen}
+    >
       <FlatList
+        ref={listRef}
         key={columns}
         testID="infinite-list"
         numColumns={columns}
-        columnWrapperStyle={columns > 1 ? { gap: columnGap } : undefined}
+        columnWrapperStyle={columnWrapperStyle}
         data={items}
-        keyExtractor={(item, i) =>
-          item.id != null ? String(item.id) : String(i)
-        }
-        contentContainerStyle={[
-          styles.content,
-          intro ? { paddingTop: 0 } : null,
-          hideTitle ? { paddingTop: 0 } : null,
-          compact ? { gap: 0 } : null,
-          rowGap != null ? { gap: rowGap } : null,
-        ]}
+        keyExtractor={keyExtractor}
+        contentContainerStyle={contentContainerStyle}
+        keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
         keyboardShouldPersistTaps="handled"
+        {...(Platform.OS !== "web"
+          ? {
+              initialNumToRender: 8,
+              maxToRenderPerBatch: 8,
+              windowSize: 7,
+              updateCellsBatchingPeriod: 50,
+              removeClippedSubviews: Platform.OS === "android",
+            }
+          : null)}
+        onScrollToIndexFailed={onScrollToIndexFailed}
         refreshing={refreshing}
         onRefresh={refresh}
-        onEndReached={() => {
-          if (!nextError) loadMore();
-        }}
+        onEndReached={handleEndReached}
         onEndReachedThreshold={0.35}
-        ListHeaderComponent={
-          <View
-            style={{
-              gap: hideTitle ? 0 : 16,
-              paddingBottom: compact && !hideTitle ? 12 : 0,
-            }}
-          >
-            {hideTitle
-              ? null
-              : (intro ?? (
-                  <Text accessibilityRole="header" style={styles.title}>
-                    {title}
-                  </Text>
-                ))}
-            {header}
-            <Message error={error} />
-            {error && items.length ? (
-              <Action secondary title="목록 다시 불러오기" onPress={refresh} />
-            ) : null}
-          </View>
-        }
-        renderItem={({ item }) => (
-          <View
-            style={[
-              compact ? undefined : styles.section,
-              columns > 1
-                ? {
-                    flex: 1,
-                    maxWidth:
-                      (Math.min(width, 760) - 32 - columnGap * (columns - 1)) /
-                      columns,
-                    borderBottomWidth: 0,
-                    paddingVertical: 0,
-                    marginBottom: 12,
-                    gap: 0,
-                  }
-                : null,
-            ]}
-          >
-            {renderItem(item)}
-          </View>
-        )}
-        ListEmptyComponent={
-          // VirtualizedList injects onLayout and style into this element.
-          // Keep a native host here, including for caller-provided skeletons.
-          <View>
-            {loading ? (
-              (skeleton ?? (
-                <Loading
-                  variant={columns > 1 ? "cards" : "rows"}
-                  columns={columns}
-                />
-              ))
-            ) : error ? (
-              <Action title="다시 불러오기" onPress={refresh} />
-            ) : (
-              (emptyContent ??
-              (emptyText ? <Label muted>{emptyText}</Label> : null))
-            )}
-          </View>
-        }
-        ListFooterComponent={
-          <View style={{ gap: 16, paddingTop: 16 }}>
-            <Message error={nextError} />
-            {loadingMore ? (
-              <Loading variant="inline" label="추가 목록 불러오는 중" />
-            ) : hasNext ? (
-              <Action
-                title={nextError ? "추가 목록 다시 불러오기" : "더 보기"}
-                secondary
-                onPress={loadMore}
-              />
-            ) : items.length && endText ? (
-              <Text
-                accessibilityLiveRegion="polite"
-                style={[styles.muted, { textAlign: "center", fontSize: 12 }]}
-              >
-                {endText}
-              </Text>
-            ) : null}
-            {footer}
-          </View>
-        }
+        ListHeaderComponent={listHeader}
+        renderItem={renderFlatItem}
+        ListEmptyComponent={listEmpty}
+        ListFooterComponent={listFooter}
       />
     </SafeAreaView>
   );
@@ -1288,19 +1767,7 @@ export function go(path: string) {
 
 const AnimatedSafeAreaView = Animated.createAnimatedComponent(SafeAreaView);
 
-export function Sheet({
-  returnFocusRef,
-  footer,
-  fullScreen = false,
-  maxHeight = "86%",
-  renderHeader,
-  eyebrow,
-  badge,
-  visible,
-  title,
-  onDismiss,
-  children,
-}: {
+type SheetProps = {
   returnFocusRef?: import("react").RefObject<ComponentRef<typeof View> | null>;
   footer?: ReactNode;
   fullScreen?: boolean;
@@ -1312,8 +1779,42 @@ export function Sheet({
   title: string;
   onDismiss: () => void;
   children: ReactNode;
-}) {
-  const offset = useSharedValue(0);
+};
+
+export function Sheet(props: SheetProps) {
+  const wasVisible = useRef(false);
+  useEffect(() => {
+    if (!props.visible && wasVisible.current && Platform.OS !== "web") {
+      const timer = setTimeout(() => {
+        if (props.returnFocusRef?.current)
+          AccessibilityInfo.sendAccessibilityEvent(
+            props.returnFocusRef.current,
+            "focus",
+          );
+      }, 350);
+      wasVisible.current = props.visible;
+      return () => clearTimeout(timer);
+    }
+    wasVisible.current = props.visible;
+  }, [props.visible, props.returnFocusRef]);
+
+  if (!props.visible) return null;
+  return <SheetContent {...props} />;
+}
+
+function SheetContent({
+  footer,
+  fullScreen = false,
+  maxHeight = "86%",
+  renderHeader,
+  eyebrow,
+  badge,
+  visible,
+  title,
+  onDismiss,
+  children,
+}: SheetProps) {
+  const offset = useSharedValue(24);
   const origin = useSharedValue(0);
   const sheetHeight = useSharedValue(0);
   const closing = useSharedValue(false);
@@ -1413,21 +1914,15 @@ export function Sheet({
       Math.min(1, 1 - offset.get() / Math.max(sheetHeight.get() + 24, 1)),
     ),
   }));
-  const wasVisible = useRef(false);
-  useEffect(() => {
-    if (!visible && wasVisible.current && Platform.OS !== "web") {
-      const timer = setTimeout(() => {
-        if (returnFocusRef?.current)
-          AccessibilityInfo.sendAccessibilityEvent(
-            returnFocusRef.current,
-            "focus",
-          );
-      }, 350);
-      wasVisible.current = visible;
-      return () => clearTimeout(timer);
-    }
-    wasVisible.current = visible;
-  }, [visible, returnFocusRef]);
+  const keyboard = useKeyboardState();
+  const sheetScrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const sheetScrollOffsetRef = useRef(0);
+  const sheetViewportHeightRef = useRef(0);
+  useScrollToFocusedInput({
+    scrollRef: sheetScrollRef,
+    scrollOffsetRef: sheetScrollOffsetRef,
+    viewportHeightRef: sheetViewportHeightRef,
+  });
   return (
     <Modal
       visible={visible}
@@ -1437,8 +1932,7 @@ export function Sheet({
       onShow={focusHeading}
     >
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        <KeyboardContainer
           style={{
             flex: 1,
             justifyContent: "flex-end",
@@ -1469,7 +1963,15 @@ export function Sheet({
             }}
             accessibilityViewIsModal
             onAccessibilityEscape={requestDismiss}
-            edges={fullScreen ? ["top", "bottom", "left", "right"] : ["bottom"]}
+            edges={
+              fullScreen
+                ? keyboard.visible
+                  ? ["top", "left", "right"]
+                  : ["top", "bottom", "left", "right"]
+                : keyboard.visible
+                  ? []
+                  : ["bottom"]
+            }
             style={[
               {
                 backgroundColor: amberCellar.colors.surfaceLow,
@@ -1538,7 +2040,7 @@ export function Sheet({
                       gap: 12,
                     }}
                   >
-                    <View style={{ flex: 1, gap: 4 }}>
+                    <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                       {eyebrow ? (
                         <EditorialEyebrow>{eyebrow}</EditorialEyebrow>
                       ) : null}
@@ -1559,6 +2061,7 @@ export function Sheet({
                               fontSize: 18,
                               lineHeight: 24,
                               color: amberCellar.colors.onSurface,
+                              flexShrink: 1,
                             },
                           ]}
                         >
@@ -1567,6 +2070,7 @@ export function Sheet({
                         {badge ? (
                           <View
                             style={{
+                              flexShrink: 0,
                               paddingHorizontal: 8,
                               paddingVertical: 2,
                               borderRadius: amberCellar.radii.pill,
@@ -1577,6 +2081,7 @@ export function Sheet({
                             }}
                           >
                             <Text
+                              numberOfLines={1}
                               style={{
                                 fontFamily: amberCellar.fonts.mono,
                                 fontSize: 11.5,
@@ -1619,8 +2124,21 @@ export function Sheet({
               )}
             </GestureDetector>
             <ScrollView
+              ref={sheetScrollRef}
               testID="dropdown-scroll-content"
               style={fullScreen ? { flex: 1 } : { flexShrink: 1 }}
+              onLayout={({ nativeEvent }) => {
+                if (nativeEvent.layout.height > 0) {
+                  sheetViewportHeightRef.current = nativeEvent.layout.height;
+                }
+              }}
+              onScroll={({ nativeEvent }) => {
+                sheetScrollOffsetRef.current = nativeEvent.contentOffset.y;
+              }}
+              scrollEventThrottle={32}
+              keyboardDismissMode={
+                Platform.OS === "ios" ? "interactive" : "on-drag"
+              }
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{
                 paddingHorizontal: 20,
@@ -1646,7 +2164,7 @@ export function Sheet({
               </View>
             ) : null}
           </AnimatedSafeAreaView>
-        </KeyboardAvoidingView>
+        </KeyboardContainer>
       </GestureHandlerRootView>
     </Modal>
   );
@@ -1679,6 +2197,8 @@ export function SheetSegmentControl<T extends string>({
   value: T;
   onChange: (next: T) => void;
 }) {
+  const { fontScale } = useWindowDimensions();
+  const stacked = isLargeFontScale(fontScale);
   const { activeRect, hasThumb, onSegmentLayout } = useSlidingSegments(value);
   return (
     <View
@@ -1695,7 +2215,11 @@ export function SheetSegmentControl<T extends string>({
         activeRect={activeRect}
         thumbRadius={10}
         testID="sheet-segment-sliding-thumb"
-        style={{ gap: 4 }}
+        style={{
+          gap: 4,
+          flexDirection: stacked ? "column" : "row",
+          alignItems: "stretch",
+        }}
       >
         {options.map((opt) => {
           const active = opt.value === value;
@@ -1708,9 +2232,9 @@ export function SheetSegmentControl<T extends string>({
               accessibilityState={{ checked: active }}
               onPress={() => onChange(opt.value)}
               style={({ pressed }) => ({
-                flex: 1,
+                flex: stacked ? undefined : 1,
                 minHeight: 40,
-                paddingHorizontal: 12,
+                paddingHorizontal: 8,
                 paddingVertical: 9,
                 borderRadius: 10,
                 borderCurve: "continuous",
@@ -1725,10 +2249,15 @@ export function SheetSegmentControl<T extends string>({
               })}
             >
               <Text
+                numberOfLines={stacked ? undefined : 1}
+                adjustsFontSizeToFit={!stacked}
+                minimumFontScale={0.85}
                 style={{
                   fontFamily: active ? "NaviSansBold" : "NaviSansMedium",
                   fontSize: 13.5,
                   lineHeight: 18,
+                  textAlign: "center",
+                  flexShrink: 1,
                   color: active
                     ? amberCellar.colors.onPrimaryContainer
                     : amberCellar.colors.onSurfaceVariant,
@@ -1928,6 +2457,7 @@ export function EditorialEyebrow({
         letterSpacing: 2.2,
         textTransform: "uppercase",
         color,
+        flexShrink: 1,
       }}
     >
       {children}
@@ -1968,6 +2498,7 @@ export function Badge({
   return (
     <View
       style={{
+        flexShrink: 0,
         paddingHorizontal: 10,
         paddingVertical: 3,
         borderRadius: amberCellar.radii.pill,
@@ -1976,6 +2507,7 @@ export function Badge({
       }}
     >
       <Text
+        numberOfLines={1}
         style={{
           fontFamily: "NaviSansBold",
           fontSize: 10,
@@ -2040,7 +2572,7 @@ export function TonalPillButton({
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: 46,
-        paddingHorizontal: 20,
+        paddingHorizontal: 16,
         paddingVertical: 12,
         borderRadius: amberCellar.radii.pill,
         backgroundColor: pressed
@@ -2052,6 +2584,7 @@ export function TonalPillButton({
         alignItems: "center",
         justifyContent: "center",
         gap: 6,
+        overflow: "hidden",
         opacity: pressed ? 0.88 : 1,
       })}
     >
@@ -2061,11 +2594,13 @@ export function TonalPillButton({
           fontSize: 13,
           lineHeight: 18,
           color: amberCellar.colors.onSurface,
+          flexShrink: 1,
+          textAlign: "center",
         }}
       >
         {title}
       </Text>
-      {trailing}
+      {trailing ? <View style={{ flexShrink: 0 }}>{trailing}</View> : null}
     </Pressable>
   );
 }

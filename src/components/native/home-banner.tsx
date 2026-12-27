@@ -26,6 +26,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { amberCellar } from "@/constants/amber-cellar";
+import { resolveInAppPath } from "@/lib/in-app-link";
 import { Action, EditorialEyebrow, Label, Loading, go, styles } from "./ui";
 
 const INTERVAL = 5000;
@@ -321,11 +322,8 @@ function BannerPager({ banners, loading, error, retry }: HomeBannerProps) {
                         <Action
                           title="자세히 보기"
                           onPress={() => {
-                            if (
-                              banner.link?.startsWith("/") &&
-                              !banner.link.startsWith("//")
-                            )
-                              go(banner.link);
+                            const inAppPath = resolveInAppPath(banner.link);
+                            if (inAppPath) go(inAppPath);
                             else if (/^https:\/\//.test(banner.link ?? ""))
                               void Linking.openURL(banner.link!);
                           }}

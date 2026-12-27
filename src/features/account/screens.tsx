@@ -23,6 +23,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import {
   getApiUsersMe,
@@ -70,7 +71,6 @@ import {
 } from "@/components/native/ui";
 import {
   AlertCircle,
-  ArrowLeft,
   Bell,
   Building2,
   CalendarDays,
@@ -110,6 +110,11 @@ import {
 import { Editor } from "@/components/native/editor";
 import { RichContent } from "@/components/native/rich-content";
 import { useSession } from "@/lib/providers";
+import {
+  NARROW_WIDTH,
+  isLargeFontScale,
+  shouldStackCompactRow,
+} from "@/lib/responsive";
 import { session } from "@/lib/session";
 import { storage } from "@/lib/storage";
 import { OrdersList } from "@/features/orders/screens";
@@ -370,7 +375,6 @@ function MyPage({ selected }: { selected: AccountSectionName | "overview" }) {
   if (selected === "orders" || selected === "reservations")
     return (
       <View style={{ flex: 1, backgroundColor: amberCellar.colors.surface }}>
-        {Platform.OS === "web" ? <AccountBack /> : null}
         {selected === "orders" ? <OrdersList /> : <MyReservations />}
       </View>
     );
@@ -380,9 +384,6 @@ function MyPage({ selected }: { selected: AccountSectionName | "overview" }) {
       refresh={() => void query.refetch()}
       refreshing={query.isFetching}
     >
-      {selected !== "overview" && Platform.OS === "web" ? (
-        <AccountBack />
-      ) : null}
       {selected !== "overview" ? (
         <View style={{ gap: 6 }}>
           {selected === "profile" ? (
@@ -517,40 +518,6 @@ function MemberIdentityCard({ user }: { user: UserSelfResponse }) {
   );
 }
 
-function AccountBack() {
-  const [focused, setFocused] = useState(false);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="마이페이지로 돌아가기"
-      onPress={() => router.dismissTo("/my-page")}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
-        minHeight: 48,
-        paddingHorizontal: 12,
-        flexDirection: "row",
-        gap: 8,
-        alignItems: "center",
-        alignSelf: "flex-start",
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: focused ? amberCellar.colors.primary : "transparent",
-        backgroundColor: pressed
-          ? amberCellar.colors.surfaceHigh
-          : "transparent",
-      })}
-    >
-      <ArrowLeft
-        size={18}
-        color={amberCellar.colors.secondary}
-        {...decorativeIconAccessibility(Platform.OS)}
-      />
-      <Text style={accountStyles.rowLabel}>마이페이지</Text>
-    </Pressable>
-  );
-}
-
 function MembershipCards({ user }: { user: UserSelfResponse }) {
   return (
     <View style={{ gap: 16 }}>
@@ -582,9 +549,11 @@ function MembershipCards({ user }: { user: UserSelfResponse }) {
             <View
               style={{
                 flexDirection: "row",
+                flexWrap: "wrap",
                 alignItems: "center",
                 justifyContent: "space-between",
                 gap: 12,
+                rowGap: 8,
               }}
             >
               <View
@@ -593,6 +562,7 @@ function MembershipCards({ user }: { user: UserSelfResponse }) {
                   alignItems: "center",
                   gap: 12,
                   flex: 1,
+                  minWidth: 0,
                 }}
               >
                 <View
@@ -612,7 +582,7 @@ function MembershipCards({ user }: { user: UserSelfResponse }) {
                     }
                   />
                 </View>
-                <View style={{ flex: 1, gap: 2 }}>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                   <Text
                     accessibilityRole="header"
                     style={accountStyles.membershipTitle}
@@ -929,15 +899,24 @@ function AccountOverview({
 }: {
   onChange: (value: AccountSectionName) => void;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = shouldStackCompactRow(width, fontScale);
+
   return (
     <View style={{ gap: 22 }}>
       <View style={{ gap: 10 }}>
         <Text style={accountStyles.sectionLabel}>쇼핑 · 예약</Text>
-        <View style={{ flexDirection: "row", gap: 10 }}>
+        <View
+          style={{
+            flexDirection: stacked ? "column" : "row",
+            gap: 10,
+          }}
+        >
           <AccountShortcut
             label="주문 내역"
             icon={<Package size={23} color={amberCellar.colors.primary} />}
             onPress={() => onChange("orders")}
+            stacked={stacked}
           />
           <AccountShortcut
             label="예약 내역"
@@ -945,10 +924,11 @@ function AccountOverview({
               <CalendarDays size={23} color={amberCellar.colors.secondary} />
             }
             onPress={() => onChange("reservations")}
+            stacked={stacked}
           />
           <SurfaceLink
             href="/my-page/ticket-orders"
-            style={accountStyles.shortcut}
+            style={[accountStyles.shortcut, stacked ? null : { flex: 1 }]}
             accessibilityLabel="내 이용권 주문"
           >
             <Ticket
@@ -956,7 +936,14 @@ function AccountOverview({
               color={amberCellar.colors.secondary}
               {...decorativeIconAccessibility(Platform.OS)}
             />
-            <Text style={accountStyles.shortcutLabel}>이용권 주문</Text>
+            <Text
+              numberOfLines={stacked ? undefined : 1}
+              adjustsFontSizeToFit={!stacked}
+              minimumFontScale={stacked ? undefined : 0.85}
+              style={accountStyles.shortcutLabel}
+            >
+              이용권 주문
+            </Text>
           </SurfaceLink>
         </View>
       </View>
@@ -1033,10 +1020,12 @@ function AccountShortcut({
   label,
   icon,
   onPress,
+  stacked = false,
 }: {
   label: string;
   icon: ReactNode;
   onPress: () => void;
+  stacked?: boolean;
 }) {
   return (
     <Pressable
@@ -1044,6 +1033,7 @@ function AccountShortcut({
       onPress={onPress}
       style={({ pressed }) => [
         accountStyles.shortcut,
+        stacked ? null : { flex: 1 },
         {
           backgroundColor: pressed
             ? amberCellar.colors.surfaceContainer
@@ -1059,7 +1049,14 @@ function AccountShortcut({
       >
         {icon}
       </View>
-      <Text style={accountStyles.shortcutLabel}>{label}</Text>
+      <Text
+        numberOfLines={stacked ? undefined : 1}
+        adjustsFontSizeToFit={!stacked}
+        minimumFontScale={stacked ? undefined : 0.85}
+        style={accountStyles.shortcutLabel}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -1112,6 +1109,8 @@ function AccountRow({
 }
 
 function ProfileForm({ user }: { user: UserSelfResponse }) {
+  const { width, fontScale } = useWindowDimensions();
+  const stackVerifyRow = isLargeFontScale(fontScale) || width < NARROW_WIDTH;
   const [nickname, setNickname] = useState(user.username ?? "");
   const [email, setEmail] = useState(user.email ?? "");
   const [code, setCode] = useState("");
@@ -1211,8 +1210,15 @@ function ProfileForm({ user }: { user: UserSelfResponse }) {
           }
         />
         <AnimatedDisclosure expanded={Boolean(sent === email && sent)}>
-          <View style={accountStyles.inlineVerifyRow}>
-            <View style={{ flex: 1 }}>
+          <View
+            style={[
+              accountStyles.inlineVerifyRow,
+              stackVerifyRow
+                ? { flexDirection: "column", alignItems: "stretch" }
+                : null,
+            ]}
+          >
+            <View style={stackVerifyRow ? undefined : { flex: 1, minWidth: 0 }}>
               <Field
                 label="인증코드"
                 value={code}
@@ -1221,11 +1227,14 @@ function ProfileForm({ user }: { user: UserSelfResponse }) {
                 placeholder="인증코드 입력"
               />
             </View>
-            <View style={accountStyles.inlineVerifyBtn}>
+            <View
+              style={stackVerifyRow ? undefined : accountStyles.inlineVerifyBtn}
+            >
               <Action
                 size="compact"
                 secondary
                 title="인증코드 확인"
+                style={{ minHeight: 54 }}
                 disabled={task.pending || !code}
                 onPress={() =>
                   void task.run(async () => {
@@ -2050,6 +2059,8 @@ export function InquiryDetailScreen() {
 }
 
 function InquiryDetail() {
+  const { fontScale } = useWindowDimensions();
+  const stackFooter = isLargeFontScale(fontScale);
   const { inquiryId } = useLocalSearchParams<{ inquiryId: string }>();
   const id = Number(inquiryId);
   const [content, setContent] = useState("");
@@ -2101,9 +2112,12 @@ function InquiryDetail() {
               <View
                 style={{
                   flexDirection: "row",
+                  flexWrap: "wrap",
                   alignItems: "center",
                   gap: 8,
+                  rowGap: 4,
                   flexShrink: 1,
+                  minWidth: 0,
                 }}
               >
                 {isAdmin ? (
@@ -2163,11 +2177,19 @@ function InquiryDetail() {
         </SurfaceCard>
       ) : null}
 
-      <View style={accountStyles.detailFooterRow}>
+      <View
+        style={[
+          accountStyles.detailFooterRow,
+          stackFooter ? { flexDirection: "column" } : null,
+        ]}
+      >
         <SurfaceLink
           href="/my-page/inquiries"
           accessibilityLabel="문의 목록"
-          style={accountStyles.detailFooterSecondaryBtn}
+          style={[
+            accountStyles.detailFooterSecondaryBtn,
+            stackFooter ? null : { flex: 1 },
+          ]}
         >
           <Text style={accountStyles.detailFooterSecondaryText}>문의 목록</Text>
         </SurfaceLink>
@@ -2188,6 +2210,7 @@ function InquiryDetail() {
           }
           style={({ pressed }) => [
             accountStyles.detailFooterDangerBtn,
+            stackFooter ? null : { flex: 1 },
             {
               opacity: task.pending || !query.data ? 0.42 : pressed ? 0.78 : 1,
             },
@@ -2354,12 +2377,12 @@ const accountStyles = StyleSheet.create({
     fontSize: 12.5,
     lineHeight: 18,
     color: amberCellar.colors.onSurface,
+    textAlign: "center",
   },
   shortcut: {
-    flex: 1,
     minHeight: 92,
     paddingVertical: 14,
-    paddingHorizontal: 10,
+    paddingHorizontal: 6,
     gap: 8,
     alignItems: "center",
     justifyContent: "center",
@@ -2477,6 +2500,8 @@ const accountStyles = StyleSheet.create({
     fontSize: 13.5,
     lineHeight: 18,
     color: amberCellar.colors.secondary,
+    textAlign: "center",
+    flexShrink: 1,
   },
   membershipNoticeCard: {
     paddingHorizontal: 16,
@@ -2817,9 +2842,11 @@ const accountStyles = StyleSheet.create({
   },
   inquiryToolbarRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
+    rowGap: 8,
   },
   inquiryCreateCompact: {
     minHeight: 40,
@@ -2901,14 +2928,15 @@ const accountStyles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     color: amberCellar.colors.onSurface,
+    flexShrink: 1,
   },
   detailFooterRow: {
     flexDirection: "row",
+    alignItems: "stretch",
     gap: 10,
     paddingTop: 4,
   },
   detailFooterSecondaryBtn: {
-    flex: 1,
     minHeight: 48,
     borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
@@ -2918,15 +2946,16 @@ const accountStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 16,
+    paddingVertical: 12,
   },
   detailFooterSecondaryText: {
     fontFamily: "NaviSansMedium",
     fontSize: 14,
     lineHeight: 20,
     color: amberCellar.colors.onSurface,
+    textAlign: "center",
   },
   detailFooterDangerBtn: {
-    flex: 1,
     minHeight: 48,
     borderRadius: amberCellar.radii.pill,
     borderCurve: "continuous",
@@ -2936,11 +2965,13 @@ const accountStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 16,
+    paddingVertical: 12,
   },
   detailFooterDangerText: {
     fontFamily: "NaviSansMedium",
     fontSize: 14,
     lineHeight: 20,
     color: amberCellar.colors.error,
+    textAlign: "center",
   },
 });

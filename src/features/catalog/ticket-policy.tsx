@@ -2,6 +2,11 @@ import { useSyncExternalStore } from "react";
 import { router } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import { Platform, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  FLOATING_HEADER_BAR_HEIGHT,
+  FloatingGlassHeader,
+} from "@/components/native/detail-header";
 import {
   FileText,
   Info,
@@ -54,8 +59,22 @@ export function TicketAdultGate({
   };
 }) {
   const task = useTask();
+  const insets = useSafeAreaInsets();
   return (
-    <Screen title="성인 전용 이용권">
+    <Screen
+      title="성인 전용 이용권"
+      contentStyle={{
+        paddingTop: insets.top + FLOATING_HEADER_BAR_HEIGHT + 12,
+      }}
+      overlay={
+        <FloatingGlassHeader
+          solid
+          title="성인 전용 이용권"
+          fallbackHref="/ticket-products"
+          backLabel="목록으로 돌아가기"
+        />
+      }
+    >
       {preview?.name ? (
         <SurfaceCard style={policyStyles.previewCard}>
           <View style={policyStyles.badgeRow}>
@@ -101,7 +120,7 @@ export function TicketAdultGate({
             <View {...decorativeIconAccessibility(Platform.OS)}>
               <ShieldAlert size={18} color={amberCellar.colors.primary} />
             </View>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <Label>
                 회원의 생년월일로 성인 여부를 확인하지 못했습니다. 회원 정보를
                 확인해 주세요.
@@ -177,10 +196,15 @@ export function TicketPolicy() {
       <View style={policyStyles.policyHeader}>
         <EditorialEyebrow>TICKET POLICY</EditorialEyebrow>
         <View style={policyStyles.policyTitleRow}>
-          <View {...decorativeIconAccessibility(Platform.OS)}>
+          <View
+            style={{ flexShrink: 0 }}
+            {...decorativeIconAccessibility(Platform.OS)}
+          >
             <FileText size={18} color={amberCellar.colors.secondary} />
           </View>
-          <Heading>취소 및 환불 규정</Heading>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Heading>취소 및 환불 규정</Heading>
+          </View>
         </View>
       </View>
 
@@ -301,6 +325,7 @@ const policyStyles = StyleSheet.create({
   },
   niceCaptionText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: amberCellar.fonts.body,
     fontSize: 12,
     lineHeight: 18,
@@ -370,6 +395,7 @@ const policyStyles = StyleSheet.create({
   },
   ruleText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: amberCellar.fonts.body,
     fontSize: 13,
     lineHeight: 21,
@@ -388,6 +414,7 @@ const policyStyles = StyleSheet.create({
   },
   contactText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: amberCellar.fonts.body,
     fontSize: 13,
     lineHeight: 20,

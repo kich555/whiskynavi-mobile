@@ -21,15 +21,23 @@ import {
   Wine,
   X,
 } from "lucide-react-native";
-import { useRef, useState } from "react";
+import { memo, useCallback, useRef, useState } from "react";
 import {
+  Dimensions,
   Pressable,
   Text,
   View,
   StyleSheet,
   useWindowDimensions,
 } from "react-native";
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
+import { isLargeFontScale, shouldStackCompactRow } from "@/lib/responsive";
 import { useSession } from "@/lib/providers";
 import { colors, EditorialEyebrow, Photo, Sheet, SurfaceCard } from "./ui";
 import type { BottleResponse } from "@/apis/generated/api";
@@ -45,6 +53,7 @@ export function BrandHeader() {
   const [pressedControl, setPressedControl] = useState<string>();
   const [open, setOpen] = useState(false);
   const { signedIn } = useSession();
+  const { width, fontScale } = useWindowDimensions();
   const menuRef = useRef<ComponentRef<typeof View>>(null);
   const navigateFromMenu = (href: string) => {
     setOpen(false);
@@ -234,13 +243,25 @@ export function BrandHeader() {
             {signedIn ? (
               <View
                 style={{
-                  flexDirection: "row",
-                  alignItems: "center",
+                  flexDirection: shouldStackCompactRow(width, fontScale)
+                    ? "column"
+                    : "row",
+                  alignItems: shouldStackCompactRow(width, fontScale)
+                    ? "stretch"
+                    : "center",
                   justifyContent: "space-between",
                   gap: 14,
                 }}
               >
-                <View style={{ flex: 1, gap: 4 }}>
+                <View
+                  style={{
+                    flex: shouldStackCompactRow(width, fontScale)
+                      ? undefined
+                      : 1,
+                    minWidth: 0,
+                    gap: 4,
+                  }}
+                >
                   <EditorialEyebrow>CELLAR MEMBER</EditorialEyebrow>
                   <Text
                     style={{
@@ -268,8 +289,9 @@ export function BrandHeader() {
                   accessibilityLabel="마이페이지"
                   onPress={() => navigateFromMenu("/my-page")}
                   style={({ pressed }) => ({
-                    minHeight: 42,
-                    paddingHorizontal: 18,
+                    flexShrink: 0,
+                    minHeight: 44,
+                    paddingHorizontal: 16,
                     paddingVertical: 10,
                     borderRadius: amberCellar.radii.pill,
                     borderCurve: "continuous",
@@ -280,11 +302,13 @@ export function BrandHeader() {
                   })}
                 >
                   <Text
+                    numberOfLines={1}
                     style={{
                       fontFamily: "NaviSansBold",
                       fontSize: 13.5,
                       lineHeight: 18,
                       color: amberCellar.colors.onPrimaryContainer,
+                      textAlign: "center",
                     }}
                   >
                     마이페이지
@@ -316,15 +340,24 @@ export function BrandHeader() {
                     한정판 보틀 사전예약과 주문 내역을 확인하세요
                   </Text>
                 </View>
-                <View style={{ flexDirection: "row", gap: 10 }}>
+                <View
+                  style={{
+                    flexDirection: isLargeFontScale(fontScale)
+                      ? "column"
+                      : "row",
+                    alignItems: "stretch",
+                    gap: 10,
+                  }}
+                >
                   <Pressable
                     accessibilityRole="link"
                     accessibilityLabel="로그인"
                     onPress={() => navigateFromMenu("/sign-in")}
                     style={({ pressed }) => ({
-                      flex: 1,
+                      flex: isLargeFontScale(fontScale) ? undefined : 1,
                       minHeight: 44,
-                      paddingHorizontal: 16,
+                      paddingHorizontal: 14,
+                      paddingVertical: 10,
                       borderRadius: amberCellar.radii.pill,
                       borderCurve: "continuous",
                       backgroundColor: amberCellar.colors.primaryContainer,
@@ -334,11 +367,13 @@ export function BrandHeader() {
                     })}
                   >
                     <Text
+                      numberOfLines={1}
                       style={{
                         fontFamily: "NaviSansBold",
                         fontSize: 14,
                         lineHeight: 18,
                         color: amberCellar.colors.onPrimaryContainer,
+                        textAlign: "center",
                       }}
                     >
                       로그인
@@ -349,9 +384,10 @@ export function BrandHeader() {
                     accessibilityLabel="회원가입"
                     onPress={() => navigateFromMenu("/sign-up")}
                     style={({ pressed }) => ({
-                      flex: 1,
+                      flex: isLargeFontScale(fontScale) ? undefined : 1,
                       minHeight: 44,
-                      paddingHorizontal: 16,
+                      paddingHorizontal: 14,
+                      paddingVertical: 10,
                       borderRadius: amberCellar.radii.pill,
                       borderCurve: "continuous",
                       backgroundColor: pressed
@@ -364,11 +400,13 @@ export function BrandHeader() {
                     })}
                   >
                     <Text
+                      numberOfLines={1}
                       style={{
                         fontFamily: "NaviSansMedium",
                         fontSize: 14,
                         lineHeight: 18,
                         color: amberCellar.colors.onSurface,
+                        textAlign: "center",
                       }}
                     >
                       회원가입
@@ -511,10 +549,50 @@ export function BrandHeader() {
     </>
   );
 }
-export function BottleCard({ bottle }: { bottle: BottleResponse }) {
-  const [pressed, setPressed] = useState(false);
-  const { width, fontScale } = useWindowDimensions();
+export const BottleCard = memo(function BottleCard({
+  bottle,
+  windowWidth,
+  fontScale: fontScaleProp,
+  onPressIn,
+}: {
+  bottle: BottleResponse;
+  windowWidth?: number;
+  fontScale?: number;
+  onPressIn?: () => void;
+}) {
+  const press = useSharedValue(0);
+  const pressStyle = useAnimatedStyle(() => {
+    const p = press.get();
+    return {
+      opacity: 1 - p * 0.14,
+      transform: [{ scale: 1 - p * 0.015 }],
+    };
+  });
+  const handlePressIn = useCallback(() => {
+    press.set(
+      withTiming(1, {
+        duration: 70,
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+    onPressIn?.();
+  }, [onPressIn, press]);
+  const handlePressOut = useCallback(() => {
+    press.set(
+      withTiming(0, {
+        duration: 110,
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
+  }, [press]);
+  const dims =
+    windowWidth == null || fontScaleProp == null
+      ? Dimensions.get("window")
+      : undefined;
+  const width = windowWidth ?? dims?.width ?? 390;
+  const fontScale = fontScaleProp ?? dims?.fontScale ?? 1;
   const bodyPadding = width >= 375 || fontScale > 1.3 ? 12 : 10;
+  const stackB2bPrice = width < 375 || fontScale >= 1.15;
   const specLine = [
     bottle.distillery ? bottle.distillery.toUpperCase() : null,
     bottle.abv != null ? `${bottle.abv}%` : null,
@@ -529,93 +607,115 @@ export function BottleCard({ bottle }: { bottle: BottleResponse }) {
     <Link href={`/archive/${bottle.id}`} asChild>
       <Pressable
         accessibilityLabel={bottle.name}
-        onPressIn={() => setPressed(true)}
-        onPressOut={() => setPressed(false)}
-        style={{
-          ...brand.card,
-          opacity: pressed ? 0.86 : 1,
-          transform: [{ scale: pressed ? 0.985 : 1 }],
-        }}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        style={brand.cardPressable}
       >
-        <View style={brand.imageStage}>
-          <View style={brand.imageFrame}>
-            {bottle.imgUrl ? (
-              <Photo
-                uri={bottle.imgUrl}
-                label={bottle.name ?? "위스키"}
-                backgroundColor="transparent"
-                fill
-              />
-            ) : (
-              <Image
-                source={require("../../../assets/brand/default-bottle-v2.png")}
-                contentFit="contain"
-                style={{ width: "100%", height: "100%" }}
-              />
-            )}
-          </View>
-          {bottle.series ? (
-            <View style={brand.seriesBadge}>
-              <Text numberOfLines={1} style={brand.seriesBadgeText}>
-                {bottle.series}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-        <View
-          style={{
-            paddingHorizontal: bodyPadding,
-            paddingTop: 10,
-            paddingBottom: bodyPadding,
-            gap: 6,
-            flex: 1,
-            justifyContent: "space-between",
-          }}
-        >
-          <View style={{ gap: 4 }}>
-            {specLine ? (
-              <Text numberOfLines={1} style={brand.spec}>
-                {specLine}
-              </Text>
-            ) : null}
-            <Text numberOfLines={2} style={brand.name}>
-              {bottle.name}
-            </Text>
-          </View>
-          {hasB2bBoth ? (
-            <View
-              style={{
-                marginTop: 4,
-                paddingTop: 8,
-                gap: 4,
-                borderTopWidth: 1,
-                borderColor: colors.line,
-              }}
-            >
-              {[
-                ["공급가", bottle.supplyPrice],
-                ["권장소매가", bottle.consumerPrice],
-              ].map(([label, value]) =>
-                value != null ? (
-                  <View key={String(label)} style={brand.between}>
-                    <Text style={{ ...brand.meta, fontSize: 10 }}>{label}</Text>
-                    <Text style={brand.price}>
-                      {Number(value).toLocaleString("ko-KR")}원
-                    </Text>
-                  </View>
-                ) : null,
+        <Animated.View style={[brand.card, pressStyle]}>
+          <View style={brand.imageStage}>
+            <View style={brand.imageFrame}>
+              {bottle.imgUrl ? (
+                <Photo
+                  uri={bottle.imgUrl}
+                  label={bottle.name ?? "위스키"}
+                  backgroundColor="transparent"
+                  fill
+                />
+              ) : (
+                <Image
+                  source={require("../../../assets/brand/default-bottle-v2.png")}
+                  contentFit="contain"
+                  style={{ width: "100%", height: "100%" }}
+                />
               )}
             </View>
-          ) : singlePrice != null ? (
-            <Text style={brand.price}>
-              {Number(singlePrice).toLocaleString("ko-KR")}원
-            </Text>
-          ) : null}
-        </View>
+            {bottle.series ? (
+              <View style={brand.seriesBadge}>
+                <Text numberOfLines={1} style={brand.seriesBadgeText}>
+                  {bottle.series}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <View
+            style={{
+              paddingHorizontal: bodyPadding,
+              paddingTop: 10,
+              paddingBottom: bodyPadding,
+              gap: 6,
+              flex: 1,
+              justifyContent: "space-between",
+            }}
+          >
+            <View style={{ gap: 4 }}>
+              {specLine ? (
+                <Text numberOfLines={1} style={brand.spec}>
+                  {specLine}
+                </Text>
+              ) : null}
+              <Text numberOfLines={2} style={brand.name}>
+                {bottle.name}
+              </Text>
+            </View>
+            {hasB2bBoth ? (
+              <View
+                style={{
+                  marginTop: 4,
+                  paddingTop: 8,
+                  gap: 4,
+                  borderTopWidth: 1,
+                  borderColor: colors.line,
+                }}
+              >
+                {[
+                  ["공급가", bottle.supplyPrice],
+                  ["권장소매가", bottle.consumerPrice],
+                ].map(([label, value]) =>
+                  value != null ? (
+                    <View
+                      key={String(label)}
+                      style={[
+                        brand.between,
+                        stackB2bPrice
+                          ? {
+                              flexDirection: "column",
+                              alignItems: "flex-start",
+                              gap: 1,
+                            }
+                          : null,
+                      ]}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          ...brand.meta,
+                          fontSize: 10,
+                          flexShrink: 1,
+                        }}
+                      >
+                        {label}
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        style={[brand.price, { flexShrink: 0 }]}
+                      >
+                        {Number(value).toLocaleString("ko-KR")}원
+                      </Text>
+                    </View>
+                  ) : null,
+                )}
+              </View>
+            ) : singlePrice != null ? (
+              <Text style={brand.price}>
+                {Number(singlePrice).toLocaleString("ko-KR")}원
+              </Text>
+            ) : null}
+          </View>
+        </Animated.View>
       </Pressable>
     </Link>
   );
-}
+});
 export { Search, ChevronDown };
 export const brand = StyleSheet.create({
   icon: {
@@ -624,6 +724,10 @@ export const brand = StyleSheet.create({
     borderRadius: 21,
     alignItems: "center",
     justifyContent: "center",
+  },
+  cardPressable: {
+    width: "100%",
+    flex: 1,
   },
   card: {
     width: "100%",

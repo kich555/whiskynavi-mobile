@@ -7,15 +7,17 @@ import {
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
 import { decorativeIconAccessibility } from "@/lib/icon-accessibility";
 import { useInfiniteFeed } from "@/lib/infinite-feed";
+import { findCachedProduct } from "@/lib/detail-cache";
+import { useAfterTransition } from "@/lib/use-after-transition";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft,
   ArrowUpRight,
   ChevronRight,
   CreditCard,
   Globe,
   MapPin,
   Receipt,
+  Share2,
   ShieldAlert,
   ShieldCheck,
   ShoppingBag,
@@ -27,17 +29,26 @@ import {
   X,
 } from "lucide-react-native";
 import { randomUUID } from "expo-crypto";
+import { createURL } from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState, type ReactNode } from "react";
 import {
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from "react-native";
+import { useSharedValue } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  FLOATING_HEADER_BAR_HEIGHT,
+  FloatingGlassHeader,
+  GlassHeaderButton,
+} from "@/components/native/detail-header";
 import {
   getApiV2GeneralProducts,
   getApiV2TicketProducts,
@@ -70,6 +81,7 @@ import {
 import {
   colors,
   Action,
+  ActionRow,
   Badge,
   EditorialEyebrow,
   Field,
@@ -456,11 +468,14 @@ export function CatalogScreen({
                 channel === "smart" && commerceStyles.smartThumbnail,
               ]}
             >
-              <Photo
-                uri={product.imageUrl}
-                label={product.name ?? "상품"}
-                backgroundColor="transparent"
-              />
+              <View style={commerceStyles.thumbnailFrame}>
+                <Photo
+                  uri={product.imageUrl}
+                  label={product.name ?? "상품"}
+                  backgroundColor="transparent"
+                  fill
+                />
+              </View>
               <View style={commerceStyles.thumbnailBadgeOverlay}>
                 <SaleBadge available={available} label={statusText} />
               </View>
@@ -511,15 +526,21 @@ const commerceStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
+    flexWrap: "wrap",
+    columnGap: 10,
+    rowGap: 6,
   },
   catalogHeadline: {
+    flexGrow: 1,
+    flexShrink: 1,
+    minWidth: 0,
     fontFamily: amberCellar.fonts.bold,
     fontSize: 19,
     lineHeight: 26,
     color: amberCellar.colors.onSurface,
   },
   pickupOnlyPill: {
+    flexShrink: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
@@ -537,6 +558,7 @@ const commerceStyles = StyleSheet.create({
     color: amberCellar.colors.secondary,
   },
   foreignPill: {
+    flexShrink: 0,
     minHeight: 32,
     flexDirection: "row",
     alignItems: "center",
@@ -611,6 +633,7 @@ const commerceStyles = StyleSheet.create({
   },
   ticketInfoText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: amberCellar.fonts.body,
     fontSize: 12,
     lineHeight: 18,
@@ -670,6 +693,15 @@ const commerceStyles = StyleSheet.create({
     aspectRatio: 1,
     padding: 8,
     backgroundColor: amberCellar.colors.surfaceContainer,
+    justifyContent: "center",
+    alignItems: "center",
+    overflow: "hidden",
+  },
+  thumbnailFrame: {
+    width: "100%",
+    height: "100%",
+    justifyContent: "center",
+    alignItems: "center",
   },
   smartThumbnail: {
     aspectRatio: 4 / 5,
@@ -685,6 +717,8 @@ const commerceStyles = StyleSheet.create({
     gap: 6,
   },
   badgeRow: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -721,13 +755,16 @@ const commerceStyles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    gap: 6,
+    flexWrap: "wrap",
+    columnGap: 6,
+    rowGap: 4,
     borderTopWidth: 1,
     borderTopColor: amberCellar.colors.hairline,
     paddingTop: 7,
   },
   stockMeta: {
     flex: 1,
+    minWidth: 0,
     fontFamily: amberCellar.fonts.mono,
     color: amberCellar.colors.outline,
     fontSize: 11,
@@ -735,6 +772,7 @@ const commerceStyles = StyleSheet.create({
     ...tabularNums,
   },
   detailCue: {
+    flexShrink: 0,
     flexDirection: "row",
     gap: 2,
     alignItems: "center",
@@ -761,6 +799,7 @@ const commerceStyles = StyleSheet.create({
     gap: 12,
   },
   ticketPassThumb: {
+    flexShrink: 0,
     width: 44,
     height: 44,
     borderRadius: amberCellar.radii.md,
@@ -792,12 +831,15 @@ const commerceStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
+    flexWrap: "wrap",
+    columnGap: 10,
+    rowGap: 6,
     borderTopWidth: 1,
     borderTopColor: amberCellar.colors.hairline,
     paddingTop: 10,
   },
   ticketPassPrice: {
+    flexShrink: 1,
     fontFamily: amberCellar.fonts.mono,
     fontWeight: "700",
     fontSize: 16,
@@ -808,7 +850,9 @@ const commerceStyles = StyleSheet.create({
   ticketPassMetaRight: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 10,
+    marginLeft: "auto",
   },
   ticketPassStock: {
     fontFamily: amberCellar.fonts.mono,
@@ -817,52 +861,33 @@ const commerceStyles = StyleSheet.create({
     color: amberCellar.colors.primary,
     ...tabularNums,
   },
-  detailTopBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
+  detailScreenContent: {
+    padding: 0,
+    paddingBottom: 40,
+    gap: 16,
   },
-  detailCartShortcut: {
-    minHeight: 36,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: amberCellar.radii.pill,
-    borderCurve: "continuous",
-    backgroundColor: amberCellar.colors.surfaceContainer,
-    borderWidth: 1,
-    borderColor: amberCellar.colors.hairline,
-  },
-  detailCartShortcutText: {
-    fontFamily: amberCellar.fonts.medium,
-    fontSize: 12,
-    lineHeight: 16,
-    color: amberCellar.colors.onSurface,
+  detailBody: {
+    paddingHorizontal: 16,
+    gap: 16,
   },
   card: {
     padding: 18,
     gap: 12,
   },
-  imageStage: {
+  heroStage: {
     position: "relative",
-    aspectRatio: 1,
-    backgroundColor: amberCellar.colors.surfaceContainer,
-    maxWidth: 440,
     width: "100%",
-    alignSelf: "center",
-    borderRadius: amberCellar.radii.xl,
-    borderCurve: "continuous",
+    aspectRatio: 4 / 5,
+    maxHeight: 500,
+    backgroundColor: amberCellar.colors.surfaceLow,
+    borderBottomWidth: 1,
+    borderBottomColor: amberCellar.colors.hairline,
     overflow: "hidden",
-    borderWidth: 1,
-    borderColor: amberCellar.colors.hairline,
   },
   stageBadgeOverlay: {
     position: "absolute",
-    top: 14,
-    left: 14,
+    bottom: 14,
+    left: 16,
     zIndex: 2,
   },
   productHeading: {
@@ -935,6 +960,7 @@ const commerceStyles = StyleSheet.create({
     color: amberCellar.colors.onSurface,
   },
   optionTag: {
+    flexShrink: 0,
     fontFamily: amberCellar.fonts.medium,
     fontSize: 12,
     lineHeight: 18,
@@ -944,18 +970,22 @@ const commerceStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
+    flexWrap: "wrap",
+    columnGap: 12,
+    rowGap: 4,
     borderTopWidth: 1,
     borderTopColor: amberCellar.colors.hairline,
     paddingTop: 12,
   },
   subtotalLabel: {
+    flexShrink: 1,
     fontFamily: amberCellar.fonts.medium,
     fontSize: 13,
     lineHeight: 19,
     color: amberCellar.colors.onSurfaceVariant,
   },
   subtotalValue: {
+    marginLeft: "auto",
     fontFamily: amberCellar.fonts.mono,
     fontWeight: "700",
     fontSize: 18,
@@ -976,6 +1006,7 @@ const commerceStyles = StyleSheet.create({
   },
   noticeText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: amberCellar.fonts.body,
     fontSize: 12,
     lineHeight: 19,
@@ -989,6 +1020,7 @@ const commerceStyles = StyleSheet.create({
   },
   infoCardText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: amberCellar.fonts.body,
     fontSize: 12,
     lineHeight: 19,
@@ -998,11 +1030,14 @@ const commerceStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
+    flexWrap: "wrap",
+    columnGap: 12,
+    rowGap: 6,
     paddingTop: 4,
     paddingBottom: 4,
   },
   cartCountBadge: {
+    flexShrink: 0,
     fontFamily: amberCellar.fonts.mono,
     fontWeight: "700",
     fontSize: 14,
@@ -1020,6 +1055,7 @@ const commerceStyles = StyleSheet.create({
     gap: 12,
   },
   cartThumbBox: {
+    flexShrink: 0,
     width: 68,
     height: 68,
     borderRadius: amberCellar.radii.md,
@@ -1039,6 +1075,7 @@ const commerceStyles = StyleSheet.create({
   cartItemLink: {
     minHeight: 28,
     flex: 1,
+    minWidth: 0,
     justifyContent: "center",
   },
   cartItemTitle: {
@@ -1048,6 +1085,7 @@ const commerceStyles = StyleSheet.create({
     color: amberCellar.colors.onSurface,
   },
   cartRemoveBtn: {
+    flexShrink: 0,
     width: 32,
     height: 32,
     borderRadius: 16,
@@ -1063,6 +1101,7 @@ const commerceStyles = StyleSheet.create({
     ...tabularNums,
   },
   cartLineTotal: {
+    marginLeft: "auto",
     fontFamily: amberCellar.fonts.mono,
     fontWeight: "700",
     fontSize: 16,
@@ -1088,8 +1127,11 @@ const commerceStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     flexWrap: "wrap",
-    gap: 10,
-    marginTop: 6,
+    columnGap: 10,
+    rowGap: 8,
+    borderTopWidth: 1,
+    borderTopColor: amberCellar.colors.hairline,
+    paddingTop: 10,
   },
   summaryCard: {
     padding: 18,
@@ -1099,9 +1141,16 @@ const commerceStyles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    gap: 16,
+    flexWrap: "wrap",
+    columnGap: 16,
+    rowGap: 4,
+  },
+  summaryLabelWrap: {
+    flexShrink: 1,
+    minWidth: 0,
   },
   summaryValue: {
+    marginLeft: "auto",
     fontFamily: amberCellar.fonts.mono,
     fontSize: 14,
     lineHeight: 20,
@@ -1112,12 +1161,15 @@ const commerceStyles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    gap: 16,
+    flexWrap: "wrap",
+    columnGap: 16,
+    rowGap: 4,
     borderTopWidth: 1,
     borderTopColor: amberCellar.colors.hairline,
     paddingTop: 12,
   },
   summaryTotalText: {
+    marginLeft: "auto",
     fontFamily: amberCellar.fonts.mono,
     fontWeight: "700",
     fontSize: 19,
@@ -1165,10 +1217,11 @@ const commerceStyles = StyleSheet.create({
   },
   checkoutItemRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 12,
   },
   checkoutThumb: {
+    flexShrink: 0,
     width: 52,
     height: 52,
     borderRadius: amberCellar.radii.md,
@@ -1187,7 +1240,16 @@ const commerceStyles = StyleSheet.create({
     lineHeight: 20,
     color: amberCellar.colors.onSurface,
   },
+  checkoutItemMetaRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    columnGap: 8,
+    rowGap: 2,
+  },
   checkoutItemSub: {
+    flexShrink: 1,
     fontFamily: amberCellar.fonts.mono,
     fontSize: 12,
     lineHeight: 18,
@@ -1195,6 +1257,7 @@ const commerceStyles = StyleSheet.create({
     ...tabularNums,
   },
   checkoutItemSubtotal: {
+    marginLeft: "auto",
     fontFamily: amberCellar.fonts.mono,
     fontWeight: "700",
     fontSize: 14,
@@ -1217,18 +1280,21 @@ const commerceStyles = StyleSheet.create({
   },
   savedAddressLeft: {
     flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
   savedAddressText: {
     flex: 1,
+    minWidth: 0,
     fontFamily: amberCellar.fonts.medium,
     fontSize: 12,
     lineHeight: 18,
     color: amberCellar.colors.onSurface,
   },
   savedAddressApply: {
+    flexShrink: 0,
     fontFamily: amberCellar.fonts.bold,
     fontSize: 12,
     lineHeight: 18,
@@ -1236,11 +1302,13 @@ const commerceStyles = StyleSheet.create({
   },
   paymentMethodCaption: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 8,
     paddingTop: 4,
   },
   paymentMethodText: {
+    flex: 1,
+    minWidth: 0,
     fontFamily: amberCellar.fonts.body,
     fontSize: 12,
     lineHeight: 18,
@@ -1294,12 +1362,15 @@ export function ProductScreen({ channel }: { channel: Channel }) {
     productId?: string;
   }>();
   const id = Number(params.saleId ?? params.productId);
-  const { width, fontScale } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const [quantity, setQuantity] = useState(1);
   const [optionId, setOptionId] = useState<number>();
   const [optionSheet, setOptionSheet] = useState(false);
   const task = useTask();
   const client = useQueryClient();
+  const settled = useAfterTransition();
+  const insets = useSafeAreaInsets();
+  const scrollY = useSharedValue(0);
   const query = useQuery({
     queryKey: ["product", channel, id],
     queryFn: async () =>
@@ -1310,8 +1381,19 @@ export function ProductScreen({ channel }: { channel: Channel }) {
             ? getApiV2SmartOrderProductsId(id)
             : getApiV2GeneralProductsId(id))
       ).data,
+    placeholderData: () => findCachedProduct(client, channel, id),
     enabled: Number.isSafeInteger(id) && id > 0,
   });
+  const cartQuery = useQuery({
+    queryKey: ["cart"],
+    queryFn: readCart,
+    enabled: channel === "general",
+  });
+  const cartCount =
+    cartQuery.data?.items?.reduce(
+      (sum, item) => sum + (item.quantity ?? 1),
+      0,
+    ) ?? 0;
   const { signedIn } = useSession();
   const adultProfile = useAdultProfile(id);
   const member = useQuery({
@@ -1365,42 +1447,86 @@ export function ProductScreen({ channel }: { channel: Channel }) {
           ? "판매 종료"
           : "판매 대기"
     : "품절";
+  const handleShare = () => {
+    const shareTitle = product?.name ?? `${titles[channel]} 상세`;
+    const shareUrl = createURL(`${paths[channel]}/${id}`);
+    void Share.share({
+      title: shareTitle,
+      message: `${shareTitle}\n${shareUrl}`,
+      url: shareUrl,
+    }).catch(() => undefined);
+  };
+  const hasHero = Boolean(product);
+  const heroImageUri = selected?.imageUrl ?? product?.imageUrl;
   return (
-    <Screen>
-      <View style={commerceStyles.detailTopBar}>
-        <SurfaceLink href={paths[channel]} style={[styles.row, { gap: 8 }]}>
-          <ArrowLeft size={18} color={amberCellar.colors.outline} />
-          <Label muted>목록으로 돌아가기</Label>
-        </SurfaceLink>
-        {channel === "general" ? (
-          <SurfaceLink
-            href="/general-items/cart"
-            accessibilityLabel="장바구니"
-            style={commerceStyles.detailCartShortcut}
-          >
-            <View {...decorativeIconAccessibility(Platform.OS)}>
-              <ShoppingBag size={15} color={amberCellar.colors.secondary} />
-            </View>
-            <Text style={commerceStyles.detailCartShortcutText}>장바구니</Text>
-          </SurfaceLink>
-        ) : null}
-      </View>
-      <Message error={query.error ?? task.error} />
-      {query.isLoading ? <Loading variant="detail" /> : null}
+    <Screen
+      scrollY={scrollY}
+      contentStyle={commerceStyles.detailScreenContent}
+      overlay={
+        <FloatingGlassHeader
+          title={product?.name ?? `${titles[channel]} 상세`}
+          fallbackHref={paths[channel] as never}
+          backLabel="목록으로 돌아가기"
+          scrollY={scrollY}
+          solid={!hasHero}
+          rightActions={
+            <>
+              <GlassHeaderButton
+                accessibilityLabel="상품 공유"
+                onPress={handleShare}
+                icon={<Share2 size={18} color={amberCellar.colors.onSurface} />}
+              />
+              {channel === "general" ? (
+                <GlassHeaderButton
+                  accessibilityLabel="장바구니"
+                  badgeCount={cartCount}
+                  onPress={() => router.push("/general-items/cart")}
+                  icon={
+                    <ShoppingBag
+                      size={18}
+                      color={amberCellar.colors.onSurface}
+                    />
+                  }
+                />
+              ) : null}
+            </>
+          }
+        />
+      }
+    >
+      {!hasHero ? (
+        <View
+          style={[
+            commerceStyles.detailBody,
+            { paddingTop: insets.top + FLOATING_HEADER_BAR_HEIGHT + 12 },
+          ]}
+        >
+          <Message error={query.error ?? task.error} />
+          {query.isPending ? <Loading variant="detail" /> : null}
+          {!query.isPending ? (
+            <NavLink href={paths[channel]}>목록으로</NavLink>
+          ) : null}
+        </View>
+      ) : null}
       {product ? (
         <>
           <View
             style={[
-              commerceStyles.imageStage,
-              {
-                padding: (selected?.imageUrl ?? product.imageUrl) ? 16 : 0,
-              },
+              commerceStyles.heroStage,
+              heroImageUri
+                ? {
+                    paddingTop: insets.top + FLOATING_HEADER_BAR_HEIGHT + 8,
+                    paddingHorizontal: 20,
+                    paddingBottom: 24,
+                  }
+                : null,
             ]}
           >
             <Photo
-              uri={selected?.imageUrl ?? product.imageUrl}
+              uri={heroImageUri}
               label={product.name ?? "상품"}
               backgroundColor="transparent"
+              fill
             />
             <View style={commerceStyles.stageBadgeOverlay}>
               <SaleBadge
@@ -1410,259 +1536,277 @@ export function ProductScreen({ channel }: { channel: Channel }) {
             </View>
           </View>
 
-          <SurfaceCard style={commerceStyles.card}>
-            <View style={commerceStyles.productHeading}>
-              <EditorialEyebrow>{channelEyebrows[channel]}</EditorialEyebrow>
-              {channel === "ticket" &&
-              "adultVerificationRequired" in product &&
-              product.adultVerificationRequired ? (
-                <Badge label="만 19세 이상" tone="secondary" />
-              ) : channel === "smart" ? (
-                <Badge label="매장 픽업 전용" tone="secondary" />
-              ) : null}
-            </View>
-            <Text
-              accessibilityRole="header"
-              style={[styles.title, { fontSize: 21, lineHeight: 29 }]}
-            >
-              {product.name}
-            </Text>
-            <View style={commerceStyles.priceStockRow}>
-              <Text style={commerceStyles.detailPrice}>{money(unitPrice)}</Text>
-              <Text style={commerceStyles.detailStockLabel}>
-                {product.availableQuantity ?? 0} / {product.totalQuantity ?? 0}
-                {channel === "ticket" ? "매 남음" : "개 남음"}
-              </Text>
-            </View>
-
-            {product.maxOrderQuantity ||
-            (channel === "ticket" && "ticketValidFrom" in product) ? (
-              <View style={commerceStyles.metaInset}>
-                {product.maxOrderQuantity ? (
-                  <Label muted>
-                    인당 구매 한도 {product.maxOrderQuantity}개 · 옵션과 이전
-                    구매를 합산합니다.
-                  </Label>
-                ) : null}
-                {channel === "ticket" && "ticketValidFrom" in product ? (
-                  <Label muted>
-                    이용 기간: {date(product.ticketValidFrom)} ~{" "}
-                    {date(product.ticketValidUntil)}
-                  </Label>
-                ) : null}
-              </View>
-            ) : null}
-          </SurfaceCard>
-
-          {options ? (
+          <View style={commerceStyles.detailBody}>
+            <Message error={query.error ?? task.error} />
             <SurfaceCard style={commerceStyles.card}>
-              <View style={commerceStyles.optionHeaderRow}>
-                <Text style={commerceStyles.optionHeaderTitle}>
-                  {options.name ?? "상품 옵션"}
+              <View style={commerceStyles.productHeading}>
+                <EditorialEyebrow>{channelEyebrows[channel]}</EditorialEyebrow>
+                {channel === "ticket" &&
+                "adultVerificationRequired" in product &&
+                product.adultVerificationRequired ? (
+                  <Badge label="만 19세 이상" tone="secondary" />
+                ) : channel === "smart" ? (
+                  <Badge label="매장 픽업 전용" tone="secondary" />
+                ) : null}
+              </View>
+              <Text
+                accessibilityRole="header"
+                style={[styles.title, { fontSize: 21, lineHeight: 29 }]}
+              >
+                {product.name}
+              </Text>
+              <View style={commerceStyles.priceStockRow}>
+                <Text style={commerceStyles.detailPrice}>
+                  {money(unitPrice)}
                 </Text>
-                <Text style={commerceStyles.optionTag}>
-                  {options.required ? "필수 선택" : "선택 옵션"}
+                <Text style={commerceStyles.detailStockLabel}>
+                  {product.availableQuantity ?? 0} /{" "}
+                  {product.totalQuantity ?? 0}
+                  {channel === "ticket" ? "매 남음" : "개 남음"}
                 </Text>
               </View>
-              <Action
-                secondary
-                leading={
-                  <SlidersHorizontal
-                    size={16}
-                    color={amberCellar.colors.secondary}
-                  />
-                }
-                title={selected?.label ?? selected?.value ?? "옵션 선택"}
-                onPress={() => setOptionSheet(true)}
-              />
-              <Sheet
-                visible={optionSheet}
-                eyebrow="PRODUCT OPTIONS"
-                title="상품 옵션"
-                badge={
-                  options.values?.length
-                    ? String(options.values.length)
-                    : undefined
-                }
-                onDismiss={() => setOptionSheet(false)}
-              >
-                <SheetSectionLabel>
-                  {options.name ?? "옵션 선택"}
-                </SheetSectionLabel>
-                <View style={{ gap: 10 }}>
-                  {!options.required ? (
-                    <SheetOptionRow
-                      variant="card"
-                      title="선택 안 함"
-                      selected={!optionId}
-                      onPress={() => {
-                        setOptionId(undefined);
-                        setOptionSheet(false);
-                      }}
-                    />
+
+              {product.maxOrderQuantity ||
+              (channel === "ticket" && "ticketValidFrom" in product) ? (
+                <View style={commerceStyles.metaInset}>
+                  {product.maxOrderQuantity ? (
+                    <Label muted>
+                      인당 구매 한도 {product.maxOrderQuantity}개 · 옵션과 이전
+                      구매를 합산합니다.
+                    </Label>
                   ) : null}
-                  {options.values?.map((option) => {
-                    const soldOut = (option.availableQuantity ?? 0) < 1;
-                    const extra = option.additionalPrice ?? 0;
-                    return (
+                  {channel === "ticket" && "ticketValidFrom" in product ? (
+                    <Label muted>
+                      이용 기간: {date(product.ticketValidFrom)} ~{" "}
+                      {date(product.ticketValidUntil)}
+                    </Label>
+                  ) : null}
+                </View>
+              ) : null}
+            </SurfaceCard>
+
+            {options ? (
+              <SurfaceCard style={commerceStyles.card}>
+                <View style={commerceStyles.optionHeaderRow}>
+                  <Text
+                    style={[
+                      commerceStyles.optionHeaderTitle,
+                      { flex: 1, minWidth: 0 },
+                    ]}
+                  >
+                    {options.name ?? "상품 옵션"}
+                  </Text>
+                  <Text style={commerceStyles.optionTag}>
+                    {options.required ? "필수 선택" : "선택 옵션"}
+                  </Text>
+                </View>
+                <Action
+                  secondary
+                  leading={
+                    <SlidersHorizontal
+                      size={16}
+                      color={amberCellar.colors.secondary}
+                    />
+                  }
+                  title={selected?.label ?? selected?.value ?? "옵션 선택"}
+                  onPress={() => setOptionSheet(true)}
+                />
+                <Sheet
+                  visible={optionSheet}
+                  eyebrow="PRODUCT OPTIONS"
+                  title="상품 옵션"
+                  badge={
+                    options.values?.length
+                      ? String(options.values.length)
+                      : undefined
+                  }
+                  onDismiss={() => setOptionSheet(false)}
+                >
+                  <SheetSectionLabel>
+                    {options.name ?? "옵션 선택"}
+                  </SheetSectionLabel>
+                  <View style={{ gap: 10 }}>
+                    {!options.required ? (
                       <SheetOptionRow
-                        key={option.id}
                         variant="card"
-                        title={option.label ?? option.value ?? "옵션"}
-                        meta={extra > 0 ? `+${money(extra)}` : "기본"}
-                        selected={option.id === optionId}
-                        disabled={soldOut}
-                        disabledBadge={soldOut ? "품절" : undefined}
+                        title="선택 안 함"
+                        selected={!optionId}
                         onPress={() => {
-                          setOptionId(option.id);
-                          setQuantity(1);
+                          setOptionId(undefined);
                           setOptionSheet(false);
                         }}
                       />
-                    );
-                  })}
-                </View>
-              </Sheet>
-            </SurfaceCard>
-          ) : null}
+                    ) : null}
+                    {options.values?.map((option) => {
+                      const soldOut = (option.availableQuantity ?? 0) < 1;
+                      const extra = option.additionalPrice ?? 0;
+                      return (
+                        <SheetOptionRow
+                          key={option.id}
+                          variant="card"
+                          title={option.label ?? option.value ?? "옵션"}
+                          meta={extra > 0 ? `+${money(extra)}` : "기본"}
+                          selected={option.id === optionId}
+                          disabled={soldOut}
+                          disabledBadge={soldOut ? "품절" : undefined}
+                          onPress={() => {
+                            setOptionId(option.id);
+                            setQuantity(1);
+                            setOptionSheet(false);
+                          }}
+                        />
+                      );
+                    })}
+                  </View>
+                </Sheet>
+              </SurfaceCard>
+            ) : null}
 
-          <SurfaceCard style={commerceStyles.card}>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 12,
-                flexWrap: "wrap",
-              }}
-            >
-              <View style={{ gap: 2 }}>
-                <Text style={commerceStyles.optionHeaderTitle}>구매 수량</Text>
-                {limit > 0 && limit < 99 ? (
-                  <Text style={commerceStyles.metaLabel}>
-                    최대 {limit}개 선택 가능
+            <SurfaceCard style={commerceStyles.card}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                  flexWrap: "wrap",
+                }}
+              >
+                <View style={{ gap: 2, flexShrink: 1, minWidth: 0 }}>
+                  <Text style={commerceStyles.optionHeaderTitle}>
+                    구매 수량
                   </Text>
-                ) : null}
+                  {limit > 0 && limit < 99 ? (
+                    <Text style={commerceStyles.metaLabel}>
+                      최대 {limit}개 선택 가능
+                    </Text>
+                  ) : null}
+                </View>
+                <Quantity value={quantity} onChange={setQuantity} max={limit} />
               </View>
-              <Quantity value={quantity} onChange={setQuantity} max={limit} />
-            </View>
-            <View style={commerceStyles.subtotalRow}>
-              <Text style={commerceStyles.subtotalLabel}>총 상품 금액</Text>
-              <Text style={commerceStyles.subtotalValue}>
-                {money(unitPrice * quantity)}
-              </Text>
-            </View>
-            <View
-              testID="purchase-actions"
-              style={{
-                flexDirection:
-                  width >= 375 && fontScale <= 1.3 ? "row" : "column",
-                gap: 8,
-                alignItems: "stretch",
-              }}
-            >
-              {channel === "general" ? (
-                <View style={{ flex: 1 }}>
+              <View style={commerceStyles.subtotalRow}>
+                <Text style={commerceStyles.subtotalLabel}>총 상품 금액</Text>
+                <Text style={commerceStyles.subtotalValue}>
+                  {money(unitPrice * quantity)}
+                </Text>
+              </View>
+              <View testID="purchase-actions">
+                <ActionRow
+                  compact
+                  hasIcon
+                  containerPadding={70}
+                  gap={8}
+                  maxLabelChars={6.3}
+                  forceStack={
+                    channel !== "general" || !permitted || width < 375
+                  }
+                >
+                  {channel === "general" ? (
+                    <Action
+                      size="compact"
+                      secondary
+                      leading={<ShoppingCart size={18} color={colors.text} />}
+                      title="장바구니 담기"
+                      disabled={!permitted || task.pending}
+                      onPress={() =>
+                        void task.run(async () => {
+                          await getOrCreate();
+                          await postApiV2CartsItemsBatch({
+                            items: [
+                              { generalProductId: id, quantity, optionId },
+                            ],
+                          });
+                          await client.invalidateQueries({
+                            queryKey: ["cart"],
+                          });
+                          router.push("/general-items/cart");
+                        })
+                      }
+                    />
+                  ) : null}
                   <Action
                     size="compact"
-                    secondary
-                    leading={<ShoppingCart size={18} color={colors.text} />}
-                    title="장바구니 담기"
+                    leading={
+                      channel === "smart" ? (
+                        <MapPin
+                          size={18}
+                          color={amberCellar.colors.onPrimaryContainer}
+                        />
+                      ) : channel === "ticket" ? (
+                        <Ticket
+                          size={18}
+                          color={amberCellar.colors.onPrimaryContainer}
+                        />
+                      ) : (
+                        <ShoppingBag
+                          size={18}
+                          color={amberCellar.colors.onPrimaryContainer}
+                        />
+                      )
+                    }
+                    title={
+                      permitted
+                        ? channel === "smart"
+                          ? "픽업 주문하기"
+                          : "바로 주문하기"
+                        : "현재 주문할 수 없습니다"
+                    }
                     disabled={!permitted || task.pending}
                     onPress={() =>
-                      void task.run(async () => {
-                        await getOrCreate();
-                        await postApiV2CartsItemsBatch({
-                          items: [{ generalProductId: id, quantity, optionId }],
-                        });
-                        await client.invalidateQueries({
-                          queryKey: ["cart"],
-                        });
-                        router.push("/general-items/cart");
-                      })
+                      router.push(
+                        (channel === "smart"
+                          ? `/smart-order/${id}/order?quantity=${quantity}`
+                          : `${channel === "ticket" ? "/ticket-products/order" : "/general-items/delivery-order"}?saleId=${id}&quantity=${quantity}${optionId ? `&optionId=${optionId}` : ""}`) as never,
+                      )
                     }
                   />
-                </View>
-              ) : null}
-              <View style={{ flex: 1 }}>
-                <Action
-                  size="compact"
-                  leading={
-                    channel === "smart" ? (
-                      <MapPin
-                        size={18}
-                        color={amberCellar.colors.onPrimaryContainer}
-                      />
-                    ) : channel === "ticket" ? (
-                      <Ticket
-                        size={18}
-                        color={amberCellar.colors.onPrimaryContainer}
-                      />
-                    ) : (
-                      <ShoppingBag
-                        size={18}
-                        color={amberCellar.colors.onPrimaryContainer}
-                      />
-                    )
-                  }
-                  title={
-                    permitted
-                      ? channel === "smart"
-                        ? "픽업 주문하기"
-                        : "바로 주문하기"
-                      : "현재 주문할 수 없습니다"
-                  }
-                  disabled={!permitted || task.pending}
-                  onPress={() =>
-                    router.push(
-                      (channel === "smart"
-                        ? `/smart-order/${id}/order?quantity=${quantity}`
-                        : `${channel === "ticket" ? "/ticket-products/order" : "/general-items/delivery-order"}?saleId=${id}&quantity=${quantity}${optionId ? `&optionId=${optionId}` : ""}`) as never,
-                    )
-                  }
-                />
+                </ActionRow>
               </View>
-            </View>
-          </SurfaceCard>
-
-          <SurfaceCard style={commerceStyles.card}>
-            <EditorialEyebrow>PRODUCT DETAILS</EditorialEyebrow>
-            <Heading>상품 상세 안내</Heading>
-            <RichContent html={product.description} />
-          </SurfaceCard>
-
-          {channel === "ticket" ? (
-            <TicketPolicy />
-          ) : (
-            <SurfaceCard style={commerceStyles.infoCard}>
-              <View {...decorativeIconAccessibility(Platform.OS)}>
-                <Truck size={18} color={amberCellar.colors.secondary} />
-              </View>
-              <Text style={commerceStyles.infoCardText}>
-                제주·도서산간 지역은 추가 배송비가 발생할 수 있습니다. 최종 결제
-                금액을 확인해 주세요.
-              </Text>
             </SurfaceCard>
-          )}
-          {channel === "smart" ? (
-            <View style={commerceStyles.notice}>
-              <View {...decorativeIconAccessibility(Platform.OS)}>
-                <ShieldAlert size={18} color={amberCellar.colors.primary} />
+
+            <SurfaceCard style={commerceStyles.card}>
+              <EditorialEyebrow>PRODUCT DETAILS</EditorialEyebrow>
+              <Heading>상품 상세 안내</Heading>
+              {settled &&
+              (!query.isPlaceholderData || Boolean(product.description)) ? (
+                <RichContent html={product.description} />
+              ) : (
+                <View style={{ minHeight: 48 }}>
+                  <Loading variant="inline" label="상품 설명 불러오는 중" />
+                </View>
+              )}
+            </SurfaceCard>
+
+            {channel === "ticket" ? (
+              <TicketPolicy />
+            ) : (
+              <SurfaceCard style={commerceStyles.infoCard}>
+                <View {...decorativeIconAccessibility(Platform.OS)}>
+                  <Truck size={18} color={amberCellar.colors.secondary} />
+                </View>
+                <Text style={commerceStyles.infoCardText}>
+                  제주·도서산간 지역은 추가 배송비가 발생할 수 있습니다. 최종
+                  결제 금액을 확인해 주세요.
+                </Text>
+              </SurfaceCard>
+            )}
+            {channel === "smart" ? (
+              <View style={commerceStyles.notice}>
+                <View {...decorativeIconAccessibility(Platform.OS)}>
+                  <ShieldAlert size={18} color={amberCellar.colors.primary} />
+                </View>
+                <Text style={commerceStyles.noticeText}>
+                  19세 미만은 주류를 구매할 수 없습니다. 픽업 시 신분증을 지참해
+                  주세요.
+                </Text>
               </View>
-              <Text style={commerceStyles.noticeText}>
-                19세 미만은 주류를 구매할 수 없습니다. 픽업 시 신분증을 지참해
-                주세요.
-              </Text>
+            ) : null}
+            <View style={styles.row}>
+              <NavLink href="/terms">판매·교환·환불 정책 확인</NavLink>
             </View>
-          ) : null}
-          <View style={styles.row}>
-            <NavLink href="/terms">판매·교환·환불 정책 확인</NavLink>
-            <NavLink href={paths[channel]}>목록으로</NavLink>
           </View>
         </>
-      ) : (
-        <NavLink href={paths[channel]}>목록으로</NavLink>
-      )}
+      ) : null}
     </Screen>
   );
 }
@@ -1687,7 +1831,7 @@ export function CartScreen() {
   return (
     <Screen refresh={() => void refresh()} refreshing={query.isFetching}>
       <View style={commerceStyles.cartHeaderRow}>
-        <View style={{ gap: 2 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <EditorialEyebrow>SHOPPING BAG</EditorialEyebrow>
           <Text
             accessibilityRole="header"
@@ -1716,7 +1860,7 @@ export function CartScreen() {
                 >
                   <ShoppingBag size={24} color={amberCellar.colors.secondary} />
                 </View>
-                <View style={{ flex: 1, gap: 4 }}>
+                <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                   <View style={commerceStyles.cartTitleRow}>
                     <SurfaceLink
                       href={`/general-items/${item.generalProductId}`}
@@ -1753,25 +1897,25 @@ export function CartScreen() {
                   <Text style={commerceStyles.cartUnitPrice}>
                     단가 {money(item.unitPrice)}
                   </Text>
-                  <View style={commerceStyles.cartBottomRow}>
-                    <Quantity
-                      value={item.quantity ?? 1}
-                      max={Math.min(
-                        item.maxOrderQuantity ?? 99,
-                        item.availableQuantity ?? 99,
-                      )}
-                      onChange={(quantity) =>
-                        void task.run(async () => {
-                          await updateQuantity(item.cartItemId!, { quantity });
-                          await refresh();
-                        })
-                      }
-                    />
-                    <Text style={commerceStyles.cartLineTotal}>
-                      {money(item.lineTotalPrice)}
-                    </Text>
-                  </View>
                 </View>
+              </View>
+              <View style={commerceStyles.cartBottomRow}>
+                <Quantity
+                  value={item.quantity ?? 1}
+                  max={Math.min(
+                    item.maxOrderQuantity ?? 99,
+                    item.availableQuantity ?? 99,
+                  )}
+                  onChange={(quantity) =>
+                    void task.run(async () => {
+                      await updateQuantity(item.cartItemId!, { quantity });
+                      await refresh();
+                    })
+                  }
+                />
+                <Text style={commerceStyles.cartLineTotal}>
+                  {money(item.lineTotalPrice)}
+                </Text>
               </View>
               {item.valid === false ? (
                 <View style={commerceStyles.cartInvalidBox}>
@@ -1824,15 +1968,21 @@ export function CartScreen() {
             </View>
             <View style={{ gap: 10 }}>
               <View style={commerceStyles.summaryRow}>
-                <Label muted>상품 금액</Label>
+                <View style={commerceStyles.summaryLabelWrap}>
+                  <Label muted>상품 금액</Label>
+                </View>
                 <Text style={commerceStyles.summaryValue}>0원</Text>
               </View>
               <View style={commerceStyles.summaryRow}>
-                <Label muted>배송비</Label>
+                <View style={commerceStyles.summaryLabelWrap}>
+                  <Label muted>배송비</Label>
+                </View>
                 <Text style={commerceStyles.summaryValue}>0원</Text>
               </View>
               <View style={commerceStyles.summaryTotalRow}>
-                <Label>총 결제 금액</Label>
+                <View style={commerceStyles.summaryLabelWrap}>
+                  <Label>총 결제 금액</Label>
+                </View>
                 <Text style={commerceStyles.summaryTotalText}>0원</Text>
               </View>
             </View>
@@ -1850,18 +2000,24 @@ export function CartScreen() {
           </View>
           <View style={{ gap: 10 }}>
             <View style={commerceStyles.summaryRow}>
-              <Label muted>총 수량</Label>
+              <View style={commerceStyles.summaryLabelWrap}>
+                <Label muted>총 수량</Label>
+              </View>
               <Text style={commerceStyles.summaryValue}>{totalQty}개</Text>
             </View>
             <View style={commerceStyles.summaryRow}>
-              <Label muted>상품 금액</Label>
+              <View style={commerceStyles.summaryLabelWrap}>
+                <Label muted>상품 금액</Label>
+              </View>
               <Text style={commerceStyles.summaryValue}>
                 {money(priced.data.data.itemsTotalPrice)}
               </Text>
             </View>
             <View style={{ gap: 4 }}>
               <View style={commerceStyles.summaryRow}>
-                <Label muted>배송비</Label>
+                <View style={commerceStyles.summaryLabelWrap}>
+                  <Label muted>배송비</Label>
+                </View>
                 <Text style={commerceStyles.summaryValue}>
                   {money(priced.data.data.shippingFee)}
                 </Text>
@@ -1874,7 +2030,9 @@ export function CartScreen() {
               ) : null}
             </View>
             <View style={commerceStyles.summaryTotalRow}>
-              <Label>총 결제 금액</Label>
+              <View style={commerceStyles.summaryLabelWrap}>
+                <Label>총 결제 금액</Label>
+              </View>
               <Text
                 accessibilityRole="header"
                 style={commerceStyles.summaryTotalText}
@@ -2252,17 +2410,19 @@ function CheckoutForm({ channel }: { channel: PaymentChannel }) {
                 />
               )}
             </View>
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
               <Text numberOfLines={2} style={commerceStyles.checkoutItemTitle}>
                 {product.data.name}
               </Text>
-              <Text style={commerceStyles.checkoutItemSub}>
-                {totalQuantity}개 · 기본 단가 {money(product.data.salePrice)}
-              </Text>
+              <View style={commerceStyles.checkoutItemMetaRow}>
+                <Text style={commerceStyles.checkoutItemSub}>
+                  {totalQuantity}개 · 기본 단가 {money(product.data.salePrice)}
+                </Text>
+                <Text style={commerceStyles.checkoutItemSubtotal}>
+                  {money(itemsTotal)}
+                </Text>
+              </View>
             </View>
-            <Text style={commerceStyles.checkoutItemSubtotal}>
-              {money(itemsTotal)}
-            </Text>
           </View>
         </SurfaceCard>
       ) : null}
@@ -2279,25 +2439,27 @@ function CheckoutForm({ channel }: { channel: PaymentChannel }) {
             >
               <ShoppingBag size={20} color={amberCellar.colors.secondary} />
             </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text numberOfLines={1} style={commerceStyles.checkoutItemTitle}>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <Text numberOfLines={2} style={commerceStyles.checkoutItemTitle}>
                 {cart.data.data.items?.[0]?.itemName ?? "장바구니 상품"}
                 {(cart.data.data.items?.length ?? 0) > 1
                   ? ` 외 ${(cart.data.data.items?.length ?? 1) - 1}건`
                   : ""}
               </Text>
-              <Text style={commerceStyles.checkoutItemSub}>
-                총{" "}
-                {cart.data.data.items?.reduce(
-                  (sum, item) => sum + (item.quantity ?? 1),
-                  0,
-                ) ?? 0}
-                개 · 장바구니 주문
-              </Text>
+              <View style={commerceStyles.checkoutItemMetaRow}>
+                <Text style={commerceStyles.checkoutItemSub}>
+                  총{" "}
+                  {cart.data.data.items?.reduce(
+                    (sum, item) => sum + (item.quantity ?? 1),
+                    0,
+                  ) ?? 0}
+                  개 · 장바구니 주문
+                </Text>
+                <Text style={commerceStyles.checkoutItemSubtotal}>
+                  {money(cart.data.data.itemsTotalPrice)}
+                </Text>
+              </View>
             </View>
-            <Text style={commerceStyles.checkoutItemSubtotal}>
-              {money(cart.data.data.itemsTotalPrice)}
-            </Text>
           </View>
         </SurfaceCard>
       ) : null}
@@ -2427,19 +2589,25 @@ function CheckoutForm({ channel }: { channel: PaymentChannel }) {
           </Text>
           <View style={{ gap: 10 }}>
             <View style={commerceStyles.summaryRow}>
-              <Label muted>상품 금액</Label>
+              <View style={commerceStyles.summaryLabelWrap}>
+                <Label muted>상품 금액</Label>
+              </View>
               <Text style={commerceStyles.summaryValue}>
                 {money(cart.data ? cart.data.data.itemsTotalPrice : itemsTotal)}
               </Text>
             </View>
             <View style={commerceStyles.summaryRow}>
-              <Label muted>배송비</Label>
+              <View style={commerceStyles.summaryLabelWrap}>
+                <Label muted>배송비</Label>
+              </View>
               <Text style={commerceStyles.summaryValue}>
                 {money(cart.data ? cart.data.data.shippingFee : shippingFee)}
               </Text>
             </View>
             <View style={commerceStyles.summaryTotalRow}>
-              <Label>최종 결제 금액</Label>
+              <View style={commerceStyles.summaryLabelWrap}>
+                <Label>최종 결제 금액</Label>
+              </View>
               <Text
                 accessibilityRole="header"
                 style={commerceStyles.summaryTotalText}
@@ -2454,7 +2622,10 @@ function CheckoutForm({ channel }: { channel: PaymentChannel }) {
             </View>
           </View>
           <View style={commerceStyles.paymentMethodCaption}>
-            <View {...decorativeIconAccessibility(Platform.OS)}>
+            <View
+              style={{ marginTop: 2, flexShrink: 0 }}
+              {...decorativeIconAccessibility(Platform.OS)}
+            >
               <CreditCard size={15} color={amberCellar.colors.secondary} />
             </View>
             <Text style={commerceStyles.paymentMethodText}>

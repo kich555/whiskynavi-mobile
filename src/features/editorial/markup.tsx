@@ -1,9 +1,60 @@
 import { parseDocument, DomUtils } from "htmlparser2";
 import { useMemo, type ReactNode } from "react";
-import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Linking,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { amberCellar, tabularNums } from "@/constants/amber-cellar";
+import { isLargeFontScale, MAX_CONTENT_WIDTH } from "@/lib/responsive";
 
 type Node = ReturnType<typeof parseDocument>["children"][number];
+type RenderContext = {
+  width: number;
+  fontScale: number;
+  cellWidth?: number;
+};
+
+function countTableColumns(tableNode: Node): number {
+  let maxCols = 0;
+  const walk = (node: Node) => {
+    if (!("name" in node) || !("children" in node)) return;
+    if (node.name === "tr") {
+      const cols = node.children.filter(
+        (c) => "name" in c && (c.name === "th" || c.name === "td"),
+      ).length;
+      if (cols > maxCols) maxCols = cols;
+      return;
+    }
+    if (
+      node.name === "table" ||
+      node.name === "thead" ||
+      node.name === "tbody" ||
+      node.name === "tfoot"
+    ) {
+      for (const child of node.children) walk(child);
+    }
+  };
+  walk(tableNode);
+  return maxCols;
+}
+
+function getTableCellWidth(
+  cols: number,
+  width: number,
+  fontScale: number,
+): number {
+  if (cols <= 2 && !isLargeFontScale(fontScale)) {
+    return Math.max(
+      120,
+      Math.floor((Math.min(width, MAX_CONTENT_WIDTH) - 42) / 2),
+    );
+  }
+  return Math.max(140, Math.min(180, Math.floor((width - 42) / 2)));
+}
 
 function inline(n: Node, i: number): ReactNode {
   if (n.type === "text") return n.data.replace(/[\t\r\n ]+/g, " ");
@@ -58,7 +109,7 @@ function renderQuoteChild(n: Node, i: number): ReactNode {
   );
 }
 
-function render(n: Node, i: number): ReactNode {
+function render(n: Node, i: number, ctx: RenderContext): ReactNode {
   if (n.type === "text")
     return n.data.trim() ? (
       <Text key={i} selectable style={css.text}>
@@ -71,19 +122,30 @@ function render(n: Node, i: number): ReactNode {
     ["script", "iframe", "style", "img"].includes(n.name)
   )
     return null;
-  if (n.name === "table")
+  if (n.name === "table") {
+    const cols = countTableColumns(n);
+    const cellWidth = getTableCellWidth(cols, ctx.width, ctx.fontScale);
+    const tableCtx = { ...ctx, cellWidth };
     return (
       <ScrollView
         key={i}
         horizontal
+        showsHorizontalScrollIndicator
         accessibilityLabel="표, 가로로 스크롤할 수 있습니다"
         style={css.tableScroll}
       >
-        <View style={css.table}>{n.children.map(render)}</View>
+        <View style={css.table}>
+          {n.children.map((child, idx) => render(child, idx, tableCtx))}
+        </View>
       </ScrollView>
     );
-  if (n.name === "thead" || n.name === "tbody")
-    return <View key={i}>{n.children.map(render)}</View>;
+  }
+  if (n.name === "thead" || n.name === "tbody" || n.name === "tfoot")
+    return (
+      <View key={i}>
+        {n.children.map((child, idx) => render(child, idx, ctx))}
+      </View>
+    );
   if (n.name === "tr")
     return (
       <View key={i} style={css.tableRow}>
@@ -92,7 +154,14 @@ function render(n: Node, i: number): ReactNode {
           .map((c, j) => {
             const isHeader = "name" in c && c.name === "th";
             return (
-              <View key={j} style={[css.cell, isHeader && css.headerCell]}>
+              <View
+                key={j}
+                style={[
+                  css.cell,
+                  ctx.cellWidth != null && { width: ctx.cellWidth },
+                  isHeader && css.headerCell,
+                ]}
+              >
                 <Text
                   selectable
                   style={[css.cellText, isHeader && css.headerCellText]}
@@ -117,7 +186,9 @@ function render(n: Node, i: number): ReactNode {
                 {n.name === "ol" ? `${j + 1}.` : "•"}
               </Text>
               <View style={css.flex}>
-                {"children" in c ? c.children.map(render) : null}
+                {"children" in c
+                  ? c.children.map((child, idx) => render(child, idx, ctx))
+                  : null}
               </View>
             </View>
           ))}
@@ -149,8 +220,10 @@ function render(n: Node, i: number): ReactNode {
 }
 
 export function StoryMarkup({ html }: { html: string }) {
+  const { width, fontScale } = useWindowDimensions();
   const nodes = useMemo(() => parseDocument(html).children, [html]);
-  return <View>{nodes.map(render)}</View>;
+  const ctx = useMemo(() => ({ width, fontScale }), [width, fontScale]);
+  return <View>{nodes.map((node, idx) => render(node, idx, ctx))}</View>;
 }
 
 const css = StyleSheet.create({
@@ -216,7 +289,7 @@ const css = StyleSheet.create({
     fontFamily: amberCellar.fonts.bold,
     color: amberCellar.colors.secondary,
   },
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
   list: {
     gap: 8,
     paddingLeft: 6,

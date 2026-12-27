@@ -68,7 +68,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           (typeof plugin === "string" ? plugin : plugin[0]) !==
             "expo-build-properties" &&
           (typeof plugin === "string" ? plugin : plugin[0]) !==
-            "expo-splash-screen",
+            "expo-splash-screen" &&
+          (typeof plugin === "string" ? plugin : plugin[0]) !==
+            "expo-image-picker",
       ),
       [
         "expo-splash-screen",
@@ -76,6 +78,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           image: "./assets/images/brand-icon.png",
           imageWidth: 120,
           backgroundColor: "#f6f2e9",
+        },
+      ],
+      [
+        "expo-image-picker",
+        {
+          photosPermission:
+            "게시글 및 문의에 사진을 첨부하기 위해 사진 보관함 접근 권한이 필요합니다.",
+          cameraPermission:
+            "게시글 및 문의에 첨부할 사진을 촬영하기 위해 카메라 접근 권한이 필요합니다.",
+          microphonePermission: false,
         },
       ],
       ["expo-build-properties", { android: { usesCleartextTraffic: e2e } }],
